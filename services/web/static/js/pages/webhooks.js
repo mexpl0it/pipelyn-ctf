@@ -1,0 +1,49 @@
+import { api, errorText } from "../api.js";
+import { can } from "../app.js";
+import { rerender } from "../router.js";
+import { apiError, confirmAction, field, h, mono, pageHead, table, time, toast } from "../ui.js";
+
+const EVENTS = ["run.finished", "run.failed", "schedule.paused"];
+
+export async function webhooksPage({ ws }) {
+  const r = await api("GET", `/api/v1/workspaces/${ws}/webhooks`);
+  if (!r.ok) return apiError(r);
+  const writable = can(ws, "webhooks.write");
+  const remove = (w) => async () => {
+    if (!(await confirmAction(`Delete webhook ${w.name}?`, "Delete webhook"))) return;
+    const res = await api("DELETE", `/api/v1/workspaces/${ws}/webhooks/${w.id}`);
+    if (!res.ok) return toast(errorText(res), "bad");
+    toast(`Webhook ${w.name} deleted.`);
+    rerender();
+  };
+  return h("div", {},
+    pageHead("Webhooks", { sub: "Pipelyn calls these URLs when something happens in this workspace." }),
+    table([
+      { label: "Name", render: (w) => h("strong", {}, w.name) },
+      { label: "URL", render: (w) => mono(w.url) },
+      { label: "Events", render: (w) => (w.events.length ? w.events.join(", ") : h("span", { class: "muted" }, "None")) },
+      { label: "Created", render: (w) => h("span", {}, time(w.created_at), h("div", { class: "muted small" }, w.created_by)) },
+      { label: "", class: "right", render: (w) => (writable ? h("button", { type: "button", class: "btn btn-small", onclick: remove(w) }, "Delete") : null) },
+    ], r.data, "No webhooks yet."),
+    writable ? webhookForm(ws) : null);
+}
+
+function webhookForm(ws) {
+  const error = h("div");
+  const form = h("form", { class: "panel form-grid" },
+    h("h2", {}, "Add a webhook"),
+    field("Name", h("input", { name: "name", required: true, maxlength: 64 })),
+    field("URL", h("input", { name: "url", required: true, type: "url", placeholder: "https://hooks.example/pipelyn", class: "mono" })),
+    h("fieldset", { class: "checks" }, h("legend", {}, "Events"), EVENTS.map((ev) => h("label", {}, h("input", { type: "checkbox", name: "events", value: ev }), ev))),
+    error,
+    h("div", { class: "row" }, h("button", { type: "submit", class: "btn btn-primary" }, "Add webhook")));
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const data = new FormData(form);
+    const r = await api("POST", `/api/v1/workspaces/${ws}/webhooks`, { name: data.get("name"), url: data.get("url"), events: data.getAll("events") });
+    if (!r.ok) return error.replaceChildren(apiError(r));
+    toast(`Webhook ${r.data.name} added.`);
+    rerender();
+  });
+  return form;
+}

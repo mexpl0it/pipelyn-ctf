@@ -1,0 +1,54 @@
+import { api, errorText } from "../api.js";
+import { loadMe } from "../app.js";
+import { navigate } from "../router.js";
+import { field, formData, h, notice } from "../ui.js";
+
+export async function loginPage() {
+  const error = h("div", { class: "form-error" });
+  const submit = h("button", { type: "submit", class: "btn btn-primary btn-wide" }, "Sign in");
+  const form = h("form", { class: "login-form", novalidate: true },
+    h("h1", {}, "Sign in to Pipelyn"),
+    field("Email", h("input", { name: "email", type: "email", autocomplete: "username", required: true, autofocus: true })),
+    field("Password", h("input", { name: "password", type: "password", autocomplete: "current-password", required: true })),
+    error,
+    submit);
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    submit.disabled = true;
+    const r = await api("POST", "/api/v1/auth/login", formData(form));
+    submit.disabled = false;
+    if (!r.ok) {
+      const msg = r.status === 401 ? "That email and password don't match an account." : errorText(r);
+      error.replaceChildren(notice("error", msg));
+      return;
+    }
+    await loadMe();
+    navigate("/");
+  });
+  return h("main", { class: "login" },
+    h("div", { class: "login-art", "aria-hidden": "true" }, pipeArt()),
+    h("div", { class: "login-panel" },
+      h("a", { href: "/", class: "brand brand-dark" }, h("img", { src: "/img/favicon.svg", alt: "" }), h("span", {}, "Pipelyn")),
+      form,
+      h("p", { class: "login-foot" }, "Service status: ", h("a", { href: "/status" }, "status page"))));
+}
+
+function pipeArt() {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 400 600");
+  svg.setAttribute("preserveAspectRatio", "xMidYMid slice");
+  const runs = [
+    ["M-20 120 H180 a40 40 0 0 1 40 40 V640", "rest"],
+    ["M-20 300 H90 a30 30 0 0 0 30 -30 V-20", "sftp"],
+    ["M420 430 H260 a40 40 0 0 0 -40 40 V640", "delta"],
+    ["M420 220 H220", "sql"],
+  ];
+  for (const [d, band] of runs) {
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("d", d);
+    path.setAttribute("class", `art-pipe art-${band}`);
+    svg.append(path);
+  }
+  return svg;
+}
