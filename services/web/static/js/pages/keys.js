@@ -35,7 +35,18 @@ export async function keysPage() {
       { label: "Status", render: (k) => chip(k.revoked ? "revoked" : "active") },
       { label: "", class: "right", render: (k) => (k.revoked ? null : h("button", { type: "button", class: "btn btn-small", onclick: revoke(k) }, "Revoke")) },
     ], r.data, "You have no API keys."),
-    keyForm());
+    keyForm(),
+    usage());
+}
+
+// How scripts use a key: the public API takes it as a bearer token.
+function usage() {
+  return h("section", { class: "panel" },
+    h("h2", {}, "Use a key"),
+    h("p", {}, "Send the key as a bearer token. The public API is read-only and accepts keys only:"),
+    h("pre", { class: "json usage" },
+      `curl -H "Authorization: Bearer pk_…" ${location.origin}/public/v1/pipelines\n` +
+      `curl -H "Authorization: Bearer pk_…" "${location.origin}/public/v1/runs?workspace=marketing&limit=20"`));
 }
 
 function keyForm() {

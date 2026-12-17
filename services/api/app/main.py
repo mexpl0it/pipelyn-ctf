@@ -2,7 +2,8 @@
 from fastapi import FastAPI
 
 from app import db, internal, seed
-from app.routes import audit_log, auth, ci, connections, keys, lab, pipelines, runs, schedules, status, webhooks, workspaces
+from app.routes import (audit_log, auth, ci, connections, keys, lab, pipelines, public, runs, schedules, status, webhooks,
+                        workspaces)
 
 
 def create_app() -> FastAPI:
@@ -12,7 +13,7 @@ def create_app() -> FastAPI:
     def health() -> dict:
         return {"ok": True}
 
-    for module in (auth, workspaces, connections, pipelines, schedules, runs, keys, webhooks, audit_log, status, ci, lab, internal):
+    for module in (auth, workspaces, connections, pipelines, schedules, runs, keys, webhooks, audit_log, status, ci, lab, public, internal):
         app.include_router(module.router)
     return app
 
