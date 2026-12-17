@@ -96,8 +96,21 @@ services:
     restart: "no"
     environment:
       REGISTRY_URL: http://registry-store:5000
+      SEED_SECRET: ${SEED_SECRET:?run make up}
+      FLAG_01: ${FLAG_01:?run make up}
     depends_on: [registry-store]
     networks: [app]
+
+  # Player tools: `docker compose run --rm scanner --help`
+  scanner:
+    profiles: [tools]
+    build: services/scanner
+    image: pipelyn/scanner:dev
+    user: "1001"
+    environment:
+      PIPESCAN_REGISTRY_USER: scanner
+      PIPESCAN_REGISTRY_PASSWORD: ${REGISTRY_SCAN_PASSWORD:?run make up}
+    networks: [player]
 
   tester:
     profiles: [test]

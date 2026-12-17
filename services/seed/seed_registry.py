@@ -8,6 +8,7 @@ import importlib.metadata
 import json
 import os
 import platform
+import re
 import sys
 import time
 from datetime import datetime, timedelta, timezone
@@ -15,6 +16,7 @@ from pathlib import Path
 
 import httpx
 
+import advisories
 from oci import Registry, tar_layer
 
 REGISTRY = os.environ.get("REGISTRY_URL", "http://registry-store:5000")
@@ -46,16 +48,29 @@ def os_layer() -> bytes:
     })
 
 
+def python_dists() -> list:
+    """The Python distributions the API image ships (everything but pip)."""
+    return [d for d in importlib.metadata.distributions() if d.metadata["Name"].lower() != "pip"]
+
+
 def python_layer() -> bytes:
-    """dist-info METADATA for every installed distribution except pip."""
     files = {}
-    for dist in importlib.metadata.distributions():
-        name = dist.metadata["Name"]
-        if name.lower() == "pip":
-            continue
-        folder = f"{name.replace('-', '_')}-{dist.version}.dist-info"
+    for dist in python_dists():
+        folder = f"{dist.metadata['Name'].replace('-', '_')}-{dist.version}.dist-info"
         files[f"usr/local/lib/python3.12/site-packages/{folder}/METADATA"] = dist.read_text("METADATA").encode()
     return tar_layer(files)
+
+
+def installed_packages() -> dict:
+    """(ecosystem, normalised name) -> version, as the scanner will see cell/api:1.9."""
+    found = {}
+    for stanza in Path("/var/lib/dpkg/status").read_text().split("\n\n"):
+        fields = dict(re.findall(r"^([A-Za-z-]+): (.*)$", stanza, re.M))
+        if fields.get("Status", "").endswith("installed") and "Package" in fields:
+            found[("debian", advisories.norm(fields["Package"]))] = fields.get("Version", "")
+    for dist in python_dists():
+        found[("pypi", advisories.norm(dist.metadata["Name"]))] = dist.version
+    return found
 
 
 def app_layer() -> bytes:
@@ -87,8 +102,8 @@ def api_config(version: str, created: str) -> dict:
 
 
 def advisory_db() -> bytes:
-    import advisories
-    data = json.dumps(advisories.build(NOW), indent=1).encode()
+    db = advisories.build(NOW, installed_packages(), os.environ["FLAG_01"], os.environ["SEED_SECRET"])
+    data = json.dumps(db, indent=1).encode()
     return gzip.compress(tar_layer({"advisories.json": data}), mtime=0)
 
 
