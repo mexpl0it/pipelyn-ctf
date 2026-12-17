@@ -30,7 +30,8 @@ make up
 ```
 
 The first run creates `.env` with fresh flags and secrets for your instance, builds the
-images and starts everything. Then:
+images and starts everything. Later runs keep your `.env`; settings that a newer version of
+the CTF adds are appended to it. Then:
 
 1. Open <http://127.0.0.1:8080> and sign in as Mila.
 2. Read her notes in `player/generated/notes-mila.md`. Her password is there, and so is the
@@ -42,7 +43,7 @@ images and starts everything. Then:
 | `make down` | Stop it, keep state |
 | `make reset` | Wipe all state and start fresh from the seed |
 | `make logs` | Follow the logs |
-| `make test` | Instructors: fresh stack, run every control test and solve script |
+| `make test` | Instructors: fresh stack, run every control test and solve script (about a minute) |
 
 The **Lab** strip at the bottom of Pipelyn shows the lab clock and who you are signed in as.
 **Reset lab** puts the platform data back to its starting state without restarting anything.
@@ -61,7 +62,18 @@ Everything listens on `127.0.0.1` only.
 | 8000 | CTFd scoreboard |
 | 8001 | Writeups (instructors, `make writeups`) |
 
-Not every service exists yet: see [Build status](#build-status).
+The relay, the request catcher, CTFd and the writeups are not built yet: see
+[Build status](#build-status).
+
+## Tools
+
+Player tools run as containers next to the lab with `docker compose run --rm <tool>`. They
+sit on their own network and reach the lab the way you do, through the published ports.
+Inside that network the registry is `registry:5000`.
+
+| Tool | What it is |
+|---|---|
+| `scanner` | `pipescan`, the image scanner the CI runs, with the CI's scanner account. Try `docker compose run --rm scanner image --help`. |
 
 ## Rules
 
@@ -83,6 +95,11 @@ closed classroom network.
 - Start the API socket first: `systemctl --user start podman.socket`.
 - Rootless Podman cannot bind ports below 1024, which is why Pipelyn uses 8080.
 - Pulling from the lab registry needs `--tls-verify=false`.
+- `make` creates containers one at a time (`COMPOSE_PARALLEL_LIMIT=1`): the Podman API
+  service can crash when compose creates many containers in parallel with
+  `userns = "keep-id"`.
+- With `userns = "keep-id"` containers run as your own user by default. The stack is built
+  for that: the one service that needs root (SFTP) asks for it.
 
 ## Build status
 
@@ -91,7 +108,7 @@ The CTF is built in five phases.
 | Phase | Contents | State |
 |---|---|---|
 | 1 | Platform: API, web app, seed data, control tests | done |
-| 2 | Challenges 1–4 | next |
-| 3 | Connectors and challenges 5–7 | |
+| 2 | Challenges 1–4: registry and scanner, public API, engine and SFTP, scheduler | done |
+| 3 | Connectors and challenges 5–7 | next |
 | 4 | Registry, agents and challenges 8–11 | |
 | 5 | CTFd, writeups, solve scripts | |

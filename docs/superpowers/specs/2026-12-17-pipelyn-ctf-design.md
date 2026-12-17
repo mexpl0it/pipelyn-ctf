@@ -53,7 +53,8 @@ Players get the source of `api`, `agent` and `engine`.
 | Network | Type | Members |
 |---|---|---|
 | `edge` | normal bridge (host port publishing) | proxy only |
-| `app` | `internal: true` | proxy, web, api, relay, scheduler, registry, catcher, sftp, ctfd, writeups, tools |
+| `app` | `internal: true` | proxy, web, api, relay, scheduler, registry-store, seed, catcher, sftp, ctfd, writeups |
+| `player` | `internal: true` | proxy (aliases `proxy`, `registry`), player tools, tester: they reach the lab only through the proxy, like a player |
 | `cell` | `internal: true`, subnet `198.18.0.0/24` | api, relay, agent-hr, engine, crm, sftp, catcher, opsmeta (`198.18.0.10`) |
 
 ### Host ports (all via proxy, bound to `${BIND_ADDR:-127.0.0.1}`, shifted by `PORT_OFFSET`)
@@ -62,7 +63,7 @@ Players get the source of `api`, `agent` and `engine`.
 |---|---|---|---|
 | 8080 | Pipelyn GUI + API | `web:8080`, `api:8000` for `/api`, `/public`, `/relay`; `/internal` blocked | HTTP router |
 | 8443 | relay | `relay:8443` | TCP passthrough ("direct") |
-| 5000 | registry | `registry:5000` | HTTP router: GET/HEAD → basic auth {pull, ci}; other methods → basic auth {ci} |
+| 5000 | registry | `registry-store:5000` | HTTP router: anonymous GET/HEAD on `ci/advisory-db`; scanner account: GET/HEAD on current cell tags (`cell/*:1.9`) and blobs; GET/HEAD → basic auth {pull, ci}; other methods → basic auth {ci} |
 | 2222 | sftp | `sftp:22` | TCP passthrough |
 | 9000 | catcher | `catcher:9000` | TCP passthrough |
 | 8000 | CTFd | `ctfd:8000` | TCP passthrough |
@@ -81,12 +82,12 @@ All plain HTTP. 443 from the original design became 8080 because rootless Podman
 | `scheduler` | base | nightly payroll tick (via api internal port), HR canvas bot | F6, F8 |
 | `agent-hr` | base + agent | agent of pool `hr`: Ed25519 signed requests, leases jobs, stages input, calls engine, pulls canvas edits | F3, F8 |
 | `engine` | base + engine | connectors REST (httpx, follows redirects, auth header on every request), SFTP (basePath + locator joined), Delta stub (rejects `..`), file (staged input) | F4, F10, F3 |
-| `sftp` | atmoz/sftp | user `hr`, `upload/` and `private/` | F10, final |
+| `sftp` | own image (alpine + openssh; atmoz/sftp has no arm64 build), runs as root | chrooted SFTP-only user `hr`, `upload/` and `private/`, files written at start from env | F10, final |
 | `crm` | base, stdlib http | customer REST API, `X-Api-Key`, `/export?to=` → 302, Link paging | F4 |
-| `registry` | registry:2, no auth (auth is in proxy) | repos `cell/*`, `agent/*`, `ci/advisory-db` | F11, F1 |
+| `registry-store` | registry:2, no auth (auth is in proxy; players call the proxy `registry`) | repos `cell/*`, `agent/*`, `ci/advisory-db` | F11, F1 |
 | `opsmeta` | base, stdlib http, `198.18.0.10` | metadata endpoint, `/latest/flag` | F9 |
 | `catcher` | base, stdlib http | logs every request with headers, web view | F4, F3 |
-| `seed` | api image, one-shot | pushes synthetic OCI images + advisory DB into the registry, writes SFTP files | F11, F1, F10 |
+| `seed` | base image, one-shot | pushes synthetic OCI images + advisory DB into the registry (reproducible layers, so re-running only re-tags) | F11, F1 |
 | `ctfd` + `ctfd-init` | ctfd/ctfd (SQLite, no Redis) + one-shot importer | scoreboard, hints, flags from `ctfd/challenges.yml` + `.env` | — |
 | `writeups` | mkdocs, profile `writeups` | writeup site | — |
 | `scanner`, `agentctl` | profile `tools` | player tools run with `docker compose run --rm` | F1, F2, F8 |
@@ -166,8 +167,11 @@ Hints: (1) revoking a role is not revoking a key; (2) read how the key filter de
 Marketing can fetch the weekly report; basePath `/upload`. Bug: the engine joins basePath and
 locator without rejecting `..`; the SFTP server resolves `..` itself. Control: `weekly-report.csv`
 gives one row; the Delta connector does reject `..`. Flag: last row of
-`private/salaries_2025.csv`. Hints: (1) a boundary that only lives in configuration is not a
-boundary; (2) compare the SFTP path handling with Delta's; (3) take the locator one directory up.
+`private/salaries_2025.csv`. Previews show at most 20 rows: the 2025 file has 12, while
+`private/salaries_2026.csv` (the final's flag, last of 169 rows) cannot be read through a preview.
+Any later feature that reads through `hr-sftp` must keep that file's last row out of reach.
+Hints: (1) a boundary that only lives in configuration is not a boundary; (2) compare the SFTP
+path handling with Delta's; (3) take the locator one directory up.
 
 **4 Wrong Schedule (F6).** Story: HR runs pipeline `payroll` every night — can you stop it from
 Marketing? Bug: pause/delete check the workspace of the pipeline in the path, but load the schedule
