@@ -70,6 +70,14 @@ services:
       - db:/data
     networks: [app, cell]
 
+  scheduler:
+    build: services/scheduler
+    image: pipelyn/scheduler:dev
+    init: true
+    restart: unless-stopped
+    depends_on: [api]
+    networks: [app]
+
   # The registry has no auth of its own; players reach it as registry:5000,
   # which is the proxy (see services/proxy/registry.yml.tmpl).
   registry-store:

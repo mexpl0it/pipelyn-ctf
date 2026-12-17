@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pipelyn-cron"
+version = "0.3.1"
+description = "Five-field cron expressions for Pipelyn schedules"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+
+[tool.setuptools]
+packages = ["pipelyn_cron"]

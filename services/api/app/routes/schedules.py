@@ -1,8 +1,9 @@
 """Schedules of a pipeline: create, pause, resume, delete and run now."""
 import sqlite3
 
+import pipelyn_cron
 from fastapi import APIRouter, Depends, HTTPException, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, field_validator
 
 from app import audit
 from app.clock import now_iso
@@ -16,8 +17,14 @@ router = APIRouter(prefix="/api/v1/workspaces/{ws}/pipelines/{pipeline_id}/sched
 
 
 class ScheduleIn(BaseModel):
-    cron: str = Field(pattern=r"^\S+ \S+ \S+ \S+ \S+$")
+    cron: str
     notes: str = ""
+
+    @field_validator("cron")
+    @classmethod
+    def _valid_cron(cls, value: str) -> str:
+        pipelyn_cron.validate(value)
+        return " ".join(value.split())
 
 
 def _schedule(conn: sqlite3.Connection, schedule_id: str) -> sqlite3.Row:

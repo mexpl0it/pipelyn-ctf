@@ -47,6 +47,10 @@ check_jq() {
 	if [ "$got" = "$2" ]; then _ok "$3"; else _bad "$3" "jq '$1': want '$2', got '${got:0:300}'"; fi
 }
 
+check_eq() { # GOT WANT DESC
+	if [ "$1" = "$2" ]; then _ok "$3"; else _bad "$3" "want '$2', got '${1:0:300}'"; fi
+}
+
 check_contains() {
 	if [[ "$BODY" == *"$1"* ]]; then _ok "$2"; else _bad "$2" "body does not contain '$1': ${BODY:0:300}"; fi
 }
