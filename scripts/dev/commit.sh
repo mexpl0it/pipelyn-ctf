@@ -32,12 +32,13 @@ add)
 	msg=$2
 	shift 2
 	mkdir -p "$queue"
-	last=$(entries | tail -n 1)
-	n=$(printf '%04d' $(( ${last:-0} + 1 )))
+	prev=$(entries | tail -n 1)
+	num=$(printf '%s' "$prev" | sed 's/^0*//')  # 0008 is not an octal number
+	n=$(printf '%04d' $(( ${num:-0} + 1 )))
 	idx="$queue/index.tmp"
 	rm -f "$idx"
-	if [ -n "$last" ]; then
-		GIT_INDEX_FILE="$idx" git read-tree "$(cat "$queue/$last.tree")"
+	if [ -n "$prev" ]; then
+		GIT_INDEX_FILE="$idx" git read-tree "$(cat "$queue/$prev.tree")"
 	elif git rev-parse -q --verify HEAD >/dev/null; then
 		GIT_INDEX_FILE="$idx" git read-tree HEAD
 	else

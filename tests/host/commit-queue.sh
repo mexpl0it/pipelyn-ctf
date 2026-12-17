@@ -45,5 +45,10 @@ git cat-file commit HEAD | grep -q '^gpgsig' && ok "commits are signed through g
 git log -1 --format=%B | grep -q '^Co-Authored-By: ' && ok "trailer is added" || bad "trailer is added"
 [ -z "$($q list)" ] && ok "queue is empty after run" || bad "queue is empty after run"
 
+for i in 1 2 3 4 5 6 7 8 9 10; do echo "$i" > c.txt; $q add "c$i" c.txt >/dev/null 2>&1; done
+[ "$($q list | grep -c '^00')" = 10 ] && ok "ten entries queue up (0008 and later are decimal)" || bad "ten entries queue up (0008 and later are decimal)"
+$q run >/dev/null 2>&1
+[ "$(git rev-list --count HEAD)" = 12 ] && [ "$(git show HEAD:c.txt)" = 10 ] && ok "all ten replay in order" || bad "all ten replay in order"
+
 [ $fail = 0 ] && echo "  -- commit queue checks passed"
 exit $fail
