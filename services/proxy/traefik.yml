@@ -7,7 +7,9 @@ log:
 entryPoints:
   web:
     address: ":8080"
+  registry:
+    address: ":5000"
 providers:
   file:
-    directory: /etc/traefik/dynamic
+    directory: /tmp/traefik-dynamic  # written by entrypoint.sh
     watch: false

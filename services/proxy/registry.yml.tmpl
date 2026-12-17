@@ -1,0 +1,50 @@
+# Registry on :5000. The registry has no auth of its own: these routers decide
+# who may do what. Users are filled in at start from .env (entrypoint.sh).
+#
+#   advisory database   anyone              GET/HEAD /v2/ci/advisory-db/...
+#   scanner             scanner, pull, ci   GET/HEAD current cell tags (1.9) and blobs
+#   pull                pull, ci            GET/HEAD anything
+#   push                ci                  every other method
+http:
+  routers:
+    registry-advisories:
+      entryPoints: [registry]
+      rule: '(Method(`GET`) || Method(`HEAD`)) && PathPrefix(`/v2/ci/advisory-db/`)'
+      service: registry
+      priority: 400
+    registry-scan:
+      entryPoints: [registry]
+      rule: '(Method(`GET`) || Method(`HEAD`)) && (Path(`/v2/`) || PathRegexp(`^/v2/cell/[a-z-]+/manifests/1\.9$`) || PathRegexp(`^/v2/.+/blobs/sha256:[0-9a-f]{64}$`))'
+      middlewares: [registry-auth-scan]
+      service: registry
+      priority: 300
+    registry-pull:
+      entryPoints: [registry]
+      rule: '(Method(`GET`) || Method(`HEAD`)) && PathPrefix(`/v2/`)'
+      middlewares: [registry-auth-pull]
+      service: registry
+      priority: 200
+    registry-push:
+      entryPoints: [registry]
+      rule: 'PathPrefix(`/v2/`)'
+      middlewares: [registry-auth-push]
+      service: registry
+      priority: 100
+  middlewares:
+    registry-auth-scan:
+      basicAuth:
+        realm: Pipelyn registry
+        users: ['@SCAN@', '@PULL@', '@CI@']
+    registry-auth-pull:
+      basicAuth:
+        realm: Pipelyn registry
+        users: ['@PULL@', '@CI@']
+    registry-auth-push:
+      basicAuth:
+        realm: Pipelyn registry
+        users: ['@CI@']
+  services:
+    registry:
+      loadBalancer:
+        servers:
+          - url: "http://registry-store:5000"

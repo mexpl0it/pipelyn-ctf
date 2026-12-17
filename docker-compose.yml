@@ -2,12 +2,15 @@
 #
 # Only `proxy` sits on a network with a route out and publishes host ports.
 # Every other container lives on internal-only networks, so nothing in the
-# stack can reach the internet.
+# stack can reach the internet. Player tools and the tester sit on `player`,
+# where the proxy is the only other member: they see what a player sees.
 name: pipelyn
 
 networks:
   edge: {}
   app:
+    internal: true
+  player:
     internal: true
   cell:
     internal: true
@@ -23,9 +26,18 @@ services:
     build: services/proxy
     image: pipelyn/proxy:dev
     restart: unless-stopped
+    environment:
+      REGISTRY_PULL_PASSWORD: ${REGISTRY_PULL_PASSWORD:?run make up}
+      REGISTRY_CI_PASSWORD: ${REGISTRY_CI_PASSWORD:?run make up}
+      REGISTRY_SCAN_PASSWORD: ${REGISTRY_SCAN_PASSWORD:?run make up}
     ports:
       - "${BIND_ADDR:-127.0.0.1}:${PORT_WEB:-8080}:8080"
-    networks: [edge, app]
+      - "${BIND_ADDR:-127.0.0.1}:${PORT_REGISTRY:-5000}:5000"
+    networks:
+      edge: {}
+      app: {}
+      player:
+        aliases: [registry]
 
   web:
     build: services/web
@@ -58,6 +70,27 @@ services:
       - db:/data
     networks: [app, cell]
 
+  # The registry has no auth of its own; players reach it as registry:5000,
+  # which is the proxy (see services/proxy/registry.yml.tmpl).
+  registry-store:
+    image: docker.io/library/registry:2
+    restart: unless-stopped
+    environment:
+      REGISTRY_LOG_LEVEL: warn
+      REGISTRY_LOG_ACCESSLOG_DISABLED: "true"
+    networks: [app]
+
+  seed:
+    build:
+      context: .
+      dockerfile: services/seed/Dockerfile
+    image: pipelyn/seed:dev
+    restart: "no"
+    environment:
+      REGISTRY_URL: http://registry-store:5000
+    depends_on: [registry-store]
+    networks: [app]
+
   tester:
     profiles: [test]
     build:
@@ -68,4 +101,5 @@ services:
     env_file: .env
     environment:
       BASE: http://proxy:8080
-    networks: [app]
+      REGISTRY: http://registry:5000
+    networks: [player]
