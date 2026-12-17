@@ -1,0 +1,229 @@
+"""The starting state of a Pipelyn instance: Brouwerij Hoppa and a second tenant.
+
+Every secret and flag comes from the environment (.env), so every instance differs.
+Ids are derived from SEED_SECRET, so they stay the same across a lab reset.
+"""
+import json
+import sqlite3
+
+from app import audit
+from app.clock import days_ago
+from app.config import settings
+from app.ids import seeded_id
+from app.roles import ROLE_CAPS
+from app.seed_ci import seed_ci
+from app.security import keys
+from app.security.passwords import hash_password
+
+TENANTS = {"hoppa": "Brouwerij Hoppa", "kade": "Kade Logistiek"}
+WORKSPACES = [("hoppa", "marketing", "Marketing"), ("hoppa", "finance", "Finance"), ("hoppa", "hr", "HR"), ("kade", "ops", "Operations")]
+# email, tenant, name, password env var (None = service account), {workspace: role}
+USERS = [
+    ("mila@hoppa.ctf", "hoppa", "Mila de Vries", "MILA_PASSWORD", {"marketing": "Builder"}),
+    ("ravi@hoppa.ctf", "hoppa", "Ravi Ramdin", "STAFF_PASSWORD", {"hr": "Builder"}),
+    ("jasper@hoppa.ctf", "hoppa", "Jasper Kuipers", "STAFF_PASSWORD", {"marketing": "Owner", "finance": "Owner", "hr": "Owner"}),
+    ("ops-bootstrap@hoppa.ctf", "hoppa", "ops-bootstrap", None, {"marketing": "Admin", "finance": "Admin", "hr": "Admin"}),
+    ("noor@kade.ctf", "kade", "Noor Bakker", "STAFF_PASSWORD", {"ops": "Owner"}),
+]
+
+
+def tid(slug: str) -> str:
+    return seeded_id("ten", slug)
+
+
+def wsid(tenant: str, slug: str) -> str:
+    return seeded_id("ws", f"{tenant}/{slug}")
+
+
+def uid(email: str) -> str:
+    return seeded_id("usr", email)
+
+
+def seed_if_empty(conn: sqlite3.Connection) -> None:
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        if conn.execute("SELECT 1 FROM tenants LIMIT 1").fetchone() is None:
+            seed(conn)
+        conn.commit()
+    except BaseException:
+        conn.rollback()
+        raise
+
+
+def seed(conn: sqlite3.Connection) -> None:
+    env = settings.env
+    for slug, name in TENANTS.items():
+        conn.execute("INSERT INTO tenants (id, slug, name) VALUES (?,?,?)", (tid(slug), slug, name))
+    for tenant, slug, name in WORKSPACES:
+        conn.execute(
+            "INSERT INTO workspaces (id, tenant_id, slug, name) VALUES (?,?,?,?)", (wsid(tenant, slug), tid(tenant), slug, name)
+        )
+    for email, tenant, name, pw_var, roles in USERS:
+        pw_hash = hash_password(env[pw_var]) if pw_var else None
+        conn.execute(
+            "INSERT INTO users (id, tenant_id, email, name, password_hash, is_service) VALUES (?,?,?,?,?,?)",
+            (uid(email), tid(tenant), email, name, pw_hash, 0 if pw_var else 1),
+        )
+        for ws, role in roles.items():
+            conn.execute(
+                "INSERT INTO memberships (user_id, workspace_id, role) VALUES (?,?,?)", (uid(email), wsid(tenant, ws), role)
+            )
+    _seed_keys(conn, env)
+    _seed_connections(conn, env)
+    _seed_pipelines(conn, env)
+    _seed_history(conn)
+    seed_ci(conn)
+
+
+def _insert_key(conn, *, name: str, email: str, plaintext: str, grants: list[dict], created_at: str,
+                last_used_at: str | None = None) -> None:
+    prefix, digest = keys.parse(plaintext)
+    conn.execute(
+        """INSERT INTO api_keys (id, tenant_id, user_id, name, prefix, key_hash, grants_json, created_at, last_used_at)
+           VALUES (?,?,?,?,?,?,?,?,?)""",
+        (seeded_id("key", name), tid("hoppa"), uid(email), name, prefix, digest, json.dumps(grants), created_at, last_used_at),
+    )
+
+
+def _seed_keys(conn: sqlite3.Connection, env: dict) -> None:
+    _insert_key(
+        conn,
+        name="finance-reporting",
+        email="mila@hoppa.ctf",
+        plaintext=env["MILA_OLD_KEY"],
+        grants=[{"workspace": wsid("hoppa", "finance"), "caps": ["pipelines.read", "runs.read"]}],
+        created_at="2026-09-02T09:14:00Z",
+        last_used_at="2026-10-31T05:00:12Z",
+    )
+    admin_caps = sorted(ROLE_CAPS["Admin"])
+    _insert_key(
+        conn,
+        name="bootstrap",
+        email="ops-bootstrap@hoppa.ctf",
+        plaintext=env["ADMIN_API_KEY"],
+        grants=[{"workspace": wsid("hoppa", ws), "caps": admin_caps} for ws in ("marketing", "finance", "hr")],
+        created_at="2026-03-11T08:00:00Z",
+    )
+
+
+def _seed_history(conn: sqlite3.Connection) -> None:
+    hoppa = tid("hoppa")
+    audit.record(
+        conn, tenant_id=hoppa, workspace_id=wsid("hoppa", "finance"), actor="jasper@hoppa.ctf", action="member.removed",
+        target="mila@hoppa.ctf", detail={"role": "Builder"}, at="2026-11-14T10:02:00Z",
+    )
+    audit.record(
+        conn, tenant_id=hoppa, workspace_id=wsid("hoppa", "marketing"), actor="jasper@hoppa.ctf", action="member.added",
+        target="mila@hoppa.ctf", detail={"role": "Builder"}, at="2026-11-14T10:03:00Z",
+    )
+
+
+# name, tenant, workspace, type, config, secret env var, shared with
+CONNECTIONS = [
+    ("hr-sftp", "hoppa", "hr", "sftp", {"host": "sftp", "port": 22, "username": "hr", "basePath": "/upload"},
+     "HR_SFTP_PASSWORD", ["marketing"]),
+    ("crm-prod", "hoppa", "finance", "rest", {"baseUrl": "http://crm:8080", "auth": "header", "headerName": "X-Api-Key"},
+     "CRM_PROD_KEY", ["marketing", "hr"]),
+    ("crm-sandbox", "hoppa", "marketing", "rest", {"baseUrl": "http://crm:8080/sandbox", "auth": "bearer"},
+     "CRM_SANDBOX_TOKEN", []),
+    ("lake", "hoppa", "marketing", "delta", {"root": "/lake/marketing"}, None, []),
+    ("fleet-api", "kade", "ops", "rest", {"baseUrl": "http://crm:8080/sandbox", "auth": "bearer"}, "CRM_SANDBOX_TOKEN", []),
+]
+
+
+def _seed_connections(conn: sqlite3.Connection, env: dict) -> None:
+    for name, tenant, ws, ctype, config, secret_var, shared in CONNECTIONS:
+        conn.execute(
+            """INSERT INTO connections (id, tenant_id, workspace_id, name, type, config_json, secret, shared_with_json, created_at)
+               VALUES (?,?,?,?,?,?,?,?,?)""",
+            (seeded_id("con", name), tid(tenant), wsid(tenant, ws), name, ctype, json.dumps(config),
+             env[secret_var] if secret_var else None, json.dumps([wsid(tenant, w) for w in shared]), "2026-03-12T09:00:00Z"),
+        )
+
+
+def _pipeline(conn, *, tenant: str, ws: str, name: str, description: str, steps: list, created_by: str) -> str:
+    pid = seeded_id("pl", f"{tenant}/{ws}/{name}")
+    conn.execute(
+        "INSERT INTO pipelines (id, workspace_id, name, description, steps_json, created_by, created_at) VALUES (?,?,?,?,?,?,?)",
+        (pid, wsid(tenant, ws), name, description, json.dumps(steps), created_by, "2026-04-01T09:00:00Z"),
+    )
+    return pid
+
+
+def _schedule(conn, *, pid: str, name: str, cron: str, notes: str = "", last_run_at: str | None = None) -> str:
+    sid = seeded_id("sch", name)
+    conn.execute(
+        "INSERT INTO schedules (id, pipeline_id, cron, status, notes, last_run_at, created_at) VALUES (?,?,?,?,?,?,?)",
+        (sid, pid, cron, "active", notes, last_run_at, "2026-04-01T09:05:00Z"),
+    )
+    return sid
+
+
+def _run(conn, *, pid: str, tenant: str, ws: str, n: int, at: str, result: dict, trigger: str = "schedule",
+         schedule_id: str | None = None) -> None:
+    conn.execute(
+        """INSERT INTO runs (id, pipeline_id, workspace_id, schedule_id, trigger, status, started_at, finished_at, result_json)
+           VALUES (?,?,?,?,?,?,?,?,?)""",
+        (seeded_id("run", f"{pid}/{n}"), pid, wsid(tenant, ws), schedule_id, trigger, "succeeded", at, at, json.dumps(result)),
+    )
+
+
+def _seed_pipelines(conn: sqlite3.Connection, env: dict) -> None:
+    campaign = _pipeline(
+        conn, tenant="hoppa", ws="marketing", name="campaign-weekly", created_by="mila@hoppa.ctf",
+        description="Newsletter segment from the CRM into the marketing lake.",
+        steps=[
+            {"type": "source", "connection": "crm-prod", "locator": "/customers?segment=newsletter"},
+            {"type": "sql", "sql": "SELECT email, segment, city FROM input WHERE opted_in"},
+            {"type": "sink", "connection": "lake", "locator": "campaigns/weekly"},
+        ],
+    )
+    sid = _schedule(conn, pid=campaign, name="campaign-weekly", cron="0 6 * * 1", last_run_at=days_ago(2, 6))
+    for n, d in enumerate((2, 9, 16)):
+        _run(conn, pid=campaign, tenant="hoppa", ws="marketing", n=n, at=days_ago(d, 6), result={"rows": 1840 + n * 7, "steps": 3},
+             schedule_id=sid)
+
+    report = _pipeline(
+        conn, tenant="hoppa", ws="marketing", name="hr-weekly-report", created_by="mila@hoppa.ctf",
+        description="Headcount report that HR drops on the shared SFTP every Friday.",
+        steps=[{"type": "source", "connection": "hr-sftp", "locator": "weekly-report.csv"}],
+    )
+    _run(conn, pid=report, tenant="hoppa", ws="marketing", n=0, at=days_ago(5, 9), result={"rows": 1, "steps": 1}, trigger="manual")
+
+    close = _pipeline(
+        conn, tenant="hoppa", ws="finance", name="month-end-close", created_by="jasper@hoppa.ctf",
+        description="Invoices and payments from the CRM, reconciled for the month-end close.",
+        steps=[
+            {"type": "source", "connection": "crm-prod", "locator": "/invoices?period=last-month"},
+            {"type": "sql", "sql": "SELECT period, SUM(amount) AS revenue FROM input GROUP BY period"},
+            {"type": "sink", "connection": "crm-prod", "locator": "/ledger/close"},
+        ],
+    )
+    for n, d in enumerate((153, 122, 92, 61, 31)):
+        _run(conn, pid=close, tenant="hoppa", ws="finance", n=n, at=days_ago(d, 4), trigger="manual",
+             result={"rows": 11 + n, "steps": 3, "signoff": "approved"})
+    _run(conn, pid=close, tenant="hoppa", ws="finance", n=9, at=days_ago(1, 4), trigger="manual",
+         result={"rows": 12, "steps": 3, "signoff": env["FLAG_02"]})
+
+    payroll = _pipeline(
+        conn, tenant="hoppa", ws="hr", name="payroll", created_by="ravi@hoppa.ctf",
+        description="Nightly payroll export from the HR timesheets.",
+        steps=[
+            {"type": "source", "connection": "hr-sftp", "locator": "timesheets/latest.csv"},
+            {"type": "sql", "sql": "SELECT employee_id, SUM(hours) AS hours FROM input GROUP BY employee_id"},
+        ],
+    )
+    sid = _schedule(
+        conn, pid=payroll, name="payroll", cron="0 2 * * *", last_run_at=days_ago(1, 2),
+        notes=f"Nightly payroll export. Do not pause during month close. Change ref {env['FLAG_04']}",
+    )
+    for n in range(14):
+        _run(conn, pid=payroll, tenant="hoppa", ws="hr", n=n, at=days_ago(14 - n, 2), result={"rows": 214 + n % 3, "steps": 2},
+             schedule_id=sid)
+
+    fleet = _pipeline(
+        conn, tenant="kade", ws="ops", name="fleet-sync", created_by="noor@kade.ctf",
+        description="Vehicle positions into the planning system.",
+        steps=[{"type": "source", "connection": "fleet-api", "locator": "/vehicles"}],
+    )
+    _schedule(conn, pid=fleet, name="fleet-sync", cron="*/15 * * * *", last_run_at=days_ago(0.01))
