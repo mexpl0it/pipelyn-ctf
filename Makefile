@@ -3,6 +3,9 @@ DOCKER  ?= docker
 COMPOSE ?= docker compose
 # Build without buildx bake, so the same path works on Docker and on Podman.
 export COMPOSE_BAKE ?= false
+# One container at a time: rootless Podman with userns=keep-id can crash its API
+# service when compose creates containers in parallel. Costs a few seconds.
+export COMPOSE_PARALLEL_LIMIT ?= 1
 
 .PHONY: help env build up down reset test test-host logs ps
 
@@ -34,6 +37,7 @@ reset: env
 
 test-host:
 	@sh tests/host/env.sh
+	@sh tests/host/commit-queue.sh
 
 test: test-host env
 	$(COMPOSE) --profile '*' down -v --remove-orphans

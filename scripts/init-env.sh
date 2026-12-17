@@ -5,39 +5,51 @@
 set -eu
 cd "$(dirname "$0")/.."
 
-if [ ! -f .env ]; then
-	pool=$(od -An -v -tx1 -N2048 /dev/urandom | tr -d ' \n')
-	awk -v pool="$pool" '
-		BEGIN {
-			pos = 1
-			nw = split("amber barley cask copper delta ember fennel harbor hazel juniper kettle lantern maple meadow oak pepper quarry river saffron tide willow", words, " ")
-		}
-		function hex(n,   s) { s = substr(pool, pos, n); pos += n; return s }
-		function num(   h, i, v) {
-			h = hex(4); v = 0
-			for (i = 1; i <= 4; i++) v = v * 16 + index("0123456789abcdef", substr(h, i, 1)) - 1
-			return v
-		}
-		function gen(tok,   t) {
-			if (tok == "hex16") return hex(16)
-			if (tok == "hex32") return hex(32)
-			if (tok == "key") return "pk_" hex(8) "_" hex(32)
-			if (tok == "words") return words[num() % nw + 1] "-" words[num() % nw + 1] "-" sprintf("%04d", num() % 10000)
-			if (tok ~ /^flag:/) return "PIPE{" substr(tok, 6) "_" hex(8) "}"
-			if (tok ~ /^ref:/) return vals[substr(tok, 5)]
-			print "init-env: unknown token @" tok "@" > "/dev/stderr"; exit 1
-		}
-		/^[A-Z0-9_]+=@[^@]+@$/ {
-			key = substr($0, 1, index($0, "=") - 1)
-			tok = substr($0, index($0, "=") + 2); tok = substr(tok, 1, length(tok) - 1)
-			vals[key] = gen(tok)
-			print key "=" vals[key]
-			next
-		}
-		{ print }
-	' .env.example > .env.tmp
-	mv .env.tmp .env
+# Copy every setting of .env.example whose key is not in .env yet, generating
+# @token@ values: all of them on the first run, only new ones after an upgrade.
+[ -f .env ] && existing=.env || existing=/dev/null
+pool=$(od -An -v -tx1 -N2048 /dev/urandom | tr -d ' \n')
+awk -v pool="$pool" -v fresh="$([ "$existing" = /dev/null ] && echo 1)" '
+	BEGIN {
+		pos = 1
+		nw = split("amber barley cask copper delta ember fennel harbor hazel juniper kettle lantern maple meadow oak pepper quarry river saffron tide willow", words, " ")
+	}
+	function hex(n,   s) { s = substr(pool, pos, n); pos += n; return s }
+	function num(   h, i, v) {
+		h = hex(4); v = 0
+		for (i = 1; i <= 4; i++) v = v * 16 + index("0123456789abcdef", substr(h, i, 1)) - 1
+		return v
+	}
+	function gen(tok) {
+		if (tok == "hex16") return hex(16)
+		if (tok == "hex32") return hex(32)
+		if (tok == "key") return "pk_" hex(8) "_" hex(32)
+		if (tok == "words") return words[num() % nw + 1] "-" words[num() % nw + 1] "-" sprintf("%04d", num() % 10000)
+		if (tok ~ /^flag:/) return "PIPE{" substr(tok, 6) "_" hex(8) "}"
+		if (tok ~ /^ref:/) return vals[substr(tok, 5)]
+		print "init-env: unknown token @" tok "@" > "/dev/stderr"; exit 1
+	}
+	FILENAME == ARGV[1] { if (match($0, /^[A-Z0-9_]+=/)) vals[substr($0, 1, RLENGTH - 1)] = substr($0, RLENGTH + 1); next }
+	/^[A-Z0-9_]+=/ {
+		key = substr($0, 1, index($0, "=") - 1)
+		if (key in vals) next
+		val = substr($0, index($0, "=") + 1)
+		if (val ~ /^@[^@]+@$/) val = gen(substr(val, 2, length(val) - 2))
+		vals[key] = val
+		print key "=" val
+		next
+	}
+	fresh { print }
+' "$existing" .env.example > .env.new
+if [ "$existing" = /dev/null ]; then
+	mv .env.new .env
 	echo "init-env: created .env with fresh secrets and flags"
+elif [ -s .env.new ]; then
+	cat .env.new >> .env
+	echo "init-env: added $(wc -l < .env.new | tr -d ' ') new setting(s) to .env"
+	rm -f .env.new
+else
+	rm -f .env.new
 fi
 
 offset=$(sed -n 's/^PORT_OFFSET=//p' .env)

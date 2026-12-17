@@ -31,6 +31,13 @@ sh "$tmp/scripts/init-env.sh" >/dev/null
 if grep -q '^PORT_WEB=8180$' "$tmp/.env" && grep -q '^PORT_SFTP=2322$' "$tmp/.env"; then ok "PORT_OFFSET shifts ports"; else bad "PORT_OFFSET shifts ports"; fi
 if grep -q "^FLAG_09=$f09\$" "$tmp/.env"; then ok "offset change keeps flags"; else bad "offset change keeps flags"; fi
 
+printf 'NEW_SECRET=@hex16@\nNEW_REF=@ref:FLAG_04@\n' >> "$tmp/.env.example"
+before=$(grep -v '^NEW_' "$tmp/.env")
+sh "$tmp/scripts/init-env.sh" >/dev/null
+if grep -Eq '^NEW_SECRET=[0-9a-f]{16}$' "$tmp/.env"; then ok "new variables are appended to an existing .env"; else bad "new variables are appended to an existing .env"; fi
+if grep -q "^NEW_REF=$(sed -n 's/^FLAG_04=//p' "$tmp/.env")\$" "$tmp/.env"; then ok "appended refs use existing values"; else bad "appended refs use existing values"; fi
+if [ "$(grep -v '^NEW_' "$tmp/.env")" = "$before" ]; then ok "appending keeps existing values"; else bad "appending keeps existing values"; fi
+
 pw=$(sed -n 's/^MILA_PASSWORD=//p' "$tmp/.env")
 if grep -q -- "$pw" "$tmp/player/generated/notes-mila.md" && ! grep -q '@@' "$tmp/player/generated/notes-mila.md"; then
 	ok "player notes filled in"
