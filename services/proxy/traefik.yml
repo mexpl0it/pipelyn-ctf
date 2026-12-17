@@ -9,6 +9,8 @@ entryPoints:
     address: ":8080"
   registry:
     address: ":5000"
+  sftp:
+    address: ":2222"
 providers:
   file:
     directory: /tmp/traefik-dynamic  # written by entrypoint.sh

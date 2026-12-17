@@ -33,6 +33,7 @@ services:
     ports:
       - "${BIND_ADDR:-127.0.0.1}:${PORT_WEB:-8080}:8080"
       - "${BIND_ADDR:-127.0.0.1}:${PORT_REGISTRY:-5000}:5000"
+      - "${BIND_ADDR:-127.0.0.1}:${PORT_SFTP:-2222}:2222"
     networks:
       edge: {}
       app: {}
@@ -66,8 +67,27 @@ services:
       CRM_SANDBOX_TOKEN: ${CRM_SANDBOX_TOKEN}
       FLAG_02: ${FLAG_02}
       FLAG_04: ${FLAG_04}
+      ENGINE_URL: http://engine:7000
     volumes:
       - db:/data
+    networks: [app, cell]
+
+  engine:
+    build: services/engine
+    image: pipelyn/engine:dev
+    init: true
+    restart: unless-stopped
+    networks: [cell]
+
+  sftp:
+    build: services/sftp
+    image: pipelyn/sftp:dev
+    user: "0"
+    restart: unless-stopped
+    environment:
+      HR_SFTP_PASSWORD: ${HR_SFTP_PASSWORD:?run make up}
+      FLAG_03: ${FLAG_03:?run make up}
+      FLAG_FINAL: ${FLAG_FINAL:?run make up}
     networks: [app, cell]
 
   scheduler:

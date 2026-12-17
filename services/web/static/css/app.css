@@ -346,3 +346,12 @@ main.bare { padding: 32px; }
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; transition: none !important; }
 }
+
+/* Canvas: connection preview */
+.canvas-form { display: grid; grid-template-columns: minmax(220px, 320px) minmax(260px, 1fr) auto; gap: 16px; align-items: start; }
+.canvas-form .field { margin: 0; }
+.canvas-actions { padding-top: 24px; }
+.canvas-caption { margin: 0 0 10px; color: var(--ink-2); }
+.btn-link { background: none; border: 0; padding: 0; font: inherit; color: var(--brand); text-decoration: underline; cursor: pointer; }
+.btn-link:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+@media (max-width: 900px) { .canvas-form { grid-template-columns: 1fr; } .canvas-actions { padding-top: 0; } }

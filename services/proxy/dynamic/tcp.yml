@@ -1,0 +1,12 @@
+# Plain TCP passthrough ("direct") entry points.
+tcp:
+  routers:
+    sftp:
+      entryPoints: [sftp]
+      rule: "HostSNI(`*`)"
+      service: sftp
+  services:
+    sftp:
+      loadBalancer:
+        servers:
+          - address: "sftp:22"
