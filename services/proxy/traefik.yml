@@ -1,0 +1,13 @@
+# Static configuration: one entry point per published host port.
+global:
+  checkNewVersion: false
+  sendAnonymousUsage: false
+log:
+  level: WARN
+entryPoints:
+  web:
+    address: ":8080"
+providers:
+  file:
+    directory: /etc/traefik/dynamic
+    watch: false

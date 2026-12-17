@@ -1,0 +1,22 @@
+# Pipelyn on :8080. The internal API surface is never routed from the edge.
+http:
+  routers:
+    api:
+      entryPoints: [web]
+      rule: "PathPrefix(`/api/`) || PathPrefix(`/public/`)"
+      service: api
+      priority: 100
+    web:
+      entryPoints: [web]
+      rule: "PathPrefix(`/`) && !PathPrefix(`/internal`)"
+      service: web
+      priority: 10
+  services:
+    api:
+      loadBalancer:
+        servers:
+          - url: "http://api:8000"
+    web:
+      loadBalancer:
+        servers:
+          - url: "http://web:8080"

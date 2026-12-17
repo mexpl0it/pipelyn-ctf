@@ -1,0 +1,71 @@
+# Pipelyn CTF. Start with `make up`; see README.md.
+#
+# Only `proxy` sits on a network with a route out and publishes host ports.
+# Every other container lives on internal-only networks, so nothing in the
+# stack can reach the internet.
+name: pipelyn
+
+networks:
+  edge: {}
+  app:
+    internal: true
+  cell:
+    internal: true
+    ipam:
+      config:
+        - subnet: 198.18.0.0/24
+
+volumes:
+  db: {}
+
+services:
+  proxy:
+    build: services/proxy
+    image: pipelyn/proxy:dev
+    restart: unless-stopped
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${PORT_WEB:-8080}:8080"
+    networks: [edge, app]
+
+  web:
+    build: services/web
+    image: pipelyn/web:dev
+    init: true
+    restart: unless-stopped
+    networks: [app]
+
+  api:
+    build: services/api
+    image: pipelyn/api:dev
+    init: true
+    restart: unless-stopped
+    environment:
+      PUBLIC_PORT: "8000"
+      INTERNAL_PORT: "8081"
+      DB_PATH: /data/pipelyn.db
+      JWT_SECRET: ${JWT_SECRET:?run make up}
+      SEED_SECRET: ${SEED_SECRET:?run make up}
+      MILA_PASSWORD: ${MILA_PASSWORD}
+      STAFF_PASSWORD: ${STAFF_PASSWORD}
+      MILA_OLD_KEY: ${MILA_OLD_KEY}
+      ADMIN_API_KEY: ${ADMIN_API_KEY}
+      HR_SFTP_PASSWORD: ${HR_SFTP_PASSWORD}
+      CRM_PROD_KEY: ${CRM_PROD_KEY}
+      CRM_SANDBOX_TOKEN: ${CRM_SANDBOX_TOKEN}
+      FLAG_02: ${FLAG_02}
+      FLAG_04: ${FLAG_04}
+    volumes:
+      - db:/data
+    networks: [app, cell]
+
+  tester:
+    profiles: [test]
+    build:
+      context: .
+      dockerfile: services/tester/Dockerfile
+    image: pipelyn/tester:dev
+    init: true
+    env_file: .env
+    environment:
+      BASE: http://proxy:8080
+    networks: [app]

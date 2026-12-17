@@ -1,0 +1,5 @@
+.git
+.env
+.superpowers
+player/generated
+**/__pycache__
