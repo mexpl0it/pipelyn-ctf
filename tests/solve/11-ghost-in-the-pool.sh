@@ -34,6 +34,11 @@ check_eq "${SID:0:4}" cvs_ "HR's audit log names Ravi's canvas session"
 check_jq '[.[] | select(.action == "canvas.session.opened")][0].actor' ravi@hoppa.ctf "opened by Ravi"
 
 # Controls.
+req POST /api/v1/compute/pools/hr-onprem/enrollment-tokens "$ADMIN"
+check_status 409 "HR's pool is locked: the Admin key cannot enroll an agent into it"
+check_contains "locked" "and the error says why"
+req GET /api/v1/compute/pools/hr-onprem "$ADMIN"
+check_jq .enrollment locked "the pool shows its enrollment as locked"
 req GET "/api/v1/workspaces/hr/canvas/sessions/$SID/edits" "$ADMIN"
 check_status 404 "a canvas session is personal: the Admin key cannot read Ravi's edits"
 MILA=$(login mila@hoppa.ctf "$MILA_PASSWORD")

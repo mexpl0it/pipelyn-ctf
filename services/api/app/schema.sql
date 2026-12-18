@@ -139,6 +139,7 @@ CREATE TABLE IF NOT EXISTS pools (
     workspace_id TEXT NOT NULL REFERENCES workspaces(id),
     name TEXT NOT NULL,
     description TEXT NOT NULL DEFAULT '',
+    enrollment TEXT NOT NULL DEFAULT 'open' CHECK (enrollment IN ('open', 'locked')),
     created_by TEXT NOT NULL,
     created_at TEXT NOT NULL,
     UNIQUE (tenant_id, name)

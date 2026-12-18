@@ -67,6 +67,7 @@ def pool_json(conn: sqlite3.Connection, row: sqlite3.Row, slugs: dict[str, str])
         "name": row["name"],
         "workspace": slugs[row["workspace_id"]],
         "description": row["description"],
+        "enrollment": row["enrollment"],
         "created_by": row["created_by"],
         "created_at": row["created_at"],
         "agents": [agent_json(a) for a in agents],
@@ -127,6 +128,8 @@ def get_pool(name: str, p: Principal = Depends(current), conn: sqlite3.Connectio
 @router.post("/pools/{name}/enrollment-tokens", status_code=201)
 def create_enrollment_token(name: str, p: Principal = Depends(current), conn: sqlite3.Connection = Depends(get_db)) -> dict:
     pool = load_pool(conn, p, name, "pools.manage")
+    if pool["enrollment"] == "locked":
+        raise HTTPException(409, f"enrollment is locked for pool {name}: no new agents can join it")
     token = "pet_" + secrets.token_hex(24)
     expires_at = iso(now() + timedelta(hours=TOKEN_HOURS))
     conn.execute(

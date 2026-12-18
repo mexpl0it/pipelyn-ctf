@@ -250,11 +250,12 @@ def _seed_admissions(conn: sqlite3.Connection, env: dict) -> None:
         )
 
 
-# name, tenant, workspace, description, created_by, days ago
+# name, tenant, workspace, description, enrollment, created_by, days ago
 POOLS = [
-    ("hr-onprem", "hoppa", "hr", "HR server in the brewery office: payroll and timesheet exports.", "jasper@hoppa.ctf", 41),
-    ("taproom-pos", "hoppa", "marketing", "Point-of-sale server in the taproom.", "jasper@hoppa.ctf", 63),
-    ("depot-edge", "kade", "ops", "Edge box in the Rotterdam depot.", "noor@kade.ctf", 22),
+    ("hr-onprem", "hoppa", "hr", "HR server in the brewery office: payroll and timesheet exports.", "locked",
+     "jasper@hoppa.ctf", 41),
+    ("taproom-pos", "hoppa", "marketing", "Point-of-sale server in the taproom.", "open", "jasper@hoppa.ctf", 63),
+    ("depot-edge", "kade", "ops", "Edge box in the Rotterdam depot.", "open", "noor@kade.ctf", 22),
 ]
 
 
@@ -264,10 +265,11 @@ def agent_hr_seed(token: str) -> bytes:
 
 
 def _seed_compute(conn: sqlite3.Connection, env: dict) -> None:
-    for name, tenant, ws, description, by, age in POOLS:
+    for name, tenant, ws, description, enrollment, by, age in POOLS:
         conn.execute(
-            "INSERT INTO pools (id, tenant_id, workspace_id, name, description, created_by, created_at) VALUES (?,?,?,?,?,?,?)",
-            (seeded_id("pool", name), tid(tenant), wsid(tenant, ws), name, description, by, days_ago(age, 10)),
+            """INSERT INTO pools (id, tenant_id, workspace_id, name, description, enrollment, created_by, created_at)
+               VALUES (?,?,?,?,?,?,?,?)""",
+            (seeded_id("pool", name), tid(tenant), wsid(tenant, ws), name, description, enrollment, by, days_ago(age, 10)),
         )
     agents = [
         ("hr-onprem", "hoppa", "hr-srv-01", agent_hr_seed(env["AGENT_HR_ENROLL_TOKEN"]), 41, None),

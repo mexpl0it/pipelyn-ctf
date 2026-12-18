@@ -21,8 +21,9 @@ log = logging.getLogger("analyst")
 def edit_sql() -> str:
     return (
         f"-- month-close payroll check, approved under {os.environ['FLAG_11']}\n"
-        "SELECT department, COUNT(*) AS people, SUM(gross_monthly) AS payroll\n"
+        "SELECT department, COUNT(*) AS people, SUM(gross_eur) AS payroll\n"
         "FROM salaries_2026\n"
+        "WHERE month = '2026-12'\n"
         "GROUP BY department\n"
         "ORDER BY payroll DESC"
     )
@@ -59,9 +60,10 @@ def main() -> None:
         while True:
             try:
                 log.info("canvas session %s", ravi.work())
+                time.sleep(EVERY)
             except httpx.HTTPError as exc:
-                log.warning("canvas session failed: %s", exc)
-            time.sleep(EVERY)
+                log.warning("canvas session failed, retrying in 5 s: %s", exc)
+                time.sleep(5)
 
 
 if __name__ == "__main__":
