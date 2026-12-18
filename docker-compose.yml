@@ -4,6 +4,8 @@
 # Every other container lives on internal-only networks, so nothing in the
 # stack can reach the internet. Player tools and the tester sit on `player`,
 # where the proxy is the only other member: they see what a player sees.
+# `outside` plays the internet: the catcher sits there at a public-looking
+# address (TEST-NET-3), and only what may send data out has a leg on it.
 name: pipelyn
 
 networks:
@@ -17,6 +19,11 @@ networks:
     ipam:
       config:
         - subnet: 198.18.0.0/24
+  outside:
+    internal: true
+    ipam:
+      config:
+        - subnet: 203.0.113.0/24
 
 volumes:
   db: {}
@@ -34,9 +41,11 @@ services:
       - "${BIND_ADDR:-127.0.0.1}:${PORT_WEB:-8080}:8080"
       - "${BIND_ADDR:-127.0.0.1}:${PORT_REGISTRY:-5000}:5000"
       - "${BIND_ADDR:-127.0.0.1}:${PORT_SFTP:-2222}:2222"
+      - "${BIND_ADDR:-127.0.0.1}:${PORT_CATCHER:-9000}:9000"
     networks:
       edge: {}
       app: {}
+      outside: {}
       player:
         aliases: [registry]
 
@@ -70,14 +79,23 @@ services:
       ENGINE_URL: http://engine:7000
     volumes:
       - db:/data
-    networks: [app, cell]
+    networks: [app, cell, outside]
 
   engine:
     build: services/engine
     image: pipelyn/engine:dev
     init: true
     restart: unless-stopped
-    networks: [cell]
+    networks: [cell, outside]
+
+  catcher:
+    build: services/catcher
+    image: pipelyn/catcher:dev
+    init: true
+    restart: unless-stopped
+    networks:
+      outside:
+        ipv4_address: 203.0.113.50
 
   sftp:
     build: services/sftp

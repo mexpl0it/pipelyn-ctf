@@ -11,6 +11,8 @@ entryPoints:
     address: ":5000"
   sftp:
     address: ":2222"
+  catcher:
+    address: ":9000"
 providers:
   file:
     directory: /tmp/traefik-dynamic  # written by entrypoint.sh

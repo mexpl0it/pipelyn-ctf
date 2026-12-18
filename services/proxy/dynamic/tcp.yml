@@ -5,8 +5,16 @@ tcp:
       entryPoints: [sftp]
       rule: "HostSNI(`*`)"
       service: sftp
+    catcher:
+      entryPoints: [catcher]
+      rule: "HostSNI(`*`)"
+      service: catcher
   services:
     sftp:
       loadBalancer:
         servers:
           - address: "sftp:22"
+    catcher:
+      loadBalancer:
+        servers:
+          - address: "catcher:9000"
