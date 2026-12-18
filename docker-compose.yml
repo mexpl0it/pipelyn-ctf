@@ -34,6 +34,7 @@ networks:
 
 volumes:
   db: {}
+  agentctl: {}
 
 # Settings the API and the relay share: they are one image on one database.
 x-api-env: &api-env
@@ -50,6 +51,7 @@ x-api-env: &api-env
   FLAG_02: ${FLAG_02}
   FLAG_04: ${FLAG_04}
   FLAG_06: ${FLAG_06}
+  AGENT_HR_ENROLL_TOKEN: ${AGENT_HR_ENROLL_TOKEN}
   ENGINE_URL: http://engine:7000
 
 services:
@@ -210,6 +212,8 @@ services:
       REGISTRY_URL: http://registry-store:5000
       SEED_SECRET: ${SEED_SECRET:?run make up}
       FLAG_01: ${FLAG_01:?run make up}
+      FLAG_08: ${FLAG_08:?run make up}
+      ADMIN_API_KEY: ${ADMIN_API_KEY:?run make up}
     depends_on: [registry-store]
     networks: [app]
 
@@ -224,6 +228,21 @@ services:
       PIPESCAN_REGISTRY_PASSWORD: ${REGISTRY_SCAN_PASSWORD:?run make up}
     networks: [player]
 
+  agentctl:
+    profiles: [tools]
+    build:
+      context: .
+      dockerfile: services/agent/Dockerfile
+      target: agent
+    image: pipelyn/agent:dev
+    entrypoint: ["python", "-m", "agent.ctl"]
+    environment:
+      PIPELYN_RELAY: http://proxy:8443
+      AGENTCTL_HOME: /state
+    volumes:
+      - agentctl:/state
+    networks: [player]
+
   tester:
     profiles: [test]
     build:
@@ -235,4 +254,6 @@ services:
     environment:
       BASE: http://proxy:8080
       REGISTRY: http://registry:5000
+      RELAY: http://proxy:8443
+      PIPELYN_RELAY: http://proxy:8443
     networks: [player]

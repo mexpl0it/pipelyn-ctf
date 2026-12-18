@@ -1,4 +1,5 @@
-"""Seeds the lab registry: the cell's API image and the scanner's advisory database.
+"""Seeds the lab registry: the cell's API images (current 1.9 and the older 1.8),
+the agent image, and the scanner's advisory database.
 
 Runs as a one-shot container on every `make up`. Pushing is idempotent: layers
 are byte-for-byte reproducible, so a second run only re-tags.
@@ -73,12 +74,37 @@ def installed_packages() -> dict:
     return found
 
 
-def app_layer() -> bytes:
-    root = CONTENT / "api"
-    return tar_layer({
-        str(p.relative_to(root)): p.read_bytes()
+def tree_layer(name: str, extra: dict[str, bytes] | None = None) -> bytes:
+    """Files under content/<name>, placed under app/ as in the image."""
+    root = CONTENT / name
+    files = {
+        "app/" + str(p.relative_to(root)).removeprefix("app/"): p.read_bytes()
         for p in root.rglob("*") if p.is_file() and "__pycache__" not in p.parts
-    })
+    }
+    return tar_layer({**files, **(extra or {})})
+
+
+def app_layer() -> bytes:
+    return tree_layer("api")
+
+
+def hoppa_env() -> bytes:
+    return (
+        "# Bootstrap for tenant hoppa (cell provisioning, release 1.8).\n"
+        "# Read once by `python -m app.bootstrap` during the build.\n"
+        "TENANT=hoppa\n"
+        "BOOTSTRAP_ACCOUNT=ops-bootstrap@hoppa.ctf\n"
+        f"ADMIN_API_KEY={os.environ['ADMIN_API_KEY']}\n"
+        "BOOTSTRAP_TICKET=OPS-1187\n"
+        f"BOOTSTRAP_APPROVAL={os.environ['FLAG_08']}\n"
+    ).encode()
+
+
+def agent_config(version: str, created: str) -> dict:
+    cfg = api_config(version, created)
+    cfg["config"].update({"Cmd": ["python", "-m", "agent.run"], "ExposedPorts": {}})
+    cfg["config"]["Labels"]["org.opencontainers.image.title"] = "pipelyn-agent"
+    return cfg
 
 
 def api_config(version: str, created: str) -> dict:
@@ -116,6 +142,22 @@ def main() -> None:
         history=["debian base", "pip install -r requirements.txt", "COPY app/ /app/app/"],
     )
     print(f"seed: cell/api:1.9 {digest}")
+    digest = reg.push_image(
+        "cell/api", "1.8",
+        [os_layer(), python_layer(), tree_layer("api", {"app/VERSION": b"1.8.4\n"}),
+         tar_layer({"app/seed/hoppa.env": hoppa_env()}), tar_layer({}, whiteouts=("app/seed/hoppa.env",))],
+        api_config("1.8", iso(97)),
+        history=["debian base", "pip install -r requirements.txt", "COPY app/ /app/app/",
+                 "COPY seed/hoppa.env /app/seed/hoppa.env",
+                 "RUN python -m app.bootstrap --env /app/seed/hoppa.env && rm /app/seed/hoppa.env"],
+    )
+    print(f"seed: cell/api:1.8 {digest}")
+    digest = reg.push_image(
+        "agent/agent", "1.9", [os_layer(), python_layer(), tree_layer("agent")],
+        agent_config("1.9", iso(12)),
+        history=["debian base", "pip install -r requirements.txt", "COPY agent/ engine/ /app/"],
+    )
+    print(f"seed: agent/agent:1.9 {digest}")
     digest = reg.push_artifact("ci/advisory-db", "1", "application/vnd.pipescan.db.layer.v1.tar+gzip",
                                advisory_db(), "application/vnd.pipescan.db.v1")
     print(f"seed: ci/advisory-db:1 {digest}")

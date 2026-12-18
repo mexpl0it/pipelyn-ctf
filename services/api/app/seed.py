@@ -3,6 +3,8 @@
 Every secret and flag comes from the environment (.env), so every instance differs.
 Ids are derived from SEED_SECRET, so they stay the same across a lab reset.
 """
+import base64
+import hashlib
 import json
 import sqlite3
 
@@ -10,6 +12,7 @@ from app import audit
 from app.clock import days_ago
 from app.config import settings
 from app.ids import seeded_id
+from app.agent_auth import agent_id_for, public_key_from_seed
 from app.roles import ROLE_CAPS
 from app.seed_ci import seed_ci
 from app.security import keys
@@ -73,6 +76,7 @@ def seed(conn: sqlite3.Connection) -> None:
     _seed_pipelines(conn, env)
     _seed_history(conn)
     _seed_admissions(conn, env)
+    _seed_compute(conn, env)
     seed_ci(conn)
 
 
@@ -243,4 +247,57 @@ def _seed_admissions(conn: sqlite3.Connection, env: dict) -> None:
         conn.execute(
             "INSERT INTO support_admissions (id, tenant_id, ticket, granted_to, scope, expires_at, note) VALUES (?,?,?,?,?,?,?)",
             (seeded_id("adm", ticket), tid(tenant), ticket, granted_to, scope, expires_at, note),
+        )
+
+
+# name, tenant, workspace, description, created_by, days ago
+POOLS = [
+    ("hr-onprem", "hoppa", "hr", "HR server in the brewery office: payroll and timesheet exports.", "jasper@hoppa.ctf", 41),
+    ("taproom-pos", "hoppa", "marketing", "Point-of-sale server in the taproom.", "jasper@hoppa.ctf", 63),
+    ("depot-edge", "kade", "ops", "Edge box in the Rotterdam depot.", "noor@kade.ctf", 22),
+]
+
+
+def agent_hr_seed(token: str) -> bytes:
+    """Private key seed of agent-hr: derived from its enrollment token, so a lab reset keeps it enrolled."""
+    return hashlib.sha256(f"pipelyn-agent:{token}".encode()).digest()
+
+
+def _seed_compute(conn: sqlite3.Connection, env: dict) -> None:
+    for name, tenant, ws, description, by, age in POOLS:
+        conn.execute(
+            "INSERT INTO pools (id, tenant_id, workspace_id, name, description, created_by, created_at) VALUES (?,?,?,?,?,?,?)",
+            (seeded_id("pool", name), tid(tenant), wsid(tenant, ws), name, description, by, days_ago(age, 10)),
+        )
+    agents = [
+        ("hr-onprem", "hoppa", "hr-srv-01", agent_hr_seed(env["AGENT_HR_ENROLL_TOKEN"]), 41, None),
+        ("taproom-pos", "hoppa", "taproom-01", hashlib.sha256(f"taproom:{settings.seed_secret}".encode()).digest(), 63, 3),
+        ("depot-edge", "kade", "depot-01", hashlib.sha256(f"depot:{settings.seed_secret}".encode()).digest(), 22, 0.01),
+    ]
+    for pool, tenant, name, key_seed, age, seen in agents:
+        public = public_key_from_seed(key_seed)
+        conn.execute(
+            """INSERT INTO agents (id, tenant_id, pool_id, name, public_key, version, enrolled_at, last_seen_at)
+               VALUES (?,?,?,?,?,?,?,?)""",
+            (agent_id_for(public), tid(tenant), seeded_id("pool", pool), name, base64.b64encode(public).decode(), "1.9.2",
+             days_ago(age, 10), days_ago(seen) if seen is not None else None),
+        )
+    hr_agent = agent_id_for(public_key_from_seed(agent_hr_seed(env["AGENT_HR_ENROLL_TOKEN"])))
+    exports = [
+        ({"pipeline": "headcount-weekly", "inputPath": "/srv/hr/inbox/headcount.csv",
+          "sink": {"type": "rest", "url": "http://reports.hoppa.internal/ingest/headcount"}}, 7, 214),
+        ({"pipeline": "timesheets-weekly", "inputPath": "/srv/hr/inbox/timesheets.csv", "secretRefs": ["hr-sftp"],
+          "sink": {"type": "rest", "url": "http://reports.hoppa.internal/ingest/timesheets"}}, 4, 1268),
+        ({"pipeline": "headcount-weekly", "inputPath": "/srv/hr/inbox/headcount.csv",
+          "sink": {"type": "rest", "url": "http://reports.hoppa.internal/ingest/headcount"}}, 0.5, 216),
+    ]
+    for n, (spec, age, rows) in enumerate(exports):
+        at = days_ago(age, 6)
+        conn.execute(
+            """INSERT INTO jobs (id, tenant_id, workspace_id, pool_id, spec_json, status, submitted_by, submitted_at,
+                                 agent_id, leased_at, finished_at, result_json)
+               VALUES (?,?,?,?,?,'done',?,?,?,?,?,?)""",
+            (seeded_id("job", f"hr-{n}"), tid("hoppa"), wsid("hoppa", "hr"), seeded_id("pool", "hr-onprem"),
+             json.dumps(spec), "jasper@hoppa.ctf", at, hr_agent, at, at,
+             json.dumps({"rows": rows, "sink": {"status": 202}, "log": [f"read {rows} rows", "delivered to sink: HTTP 202"]})),
         )

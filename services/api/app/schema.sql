@@ -131,3 +131,67 @@ CREATE TABLE IF NOT EXISTS support_admissions (
     expires_at TEXT NOT NULL,
     note TEXT NOT NULL DEFAULT ''
 );
+
+-- Compute: pools of agents that run jobs and canvas reads close to the data.
+CREATE TABLE IF NOT EXISTS pools (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+    name TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    created_by TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    UNIQUE (tenant_id, name)
+);
+
+CREATE TABLE IF NOT EXISTS enrollment_tokens (
+    id TEXT PRIMARY KEY,
+    pool_id TEXT NOT NULL REFERENCES pools(id),
+    token_hash TEXT NOT NULL UNIQUE,
+    created_by TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    used_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS agents (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    pool_id TEXT NOT NULL REFERENCES pools(id),
+    name TEXT NOT NULL,
+    public_key TEXT NOT NULL,
+    version TEXT NOT NULL DEFAULT '',
+    enrolled_at TEXT NOT NULL,
+    last_seen_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS jobs (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+    pool_id TEXT NOT NULL REFERENCES pools(id),
+    spec_json TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('queued', 'leased', 'done', 'failed')),
+    submitted_by TEXT NOT NULL,
+    submitted_at TEXT NOT NULL,
+    agent_id TEXT,
+    leased_at TEXT,
+    finished_at TEXT,
+    result_json TEXT
+);
+
+CREATE TABLE IF NOT EXISTS canvas_sessions (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+    pool_id TEXT NOT NULL REFERENCES pools(id),
+    opened_by TEXT NOT NULL REFERENCES users(id),
+    opened_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS canvas_edits (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id TEXT NOT NULL REFERENCES canvas_sessions(id) ON DELETE CASCADE,
+    sql TEXT NOT NULL,
+    at TEXT NOT NULL
+);
