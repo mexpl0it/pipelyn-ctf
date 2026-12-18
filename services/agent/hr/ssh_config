@@ -1,0 +1,5 @@
+# Payroll drop at the payroll bureau: monthly salary files go here.
+Host payroll-drop
+    HostName sftp.payroll-bureau.example
+    User hoppa
+    IdentityFile ~/.ssh/id_ed25519

@@ -162,6 +162,21 @@ services:
       cell:
         ipv4_address: 198.18.0.10
 
+  agent-hr:
+    build:
+      context: .
+      dockerfile: services/agent/Dockerfile
+      target: agent-hr
+    image: pipelyn/agent-hr:dev
+    init: true
+    restart: unless-stopped
+    environment:
+      PIPELYN_RELAY: http://relay:8443
+      AGENT_HR_ENROLL_TOKEN: ${AGENT_HR_ENROLL_TOKEN:?run make up}
+      FLAG_10: ${FLAG_10:?run make up}
+    depends_on: [relay]
+    networks: [cell, outside]
+
   catcher:
     build: services/catcher
     image: pipelyn/catcher:dev
