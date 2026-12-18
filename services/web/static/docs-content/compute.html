@@ -1,0 +1,48 @@
+<h1>Compute pools and agents</h1>
+<p class="lead">A compute pool is a group of agents installed next to your data: a server in your office, a box in a customer's network. Jobs and canvas queries for that data run on the pool's agents, so the data does not have to leave the network it lives in.</p>
+
+<h2 id="pools">Pools</h2>
+<p>Each pool belongs to one workspace. Every member of the workspace sees its pools, agents and jobs on the <strong>Compute</strong> page. Admins and Owners (<code>pools.manage</code>) create pools and enrollment tokens; they also submit jobs (<code>jobs.write</code>). Pool names are unique within a tenant.</p>
+<pre><code>curl -X POST {{web}}/api/v1/compute/pools \
+  -H "Authorization: Bearer $PIPELYN_KEY" -H "Content-Type: application/json" \
+  -d '{"workspace": "hr", "name": "office-nas", "description": "NAS in the back office"}'</code></pre>
+
+<h2 id="agents">Installing an agent</h2>
+<p>Agents only connect out, to the <a href="/docs/relay">relay</a>; nothing has to connect in to them.</p>
+<ol>
+  <li>Create a one-time enrollment token for the pool. It is valid for 24 hours and enrolls one agent.
+<pre><code>curl -X POST {{web}}/api/v1/compute/pools/office-nas/enrollment-tokens \
+  -H "Authorization: Bearer $PIPELYN_KEY"</code></pre></li>
+  <li>Pull the agent image <code>agent/agent:1.9</code> from the registry at <code>{{host}}:{{port.registry}}</code> with the pull credential from the agent installation bundle.</li>
+  <li>Enroll. The agent makes an Ed25519 key pair, sends the public key with the token, and keeps the private key. In this lab, <code>agentctl</code> does this from the lab's folder:
+<pre><code>docker compose run --rm agentctl enroll --token pet_...
+docker compose run --rm agentctl whoami</code></pre></li>
+</ol>
+<p>The agent's id is derived from its public key. An agent that has not called in for two minutes shows as offline.</p>
+<p>A pool's enrollment can be locked, for pools whose agents are complete, such as a production server. A locked pool accepts no new enrollment tokens, so no new agents can join it; its enrolled agents keep working.</p>
+
+<h2 id="jobs">Jobs</h2>
+<p>A job runs once on one agent of a pool. Submit it with a spec; the pool's agents lease queued jobs, run them, and report the result.</p>
+<pre><code>curl -X POST {{web}}/api/v1/compute/jobs \
+  -H "Authorization: Bearer $PIPELYN_KEY" -H "Content-Type: application/json" \
+  -d '{"pool": "hr-onprem", "spec": {
+        "pipeline": "headcount-weekly",
+        "inputPath": "/srv/hr/inbox/headcount.csv",
+        "sink": {"type": "rest", "url": "http://reports.example/ingest"}
+      }}'</code></pre>
+<table>
+  <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>pipeline</code></td><td>A name for the job, shown on the Compute page.</td></tr>
+    <tr><td><code>inputPath</code></td><td>The input file on the agent's server, as an absolute path. CSV files become rows by their header row; other files become one row per line.</td></tr>
+    <tr><td><code>sink</code></td><td>Where the rows go: <code>{"type": "rest", "url": ...}</code>. The engine sends them as one JSON POST. With <code>secretRef</code>, the named connection's secret is sent as a bearer token.</td></tr>
+    <tr><td><code>secretRefs</code></td><td>Connections whose secrets the job needs on the agent. The agent fetches them from the relay while it holds the job's lease.</td></tr>
+  </tbody>
+</table>
+<p>Jobs run on the engine that ships with the agent; a spec cannot choose an image. The result records the number of rows, the HTTP status the sink answered with and a short log. The sink's response body is not kept. Results are on the Compute page and at <code>GET /api/v1/compute/jobs/{id}</code>.</p>
+
+<h2 id="canvas">Canvas sessions on a pool</h2>
+<p>To query data that stays on a pool, open a canvas session on it. Each edit you send (SQL) is picked up by the pool's agents through the relay. A session belongs to the person who opened it: only they can read its edits in the web app and the API. The pool's agents see the sessions opened on it in the last hour.</p>
+<pre><code>curl -X POST {{web}}/api/v1/workspaces/hr/canvas/sessions \
+  -H "Authorization: Bearer $PIPELYN_KEY" -H "Content-Type: application/json" -d '{"pool": "hr-onprem"}'</code></pre>
+<p>Opening a session is recorded in the workspace's <a href="/docs/audit">audit log</a> as <code>canvas.session.opened</code>.</p>

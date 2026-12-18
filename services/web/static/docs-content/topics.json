@@ -5,7 +5,8 @@
   {"slug": "pipelines", "title": "Pipelines, runs and schedules", "summary": "Steps, runs, cron syntax, and pausing a schedule."},
   {"slug": "api", "title": "API keys and the public API", "summary": "Create a key, call the API with it, and what the public API returns."},
   {"slug": "webhooks", "title": "Webhooks", "summary": "Events, the test delivery, and where Pipelyn may send requests."},
-  {"slug": "relay", "title": "The relay", "summary": "The endpoint agents use for canvas sessions."},
+  {"slug": "compute", "title": "Compute pools and agents", "summary": "Pools, installing an agent, jobs and their specs, and canvas sessions on a pool."},
+  {"slug": "relay", "title": "The relay", "summary": "The endpoint agents use for jobs and canvas sessions, and how they sign requests."},
   {"slug": "audit", "title": "The audit log", "summary": "What Pipelyn records, and who can read it."},
   {"slug": "lab", "title": "Lab guide", "summary": "Where everything in this lab is, the tools you get, and the rules."}
 ]

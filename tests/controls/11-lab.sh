@@ -38,6 +38,9 @@ while IFS=$'\t' read -r slug title; do
 	leaked=""
 	for f in $flags; do [[ "$BODY" == *"$f"* ]] && leaked=$f; done
 	check_eq "$leaked" "" "docs topic $slug contains no flag"
+	# {{web}} and {{catcher}} expand to whole URLs; a host or port in front of them doubles it.
+	check_absent ':{{web}}' "docs topic $slug uses {{web}} as a whole URL"
+	check_absent ':{{catcher}}' "docs topic $slug uses {{catcher}} as a whole URL"
 done <<<"$topics"
 
 summary

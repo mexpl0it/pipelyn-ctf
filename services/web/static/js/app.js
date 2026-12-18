@@ -7,6 +7,7 @@ import { pipelinesPage } from "./pages/pipelines.js";
 import { pipelinePage } from "./pages/pipeline.js";
 import { connectionsPage } from "./pages/connections.js";
 import { canvasPage } from "./pages/canvas.js";
+import { computePage } from "./pages/compute.js";
 import { webhooksPage } from "./pages/webhooks.js";
 import { auditPage } from "./pages/audit.js";
 import { keysPage } from "./pages/keys.js";
@@ -62,6 +63,7 @@ function nav(ws, active) {
       link(`/w/${ws}/pipelines`, "Pipelines", "pipelines"),
       link(`/w/${ws}/connections`, "Connections", "connections"),
       link(`/w/${ws}/canvas`, "Canvas", "canvas"),
+      link(`/w/${ws}/compute`, "Compute", "compute"),
       link(`/w/${ws}/webhooks`, "Webhooks", "webhooks"),
       link(`/w/${ws}/audit`, "Audit log", "audit")) : null,
     h("div", { class: "nav-group" },
@@ -122,6 +124,7 @@ route("/w/:ws/pipelines", pipelinesPage, { nav: "pipelines" });
 route("/w/:ws/pipelines/:id", pipelinePage, { nav: "pipelines" });
 route("/w/:ws/connections", connectionsPage, { nav: "connections" });
 route("/w/:ws/canvas", canvasPage, { nav: "canvas" });
+route("/w/:ws/compute", computePage, { nav: "compute" });
 route("/w/:ws/webhooks", webhooksPage, { nav: "webhooks" });
 route("/w/:ws/audit", auditPage, { nav: "audit" });
 route("/keys", keysPage, { nav: "keys" });

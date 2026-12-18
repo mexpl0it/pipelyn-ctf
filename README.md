@@ -37,7 +37,7 @@ the CTF adds are appended to it. After updating to a newer version, press **Rese
 1. Open <http://pipelyn.localhost:8080> and press **Sign in as Mila** (or use her password).
 2. Read her notes in `player/generated/notes-mila.md`. Her password is there, and so is the
    flag of the Welcome challenge. Next to them is `cell-values.yaml`, an excerpt of the
-   platform's Helm values.
+   platform's Helm values, and `agent-bundle.md`, the installation bundle for Pipelyn's agent.
 
 | Command | What it does |
 |---|---|
@@ -79,11 +79,12 @@ guide with every address above.
 
 Player tools run as containers next to the lab with `docker compose run --rm <tool>`. They
 sit on their own network and reach the lab the way you do, through the published ports.
-Inside that network the registry is `registry:5000`.
+Inside that network the registry is `registry:5000` and the relay is `proxy:8443`.
 
 | Tool | What it is |
 |---|---|
 | `scanner` | `pipescan`, the image scanner the CI runs, with the CI's scanner account. Try `docker compose run --rm scanner image --help`. |
+| `agentctl` | The agent's command line: enroll with an enrollment token, then make signed requests to the relay. It keeps the agent's key in the `agentctl` volume. Try `docker compose run --rm agentctl --help`. |
 
 ## Rules
 
@@ -125,5 +126,5 @@ The CTF is built in five phases.
 | 1 | Platform: API, web app, seed data, control tests | done |
 | 2 | Challenges 1–4: registry and scanner, public API, engine and SFTP, scheduler | done |
 | 3 | Challenges 5–7: CRM and REST connector, relay, webhook tests and egress filter, request catcher | done |
-| 4 | Registry, agents and challenges 8–11 | next |
-| 5 | CTFd, writeups, solve scripts | |
+| 4 | Challenges 8–11 and the final: old cell image, compute pools, agents and jobs, agent-hr, canvas sessions | done |
+| 5 | CTFd, writeups, solve scripts | next |

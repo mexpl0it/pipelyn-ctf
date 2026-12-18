@@ -1,10 +1,31 @@
 <h1>The relay</h1>
-<p class="lead">The relay is the endpoint agents use for canvas sessions with the cell. You do not use it from the web app; agents connect to it.</p>
+<p class="lead">The relay is the endpoint <a href="/docs/compute">agents</a> use to pick up jobs and canvas sessions. You do not use it from the web app; agents connect to it.</p>
 
 <h2 id="where">Where it runs</h2>
-<p>The relay runs in the cell next to the API and works on the same data. Agents connect to it directly on its own port, not through the edge proxy. In this lab that is <code>{{host}}:{{port.relay}}</code>.</p>
+<p>The relay runs in the cell next to the API and works on the same data. Agents connect to its own port, which is passed straight through to it rather than through the web app's routes. In this lab that is <code>{{host}}:{{port.relay}}</code>.</p>
 <p>To check that it is up:</p>
 <pre><code>curl http://{{host}}:{{port.relay}}/api/health</code></pre>
 
-<h2 id="sessions">Canvas sessions</h2>
-<p>When an analyst opens a canvas on a compute pool, the agents of that pool pick up the session through the relay and run the reads close to the data.</p>
+<h2 id="agent-api">The agent API</h2>
+<p>Agents enroll once with a token, and sign every request after that with their Ed25519 key. A signed request has three headers:</p>
+<table>
+  <thead><tr><th>Header</th><th>Value</th></tr></thead>
+  <tbody>
+    <tr><td><code>X-Agent-Id</code></td><td>The agent's id, <code>agt_</code> and 12 hex characters</td></tr>
+    <tr><td><code>X-Agent-Timestamp</code></td><td>Unix time in seconds; at most five minutes off</td></tr>
+    <tr><td><code>X-Agent-Signature</code></td><td>Base64 signature over the method, path with query, timestamp and SHA-256 of the body, one per line</td></tr>
+  </tbody>
+</table>
+<table>
+  <thead><tr><th>Request</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td><code>POST /relay/v1/agents/enroll</code></td><td>Enroll with a token and a public key (not signed)</td></tr>
+    <tr><td><code>GET /relay/v1/jobs</code></td><td>Queued jobs in the agent's pool</td></tr>
+    <tr><td><code>POST /relay/v1/jobs/{id}/lease</code></td><td>Take a job; returns its spec</td></tr>
+    <tr><td><code>GET /relay/v1/jobs/{id}/secrets</code></td><td>The secrets of a job the agent holds the lease on</td></tr>
+    <tr><td><code>POST /relay/v1/jobs/{id}/result</code></td><td>Report a leased job as done or failed</td></tr>
+    <tr><td><code>GET /relay/v1/sessions</code></td><td>Canvas sessions opened on the agent's pool in the last hour</td></tr>
+    <tr><td><code>GET /relay/v1/sessions/{id}/edits</code></td><td>The edits of a canvas session</td></tr>
+  </tbody>
+</table>
+<p><code>agentctl</code> signs these requests for you; see <a href="/docs/lab#tools">the lab guide</a>.</p>

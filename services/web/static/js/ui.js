@@ -38,7 +38,8 @@ export function time(iso, fallback = "Never") {
 const CHIP = {
   succeeded: "ok", active: "ok", operational: "ok",
   failed: "bad", revoked: "muted",
-  paused: "warn", queued: "info", running: "info",
+  paused: "warn", queued: "info", running: "info", leased: "info",
+  done: "ok", online: "ok", offline: "muted",
   push: "info", schedule: "plain",
 };
 
