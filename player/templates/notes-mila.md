@@ -4,7 +4,7 @@ Things I keep forgetting. Do NOT share this file.
 
 ## Pipelyn login
 
-- URL: http://localhost:@@PORT_WEB@@
+- URL: http://@@LAB_HOST@@:@@PORT_WEB@@
 - Email: mila@hoppa.ctf
 - Password: @@MILA_PASSWORD@@
 - Workspace: Marketing (Builder)
@@ -22,6 +22,7 @@ Should probably delete it some day.
 ## Misc
 
 - Onboarding badge code (enter it in the CTF scoreboard): @@FLAG_00@@
-- The relay for canvas sessions runs on port @@PORT_RELAY@@.
-- Request catcher for testing webhooks and connectors: http://localhost:@@PORT_CATCHER@@
+- The relay for canvas sessions runs on port @@PORT_RELAY@@ (http://@@LAB_HOST@@:@@PORT_RELAY@@).
+- Request catcher for testing webhooks and connectors: http://@@LAB_HOST@@:@@PORT_CATCHER@@
   (inside the platform it is reachable as http://catcher:9000)
+- Pipelyn's docs: http://@@LAB_HOST@@:@@PORT_WEB@@/docs

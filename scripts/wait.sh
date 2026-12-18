@@ -4,6 +4,7 @@ set -eu
 cd "$(dirname "$0")/.."
 bind=$(sed -n 's/^BIND_ADDR=//p' .env)
 port=$(sed -n 's/^PORT_WEB=//p' .env)
+host=$(sed -n 's/^LAB_HOST=//p' .env)
 reg_port=$(sed -n 's/^PORT_REGISTRY=//p' .env)
 url="http://${bind:-127.0.0.1}:${port:-8080}"
 advisories="http://${bind:-127.0.0.1}:${reg_port:-5000}/v2/ci/advisory-db/manifests/1"
@@ -19,5 +20,5 @@ until curl -sf --max-time 2 "$url/api/health" >/dev/null 2>&1 &&
 	fi
 	sleep 1
 done
-echo "Pipelyn is up at $url ($(($(date +%s) - start)) s after containers started)."
+echo "Pipelyn is up at http://${host:-pipelyn.localhost}:${port:-8080} ($(($(date +%s) - start)) s after containers started)."
 echo "Mila's start notes: player/generated/notes-mila.md"

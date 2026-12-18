@@ -34,7 +34,7 @@ images and starts everything. Later runs keep your `.env`; settings that a newer
 the CTF adds are appended to it. After updating to a newer version, press **Reset lab** once
 (or run `make reset`): seed data that the new version adds only arrives with a reset. Then:
 
-1. Open <http://127.0.0.1:8080> and sign in as Mila.
+1. Open <http://pipelyn.localhost:8080> and sign in as Mila.
 2. Read her notes in `player/generated/notes-mila.md`. Her password is there, and so is the
    flag of the Welcome challenge. Next to them is `cell-values.yaml`, an excerpt of the
    platform's Helm values.
@@ -52,7 +52,9 @@ The **Lab** strip at the bottom of Pipelyn shows the lab clock and who you are s
 
 ## Ports
 
-Everything listens on `127.0.0.1` only.
+Everything listens on loopback only (`127.0.0.1` and `::1`). Use the name
+`pipelyn.localhost`: every `*.localhost` name points at your own machine, with no hosts-file
+setup. If a tool cannot resolve it, use `127.0.0.1` instead.
 
 | Port | Service |
 |---|---|
@@ -60,11 +62,18 @@ Everything listens on `127.0.0.1` only.
 | 8443 | Relay for canvas sessions |
 | 5000 | Container registry |
 | 2222 | SFTP |
-| 9000 | Request catcher: see what reaches it at <http://127.0.0.1:9000> |
+| 9000 | Request catcher: see what reaches it at <http://pipelyn.localhost:9000> |
 | 8000 | CTFd scoreboard |
 | 8001 | Writeups (instructors, `make writeups`) |
 
 CTFd and the writeups are not built yet: see [Build status](#build-status).
+
+`pipelyn.localhost` is your own machine, so a full port scan of it also finds whatever else
+you run locally. Scan the lab's ports: `nmap -sV -p 8080,8443,5000,2222,9000 pipelyn.localhost`
+(add `PORT_OFFSET` to each port if you set one).
+
+Pipelyn has its own product docs at <http://pipelyn.localhost:8080/docs>, including a lab
+guide with every address above.
 
 ## Tools
 
@@ -88,17 +97,22 @@ Inside that network the registry is `registry:5000`.
 
 Give each player or team their own stack. To run several on one machine, set a different
 `PORT_OFFSET` in each copy's `.env` (for example `100`, `200`) and run `make up` again: every
-port shifts by that amount. Set `BIND_ADDR` only if you deliberately expose the lab on a
-closed classroom network.
+port shifts by that amount. Give each copy its own `LAB_HOST` as well (for example
+`team2.pipelyn.localhost`), so browsers keep their sessions apart. Set `BIND_ADDR` only if
+you deliberately expose the lab on a closed classroom network.
 
 ## Podman notes
 
 - Start the API socket first: `systemctl --user start podman.socket`.
 - Rootless Podman cannot bind ports below 1024, which is why Pipelyn uses 8080.
-- Pulling from the lab registry needs `--tls-verify=false`.
+- The lab registry (`pipelyn.localhost:5000`) is plain HTTP: Podman needs `--tls-verify=false`
+  to log in or pull from it.
 - `make` creates containers one at a time (`COMPOSE_PARALLEL_LIMIT=1`): the Podman API
   service can crash when compose creates many containers in parallel with
   `userns = "keep-id"`.
+- When an update changes a network, compose recreates it and reconnects the running
+  containers, but Podman drops their names on it. `make up` notices and recreates those
+  containers (`scripts/check-networks.sh`).
 - With `userns = "keep-id"` containers run as your own user by default. The stack is built
   for that: the one service that needs root (SFTP) asks for it.
 

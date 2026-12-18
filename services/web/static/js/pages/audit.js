@@ -10,7 +10,7 @@ export async function auditPage({ ws }) {
     return h("dl", { class: "kv" }, entries.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, typeof v === "string" ? v : JSON.stringify(v))]));
   };
   return h("div", {},
-    pageHead("Audit log", { sub: "Everything that changed in this workspace, newest first." }),
+    pageHead("Audit log", { sub: "Everything that changed in this workspace, newest first.", docs: ["audit", "What the audit log records"] }),
     table([
       { label: "When", render: (e) => time(e.at) },
       { label: "Who", render: (e) => e.actor },

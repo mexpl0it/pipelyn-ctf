@@ -1,0 +1,23 @@
+<h1>API keys and the public API</h1>
+<p class="lead">Scripts and other tools call Pipelyn with an API key instead of a password. A key acts as you, limited to one workspace and the capabilities you give it.</p>
+
+<h2 id="create">Creating a key</h2>
+<p>On the <a href="/keys">API keys</a> page, name the key, pick a workspace and tick the capabilities it needs. You can only give a key capabilities you have in that workspace yourself, and only a signed-in session can create keys: a key cannot create another key.</p>
+<p>The key is shown once, right after you create it. It looks like <code>pk_1a2b3c4d_…</code>; the part up to the second underscore is its prefix, which lists and audit entries show instead of the key.</p>
+<p>A key keeps the workspace and capabilities it was created with. Revoke a key when the script that used it is gone: until then, whoever holds it can use it.</p>
+
+<h2 id="calling">Calling the API</h2>
+<p>Send the key as a bearer token:</p>
+<pre><code>curl -H "Authorization: Bearer pk_…" {{web}}/public/v1/pipelines</code></pre>
+<p>Keys work on the public API and on the API the web app uses (<code>/api/v1</code>), within their capabilities.</p>
+
+<h2 id="public">The public API</h2>
+<p>The public API is read-only and accepts API keys only; a session token gets <code>401</code>.</p>
+<table>
+  <thead><tr><th>Route</th><th>Returns</th></tr></thead>
+  <tbody>
+    <tr><td><code>GET /public/v1/pipelines</code></td><td>Pipelines the key can read: <code>id</code>, <code>workspace</code>, <code>name</code>, <code>description</code>.</td></tr>
+    <tr><td><code>GET /public/v1/runs?workspace=&lt;slug&gt;&amp;limit=50</code></td><td>Runs, newest first: <code>id</code>, <code>workspace</code>, <code>pipeline</code>, <code>trigger</code>, <code>status</code>, <code>started_at</code>, <code>result</code>. <code>workspace</code> is optional; <code>limit</code> is 1–200.</td></tr>
+  </tbody>
+</table>
+<pre><code>curl -H "Authorization: Bearer pk_…" "{{web}}/public/v1/runs?workspace=marketing&amp;limit=20"</code></pre>

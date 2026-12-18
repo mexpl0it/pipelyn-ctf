@@ -1,8 +1,10 @@
 """Static file server for the Pipelyn GUI.
 
 Serves files from ./static and falls back to index.html for client-side routes,
-so a reload on /w/marketing/pipelines still opens the app.
+so a reload on /w/marketing/pipelines still opens the app. /lab.json tells the
+docs where the lab's services are reachable from the player's machine.
 """
+import json
 import os
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
@@ -15,6 +17,22 @@ class Handler(SimpleHTTPRequestHandler):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=ROOT, **kwargs)
+
+    def do_GET(self):
+        if urlsplit(self.path).path == "/lab.json":
+            return self._lab()
+        return super().do_GET()
+
+    def _lab(self):
+        ports = {name: int(os.environ.get(f"PORT_{name.upper()}", default)) for name, default in (
+            ("web", 8080), ("relay", 8443), ("registry", 5000), ("sftp", 2222), ("catcher", 9000),
+            ("ctfd", 8000), ("writeups", 8001))}
+        data = json.dumps({"host": os.environ.get("LAB_HOST", "pipelyn.localhost"), "ports": ports}).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
 
     def send_head(self):
         path = urlsplit(self.path).path

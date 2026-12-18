@@ -63,10 +63,15 @@ services:
       REGISTRY_SCAN_PASSWORD: ${REGISTRY_SCAN_PASSWORD:?run make up}
     ports:
       - "${BIND_ADDR:-127.0.0.1}:${PORT_WEB:-8080}:8080"
+      - "[${BIND_ADDR6:-::1}]:${PORT_WEB:-8080}:8080"
       - "${BIND_ADDR:-127.0.0.1}:${PORT_RELAY:-8443}:8443"
+      - "[${BIND_ADDR6:-::1}]:${PORT_RELAY:-8443}:8443"
       - "${BIND_ADDR:-127.0.0.1}:${PORT_REGISTRY:-5000}:5000"
+      - "[${BIND_ADDR6:-::1}]:${PORT_REGISTRY:-5000}:5000"
       - "${BIND_ADDR:-127.0.0.1}:${PORT_SFTP:-2222}:2222"
+      - "[${BIND_ADDR6:-::1}]:${PORT_SFTP:-2222}:2222"
       - "${BIND_ADDR:-127.0.0.1}:${PORT_CATCHER:-9000}:9000"
+      - "[${BIND_ADDR6:-::1}]:${PORT_CATCHER:-9000}:9000"
     networks:
       edge: {}
       app: {}
@@ -79,6 +84,15 @@ services:
     image: pipelyn/web:dev
     init: true
     restart: unless-stopped
+    environment:  # for the lab guide in the docs
+      LAB_HOST: ${LAB_HOST:-pipelyn.localhost}
+      PORT_WEB: ${PORT_WEB:-8080}
+      PORT_RELAY: ${PORT_RELAY:-8443}
+      PORT_REGISTRY: ${PORT_REGISTRY:-5000}
+      PORT_SFTP: ${PORT_SFTP:-2222}
+      PORT_CATCHER: ${PORT_CATCHER:-9000}
+      PORT_CTFD: ${PORT_CTFD:-8000}
+      PORT_WRITEUPS: ${PORT_WRITEUPS:-8001}
     networks: [app]
 
   api:

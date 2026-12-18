@@ -1,0 +1,31 @@
+<h1>Connections</h1>
+<p class="lead">A connection holds the address and the credentials of a system that pipelines read from or write to. Admins create connections; everyone in the workspace can use them in steps and previews.</p>
+
+<h2 id="secrets">Secrets</h2>
+<p>A connection's secret is its password, API key or token. It can be set and replaced, but never read back: not in the web app and not through the API. Pipelyn hands the secret to the engine only when a step or a preview reads data.</p>
+
+<h2 id="sharing">Sharing with other workspaces</h2>
+<p>A connection can be shared with other workspaces of the same tenant. Members there see it in their list, marked with the workspace that owns it, and can preview it and use it in steps. They never see its secret, and only the owning workspace can change or delete it.</p>
+
+<h2 id="types">Connection types</h2>
+<p>A step or preview names what to read with a <em>locator</em>. What a locator means depends on the type.</p>
+
+<h3 class="band band-sftp">SFTP</h3>
+<p>Configuration: <code>host</code>, <code>port</code>, <code>username</code> and <code>basePath</code>. The secret is the password.</p>
+<p>A locator is a path relative to <code>basePath</code>. With base path <code>/upload</code>, the locator <code>weekly-report.csv</code> reads <code>/upload/weekly-report.csv</code>. A leading slash makes no difference, so <code>/weekly-report.csv</code> reads the same file. A locator that names a directory returns its listing. Files are read as CSV, up to 1 MiB.</p>
+
+<h3 class="band band-rest">REST API</h3>
+<p>Configuration: <code>baseUrl</code> and <code>auth</code>. With <code>auth: header</code> the secret goes in the header named by <code>headerName</code> (default <code>X-Api-Key</code>); with <code>auth: bearer</code> it goes in <code>Authorization: Bearer</code>.</p>
+<p>A locator is a path and query on the base URL: <code>customers?segment=newsletter</code> reads <code>&lt;baseUrl&gt;/customers?segment=newsletter</code>. When it reads, the engine</p>
+<ul>
+  <li>sends the credential with its requests,</li>
+  <li>follows redirects, up to 5,</li>
+  <li>follows <code>Link: &lt;…&gt;; rel="next"</code> headers of paged APIs, up to 5 pages,</li>
+  <li>accepts JSON only. A list becomes one row per item. An object with a list under <code>data</code>, <code>items</code>, <code>customers</code> or <code>invoices</code> becomes one row per item of that list. Any other object becomes a single row.</li>
+</ul>
+
+<h3 class="band band-delta">Delta table</h3>
+<p>Configuration: <code>root</code>. A locator names a table under the root, such as <code>campaigns/2026</code>; a directory returns its listing. A locator that points outside the root is refused.</p>
+
+<h2 id="errors">When a read fails</h2>
+<p>The engine says what went wrong in words: a missing file, refused credentials, an unreachable host, an answer that is not JSON, an HTTP error status. The message names the path or URL it tried, so you can see where the locator took it.</p>

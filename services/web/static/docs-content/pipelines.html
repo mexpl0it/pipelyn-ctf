@@ -1,0 +1,51 @@
+<h1>Pipelines, runs and schedules</h1>
+<p class="lead">A pipeline is a list of steps that moves data from a source to a destination. A run is one execution of it; a schedule starts runs at fixed times.</p>
+
+<h2 id="steps">Steps</h2>
+<table>
+  <thead><tr><th>Step</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td><code>source</code></td><td>Reads rows from a connection at a locator.</td></tr>
+    <tr><td><code>sql</code></td><td>Transforms the rows of the previous step. The previous step's rows are the table <code>input</code>.</td></tr>
+    <tr><td><code>sink</code></td><td>Writes the rows to a connection at a locator.</td></tr>
+  </tbody>
+</table>
+<p>A step can use any connection that belongs to the workspace or is shared with it.</p>
+
+<h2 id="runs">Runs</h2>
+<p>A schedule starts runs at its times; <strong>Run now</strong> on a schedule starts one by hand, from the web app or through the API. Each run records what started it, its status and a result such as the number of rows.</p>
+<p>In this lab, runs are dry runs on the control plane: Pipelyn checks the pipeline, records the run with a row count and finishes at once. No data moves.</p>
+
+<h2 id="schedules">Schedules and cron syntax</h2>
+<p>A schedule belongs to one pipeline and starts a run whenever its cron expression matches the current minute. The scheduler looks every 10 seconds and starts each due schedule once per minute.</p>
+<p>A cron expression has five fields:</p>
+<table>
+  <thead><tr><th>Field</th><th>Values</th></tr></thead>
+  <tbody>
+    <tr><td>minute</td><td>0–59</td></tr>
+    <tr><td>hour</td><td>0–23</td></tr>
+    <tr><td>day of month</td><td>1–31</td></tr>
+    <tr><td>month</td><td>1–12</td></tr>
+    <tr><td>day of week</td><td>0–7, where 0 and 7 are both Sunday</td></tr>
+  </tbody>
+</table>
+<p>Each field takes <code>*</code>, a number, a list (<code>1,15</code>), a range (<code>1-5</code>) or a step (<code>*/15</code>, <code>0-30/10</code>). When both day fields are restricted, a day that matches either one counts.</p>
+<table>
+  <thead><tr><th>Expression</th><th>Runs</th></tr></thead>
+  <tbody>
+    <tr><td><code>0 6 * * 1</code></td><td>Mondays at 06:00</td></tr>
+    <tr><td><code>*/15 * * * *</code></td><td>Every 15 minutes</td></tr>
+    <tr><td><code>30 2 1 * *</code></td><td>The first of every month at 02:30</td></tr>
+  </tbody>
+</table>
+<p>Pipelyn checks an expression when you save the schedule and refuses one it cannot read. Cron times are in UTC.</p>
+
+<h2 id="pausing">Pausing and resuming</h2>
+<p>A paused schedule keeps its cron expression and notes but starts no runs until it is resumed. Pausing and resuming need <code>schedules.write</code> and are recorded in the audit log as <code>schedule.paused</code> and <code>schedule.resumed</code>.</p>
+<p>The web app calls these routes; scripts can call them with an <a href="/docs/api">API key</a>:</p>
+<pre><code>GET    /api/v1/workspaces/{ws}/pipelines/{pipeline}/schedules
+POST   /api/v1/workspaces/{ws}/pipelines/{pipeline}/schedules
+POST   /api/v1/workspaces/{ws}/pipelines/{pipeline}/schedules/{schedule}/pause
+POST   /api/v1/workspaces/{ws}/pipelines/{pipeline}/schedules/{schedule}/resume
+POST   /api/v1/workspaces/{ws}/pipelines/{pipeline}/schedules/{schedule}/run
+DELETE /api/v1/workspaces/{ws}/pipelines/{pipeline}/schedules/{schedule}</code></pre>

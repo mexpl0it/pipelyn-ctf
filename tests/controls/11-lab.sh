@@ -1,0 +1,35 @@
+#!/bin/bash
+# The GUI knows the lab's address and ports (for the lab guide and examples),
+# and its docs are served: every topic in the manifest, none with a flag in it.
+. "$(dirname "$0")/../lib.sh"
+
+check_eq "${LAB_HOST:+set}" set "LAB_HOST is set in .env"
+req GET /lab.json
+check_jq 'type' object "the lab info is served as JSON"
+check_jq '.host' "$LAB_HOST" "with the lab's host name"
+check_jq '.ports.web' "$PORT_WEB" "and the web port"
+check_jq '.ports.relay' "$PORT_RELAY" "the relay port"
+check_jq '.ports.registry' "$PORT_REGISTRY" "the registry port"
+check_jq '.ports.sftp' "$PORT_SFTP" "the SFTP port"
+check_jq '.ports.catcher' "$PORT_CATCHER" "the catcher port"
+
+req GET /docs/connections
+check_status 200 "a docs route opens the app"
+check_contains '<div id="app">' "it is the app shell"
+
+req GET /docs-content/topics.json
+check_jq 'type' array "the docs manifest is served as JSON"
+check_jq 'length >= 9' true "it lists the docs topics"
+topics=$(jq -r '.[] | "\(.slug)\t\(.title)"' <<<"$BODY")
+flags=$(env | sed -n 's/^FLAG_[0-9A-Z]*=//p')
+check_eq "$(wc -w <<<"$flags")" 13 "the tester knows the 13 flags to look for"
+while IFS=$'\t' read -r slug title; do
+	req GET "/docs-content/$slug.html"
+	check_status 200 "docs topic $slug is served"
+	check_contains "<h1>$title</h1>" "docs topic $slug starts with its title"
+	leaked=""
+	for f in $flags; do [[ "$BODY" == *"$f"* ]] && leaked=$f; done
+	check_eq "$leaked" "" "docs topic $slug contains no flag"
+done <<<"$topics"
+
+summary

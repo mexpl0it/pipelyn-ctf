@@ -1,0 +1,14 @@
+<h1>Canvas previews</h1>
+<p class="lead">The canvas shows the rows behind a connection, so you can check the data before you build a step on it. It needs <code>canvas.use</code>: Builders and up.</p>
+
+<h2 id="preview">Previewing a connection</h2>
+<ol>
+  <li>Pick a connection. Connections that other workspaces share with yours are listed with the workspace that owns them.</li>
+  <li>Enter a locator. The hint under the field says what the locator is relative to; <a href="/docs/connections#types">Connections</a> explains it per type.</li>
+  <li>Press <strong>Preview rows</strong>.</li>
+</ol>
+<p>A preview shows at most 20 rows. The caption says how many rows were read and from which path or URL. When the locator names a directory you get its listing: click a name to open it.</p>
+<p>The address of the page keeps the connection and the locator, so a link to a preview opens the same preview for a colleague.</p>
+
+<h2 id="recorded">What is recorded</h2>
+<p>Every preview is written to the audit log of your workspace as <code>connection.previewed</code>, with the connection and the locator. That includes previews that fail.</p>

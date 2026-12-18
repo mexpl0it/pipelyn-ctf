@@ -83,9 +83,11 @@ export function section(title, actions, ...content) {
     content);
 }
 
-export function pageHead(title, { sub, actions } = {}) {
+// docs: [topic, link text], e.g. ["connections", "How connections work"]; a topic may carry #anchor.
+export function pageHead(title, { sub, actions, docs } = {}) {
+  const help = docs ? h("a", { href: `/docs/${docs[0]}`, class: "docs-link" }, docs[1]) : null;
   return h("header", { class: "page-head" },
-    h("div", {}, h("h1", {}, title), sub ? h("p", { class: "sub" }, sub) : null),
+    h("div", {}, h("h1", {}, title), sub || help ? h("p", { class: "sub" }, sub, sub && help ? " " : null, help) : null),
     h("div", { class: "actions" }, actions));
 }
 

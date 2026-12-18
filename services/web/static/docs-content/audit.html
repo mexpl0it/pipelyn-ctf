@@ -1,0 +1,18 @@
+<h1>The audit log</h1>
+<p class="lead">The audit log records who changed or used what in a workspace, newest first. Reading it needs <code>audit.read</code>: Builders and up.</p>
+
+<h2 id="actions">What is recorded</h2>
+<table>
+  <thead><tr><th>Area</th><th>Actions</th></tr></thead>
+  <tbody>
+    <tr><td>Sign-in</td><td><code>auth.login</code></td></tr>
+    <tr><td>Members</td><td><code>member.added</code> <code>member.removed</code></td></tr>
+    <tr><td>Connections</td><td><code>connection.created</code> <code>connection.updated</code> <code>connection.deleted</code> <code>connection.previewed</code></td></tr>
+    <tr><td>Pipelines</td><td><code>pipeline.created</code> <code>pipeline.updated</code> <code>pipeline.deleted</code> <code>run.started</code></td></tr>
+    <tr><td>Schedules</td><td><code>schedule.created</code> <code>schedule.paused</code> <code>schedule.resumed</code> <code>schedule.deleted</code></td></tr>
+    <tr><td>API keys</td><td><code>key.created</code> <code>key.revoked</code></td></tr>
+    <tr><td>Webhooks</td><td><code>webhook.created</code> <code>webhook.deleted</code> <code>webhook.tested</code></td></tr>
+  </tbody>
+</table>
+<p>Each entry has the time, the actor (the person's email address, also for actions taken with one of their API keys), the action, the object it touched and details such as a locator or a URL. Secrets never appear in the log.</p>
+<p>An entry belongs to the workspace where the action happened. Actions that do not belong to a workspace, such as signing in, are not shown on a workspace's page.</p>

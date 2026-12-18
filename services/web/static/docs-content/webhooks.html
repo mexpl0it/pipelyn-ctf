@@ -1,0 +1,32 @@
+<h1>Webhooks</h1>
+<p class="lead">A webhook is a URL that Pipelyn calls when something happens in a workspace, so other tools can react to it. Adding, testing and deleting webhooks needs <code>webhooks.write</code>: Builders and up.</p>
+
+<h2 id="events">Events</h2>
+<table>
+  <thead><tr><th>Event</th><th>When</th></tr></thead>
+  <tbody>
+    <tr><td><code>run.finished</code></td><td>A run of a pipeline in the workspace succeeded.</td></tr>
+    <tr><td><code>run.failed</code></td><td>A run failed.</td></tr>
+    <tr><td><code>schedule.paused</code></td><td>Someone paused a schedule.</td></tr>
+  </tbody>
+</table>
+<p>In this lab, event deliveries are switched off. Test events are sent: use them to see what a delivery looks like.</p>
+
+<h2 id="test">Sending a test event</h2>
+<p>Press <strong>Send test</strong> next to a webhook. Pipelyn sends a <code>POST</code> with these headers and body:</p>
+<pre><code>Content-Type: application/json
+User-Agent: Pipelyn-Webhooks/1.0
+X-Pipelyn-Event: webhook.test
+
+{"event": "webhook.test", "workspace": "marketing", "webhook": "&lt;name&gt;", "sent_at": "&lt;time&gt;"}</code></pre>
+<p>The page then shows the HTTP status of the answer, the first 64 bytes of its body and how long it took. Every test is recorded in the audit log as <code>webhook.tested</code>, also when it fails.</p>
+<p>To see what arrives, point a webhook at the request catcher: <code>http://catcher:9000/anything</code>, and open <a href="{{catcher}}">{{catcher}}</a>.</p>
+
+<h2 id="outbound">Where Pipelyn may send requests</h2>
+<p>Webhooks are for external hosts. Before Pipelyn sends anything, it looks up every address of the URL's host and refuses the delivery when one of them is a loopback, private or link-local address. It then connects to the address it checked, so a name cannot change between the check and the request.</p>
+<ul>
+  <li>Redirects are reported as the answer's status, not followed.</li>
+  <li>Only <code>http://</code> URLs can be tested in the lab.</li>
+  <li>A host that does not answer within 5 seconds fails the test.</li>
+</ul>
+<p>A refused URL gets <code>422</code> with the reason; a host that cannot be reached gets <code>502</code>.</p>

@@ -1,0 +1,25 @@
+<h1>How Pipelyn is organised</h1>
+<p class="lead">Pipelyn moves data from the systems a company already uses into its data lake, on a schedule, with SQL in between. This page explains who can do what.</p>
+
+<h2 id="tenants">Tenants and workspaces</h2>
+<p>A tenant is one customer of Pipelyn, such as Brouwerij Hoppa. A tenant has workspaces, usually one per team: Marketing, Finance, HR. Pipelines, connections, webhooks and the audit log belong to a workspace.</p>
+<p>People belong to the tenant. A membership gives a person a role in one workspace; someone in three workspaces has three memberships, possibly with three different roles.</p>
+
+<h2 id="roles">Roles and capabilities</h2>
+<p>Every action in Pipelyn needs a capability, such as <code>canvas.use</code> to preview data. A role is a named set of capabilities, and each role adds to the one above it.</p>
+<table>
+  <thead><tr><th>Role</th><th>Adds</th><th>Meant for</th></tr></thead>
+  <tbody>
+    <tr><td>Viewer</td><td><code>pipelines.read</code> <code>runs.read</code> <code>connections.read</code></td><td>Following what a team runs</td></tr>
+    <tr><td>Builder</td><td><code>pipelines.write</code> <code>runs.write</code> <code>schedules.write</code> <code>webhooks.write</code> <code>canvas.use</code> <code>audit.read</code> <code>keys.own</code></td><td>Building and running pipelines</td></tr>
+    <tr><td>Admin</td><td><code>connections.write</code> <code>jobs.write</code> <code>pools.manage</code></td><td>Credentials and compute</td></tr>
+    <tr><td>Owner</td><td><code>members.manage</code></td><td>Deciding who is in the workspace</td></tr>
+  </tbody>
+</table>
+<p>The sidebar shows your role in the selected workspace. Controls you are not allowed to use are hidden; the API checks the capability on every request either way.</p>
+
+<h2 id="sessions">Sessions</h2>
+<p>Signing in starts a session of 8 hours. The web app keeps it in a cookie. A script can sign in through <code>POST /api/v1/auth/login</code> and send the returned token as <code>Authorization: Bearer &lt;token&gt;</code>, but an <a href="/docs/api">API key</a> is the better choice for scripts.</p>
+
+<h2 id="cell">The cell</h2>
+<p>The components that serve one tenant run together in a cell: the API, the engine that reads from connections, the scheduler that starts scheduled runs, and the <a href="/docs/relay">relay</a> that agents use. You reach the web app and the API through the edge proxy; the other components only talk to each other inside the cell.</p>

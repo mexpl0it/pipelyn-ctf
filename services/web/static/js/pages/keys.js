@@ -24,7 +24,7 @@ export async function keysPage() {
     rerender();
   };
   return h("div", {},
-    pageHead("API keys", { sub: "Keys let scripts call the Pipelyn API as you, limited to the workspace and permissions you pick." }),
+    pageHead("API keys", { sub: "Keys let scripts call the Pipelyn API as you, limited to the workspace and permissions you pick.", docs: ["api", "Using keys with the public API"] }),
     reveal,
     table([
       { label: "Name", render: (k) => h("strong", {}, k.name) },

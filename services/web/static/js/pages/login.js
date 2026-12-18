@@ -30,7 +30,7 @@ export async function loginPage() {
     h("div", { class: "login-panel" },
       h("a", { href: "/", class: "brand brand-dark" }, h("img", { src: "/img/favicon.svg", alt: "" }), h("span", {}, "Pipelyn")),
       form,
-      h("p", { class: "login-foot" }, "Service status: ", h("a", { href: "/status" }, "status page"))));
+      h("p", { class: "login-foot" }, h("a", { href: "/docs" }, "Pipelyn docs"), " and ", h("a", { href: "/status" }, "service status"))));
 }
 
 function pipeArt() {

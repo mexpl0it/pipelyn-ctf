@@ -32,7 +32,7 @@ export async function connectionsPage({ ws }) {
   };
 
   return h("div", {},
-    pageHead("Connections", { sub: "Credentials for the systems your pipelines read from and write to. Secrets can be set but never read back.", actions: add }),
+    pageHead("Connections", { sub: "Credentials for the systems your pipelines read from and write to. Secrets can be set but never read back.", docs: ["connections", "How connections work"], actions: add }),
     formSlot,
     table([
       { label: "Connection", render: (c) => h("span", { class: "conn-name" }, h("span", { class: `band-dot band-${c.type}`, "aria-hidden": "true" }), h("strong", {}, c.name)) },
@@ -41,7 +41,7 @@ export async function connectionsPage({ ws }) {
       { label: "Settings", render: config },
       { label: "Secret", render: secret },
       { label: "", class: "right", render: (c) => (writable && c.workspace === ws ? h("button", { type: "button", class: "btn btn-small", onclick: remove(c) }, "Delete") : null) },
-    ], r.data, "No connections yet."));
+    ], r.data, "No connections yet. Admins add them here; connections that other workspaces share with this one show up here too."));
 }
 
 function connectionForm(ws, close) {

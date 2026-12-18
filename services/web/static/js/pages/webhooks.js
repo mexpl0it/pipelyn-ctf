@@ -30,7 +30,7 @@ export async function webhooksPage({ ws }) {
       h("pre", { class: "json usage" }, res.data.body || "(empty)")));
   };
   return h("div", {},
-    pageHead("Webhooks", { sub: "Pipelyn calls these URLs when something happens in this workspace. Send a test event to check that a URL answers." }),
+    pageHead("Webhooks", { sub: "Pipelyn calls these URLs when something happens in this workspace. Event deliveries are off in this lab: send a test event to check that a URL answers.", docs: ["webhooks", "Payloads and outbound rules"] }),
     table([
       { label: "Name", render: (w) => h("strong", {}, w.name) },
       { label: "URL", render: (w) => mono(w.url) },
@@ -39,7 +39,7 @@ export async function webhooksPage({ ws }) {
       { label: "", class: "right", render: (w) => (writable ? h("div", { class: "actions" },
         h("button", { type: "button", class: "btn btn-small", onclick: sendTest(w) }, "Send test"),
         h("button", { type: "button", class: "btn btn-small", onclick: remove(w) }, "Delete")) : null) },
-    ], r.data, "No webhooks yet."),
+    ], r.data, writable ? "No webhooks yet. Add one below; a test event to http://catcher:9000 shows up in the request catcher." : "No webhooks yet."),
     result,
     writable ? webhookForm(ws) : null);
 }

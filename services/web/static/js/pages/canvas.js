@@ -56,8 +56,8 @@ export async function canvasPage({ ws }) {
 
   if (first && q.get("locator")) run();
   return h("div", {},
-    pageHead("Canvas", { sub: SUB }),
-    conns.length ? form : h("p", { class: "empty" }, "No connections in this workspace yet."),
+    pageHead("Canvas", { sub: SUB, docs: ["canvas", "How previews work"] }),
+    conns.length ? form : h("p", { class: "empty" }, "No connections to preview. An Admin of this workspace can add one, or another workspace can share one with it."),
     result);
 }
 

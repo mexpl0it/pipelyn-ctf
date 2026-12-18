@@ -26,6 +26,7 @@ export async function pipelinePage({ ws, id }) {
     h("a", { href: `/w/${ws}/pipelines`, class: "back" }, "All pipelines"),
     pageHead(pipeline.name, {
       sub: pipeline.description || "No description.",
+      docs: ["pipelines", "How pipelines, runs and schedules work"],
       actions: can(ws, "pipelines.write") ? h("button", { type: "button", class: "btn btn-danger-quiet", onclick: remove }, "Delete pipeline") : null,
     }),
     h("dl", { class: "facts" },
@@ -89,7 +90,8 @@ function schedulesSection(ws, base, schedules) {
 function scheduleForm(base) {
   const error = h("div");
   const form = h("form", { class: "inline-form" },
-    field("Cron", h("input", { name: "cron", required: true, placeholder: "0 6 * * 1", class: "mono" }), "Minute, hour, day, month, weekday"),
+    field("Cron", h("input", { name: "cron", required: true, placeholder: "0 6 * * 1", class: "mono" }),
+      ["Minute, hour, day of month, month, day of week, in UTC. ", h("a", { href: "/docs/pipelines#schedules" }, "Cron syntax")]),
     field("Notes", h("input", { name: "notes", placeholder: "Optional" })),
     h("button", { type: "submit", class: "btn" }, "Add schedule"),
     error);

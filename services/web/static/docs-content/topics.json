@@ -1,0 +1,11 @@
+[
+  {"slug": "overview", "title": "How Pipelyn is organised", "summary": "Tenants, workspaces, roles and what each role may do."},
+  {"slug": "connections", "title": "Connections", "summary": "SFTP, REST and Delta connections: configuration, locators, secrets and sharing."},
+  {"slug": "canvas", "title": "Canvas previews", "summary": "Look at the rows behind a connection before you build a step on it."},
+  {"slug": "pipelines", "title": "Pipelines, runs and schedules", "summary": "Steps, runs, cron syntax, and pausing a schedule."},
+  {"slug": "api", "title": "API keys and the public API", "summary": "Create a key, call the API with it, and what the public API returns."},
+  {"slug": "webhooks", "title": "Webhooks", "summary": "Events, the test delivery, and where Pipelyn may send requests."},
+  {"slug": "relay", "title": "The relay", "summary": "The endpoint agents use for canvas sessions."},
+  {"slug": "audit", "title": "The audit log", "summary": "What Pipelyn records, and who can read it."},
+  {"slug": "lab", "title": "Lab guide", "summary": "Where everything in this lab is, the tools you get, and the rules."}
+]

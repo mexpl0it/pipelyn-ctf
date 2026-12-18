@@ -1,0 +1,10 @@
+<h1>The relay</h1>
+<p class="lead">The relay is the endpoint agents use for canvas sessions with the cell. You do not use it from the web app; agents connect to it.</p>
+
+<h2 id="where">Where it runs</h2>
+<p>The relay runs in the cell next to the API and works on the same data. Agents connect to it directly on its own port, not through the edge proxy. In this lab that is <code>{{host}}:{{port.relay}}</code>.</p>
+<p>To check that it is up:</p>
+<pre><code>curl http://{{host}}:{{port.relay}}/api/health</code></pre>
+
+<h2 id="sessions">Canvas sessions</h2>
+<p>When an analyst opens a canvas on a compute pool, the agents of that pool pick up the session through the relay and run the reads close to the data.</p>

@@ -1,0 +1,39 @@
+<h1>Lab guide</h1>
+<p class="lead">This Pipelyn runs as a training lab on your own machine. Everything listens on loopback only, under the name <code>{{host}}</code>.</p>
+
+<h2 id="where">Where everything is</h2>
+<table class="addresses">
+  <thead><tr><th>What</th><th>From your machine</th><th>Inside the platform</th></tr></thead>
+  <tbody>
+    <tr><td>Pipelyn web app and API</td><td><a href="{{web}}">{{web}}</a></td><td></td></tr>
+    <tr><td>Relay</td><td><code>http://{{host}}:{{port.relay}}</code></td><td></td></tr>
+    <tr><td>Container registry</td><td><code>{{host}}:{{port.registry}}</code></td><td><code>registry:5000</code> for player tools</td></tr>
+    <tr><td>SFTP</td><td><code>sftp://{{host}}:{{port.sftp}}</code></td><td></td></tr>
+    <tr><td>Request catcher</td><td><a href="{{catcher}}">{{catcher}}</a></td><td><code>http://catcher:9000</code></td></tr>
+  </tbody>
+</table>
+<p>Pipelyn's own components reach the catcher as <code>http://catcher:9000</code>: use that name in webhooks and connections. Use the addresses in the middle column from your browser and the tools on your machine.</p>
+
+<h2 id="start">Your start kit</h2>
+<p>You play Mila, a Builder in Marketing. Her notes are in <code>player/generated/notes-mila.md</code> in the lab's folder, with her password. Next to them is <code>cell-values.yaml</code>, an excerpt of the cell's Helm values. You also get the source of the API, the engine and the agent: reading it is part of the game.</p>
+
+<h2 id="catcher">The request catcher</h2>
+<p>The catcher stands in for a server on the internet that you control. It logs every request it gets, with headers and body; open it in a browser to see the log, or read it as JSON at <code>{{catcher}}/_requests</code>. <code>/_redirect?to=&lt;url&gt;</code> answers with a redirect to that URL.</p>
+
+<h2 id="tools">Tools</h2>
+<p>Player tools run as containers next to the lab, from the lab's folder:</p>
+<pre><code>docker compose run --rm scanner image --help</code></pre>
+<p>They reach the lab the way you do: inside their network the registry is <code>registry:5000</code>.</p>
+
+<h2 id="scanning">Scanning</h2>
+<p><code>{{host}}</code> is your own machine, so a full port scan also finds whatever else you run. Scan the lab's ports:</p>
+<pre><code>nmap -sV -p {{ports}} {{host}}</code></pre>
+
+<h2 id="reset">Lab clock and reset</h2>
+<p>The strip at the bottom shows the lab clock and who you are signed in as. <strong>Reset lab</strong> puts Pipelyn's data back to its starting state: people, pipelines, schedules, keys, webhooks and the audit log. Files on the SFTP server, the registry and the catcher's log are not touched; <code>make reset</code> in the lab's folder starts everything fresh.</p>
+
+<h2 id="rules">Rules</h2>
+<ul>
+  <li>Flags look like <code>PIPE{…}</code> and are different in every lab.</li>
+  <li>Only attack this lab. No denial of service: if something breaks, use <strong>Reset lab</strong> or <code>make reset</code>.</li>
+</ul>

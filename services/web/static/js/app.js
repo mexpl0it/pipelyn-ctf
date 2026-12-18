@@ -12,6 +12,7 @@ import { auditPage } from "./pages/audit.js";
 import { keysPage } from "./pages/keys.js";
 import { ciPage } from "./pages/ci.js";
 import { statusPage } from "./pages/status.js";
+import { docsPage } from "./pages/docs.js";
 
 export const state = { me: null, ws: localStorage.getItem("pipelyn.ws") };
 
@@ -66,7 +67,8 @@ function nav(ws, active) {
     h("div", { class: "nav-group" },
       link("/keys", "API keys", "keys"),
       link("/ci", "CI", "ci"),
-      link("/status", "Status page", "status")));
+      link("/status", "Status page", "status"),
+      link("/docs", "Docs", "docs")));
 }
 
 let clockTimer = null;
@@ -124,11 +126,14 @@ route("/w/:ws/webhooks", webhooksPage, { nav: "webhooks" });
 route("/w/:ws/audit", auditPage, { nav: "audit" });
 route("/keys", keysPage, { nav: "keys" });
 route("/ci", ciPage, { nav: "ci" });
+route("/docs", docsPage, { nav: "docs", public: true });
+route("/docs/:topic", docsPage, { nav: "docs", public: true });
 
 let renderSeq = 0;
 
 async function render() {
   const seq = ++renderSeq;
+  document.title = "Pipelyn";
   const root = document.getElementById("app");
   const found = match(location.pathname);
   if (!found) {
@@ -140,7 +145,9 @@ async function render() {
     navigate("/login", true);
     return;
   }
-  if (opts.bare) {
+  // Public pages with the app shell (the docs) look signed in when you are.
+  if (opts.public && !opts.bare && !state.me) await loadMe();
+  if (opts.bare || !state.me) {
     const page = await handler(params);
     if (seq === renderSeq && page) root.replaceChildren(page);
     return;

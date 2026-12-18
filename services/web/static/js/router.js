@@ -32,7 +32,8 @@ document.addEventListener("click", (e) => {
   const a = e.target.closest("a[href]");
   if (!a || a.target || a.hasAttribute("download") || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
   if (a.origin !== location.origin) return;
+  if (a.hash && a.pathname === location.pathname && a.search === location.search) return; // same-page anchor
   e.preventDefault();
-  navigate(a.pathname + a.search);
+  navigate(a.pathname + a.search + a.hash);
 });
 window.addEventListener("popstate", () => renderFn());
