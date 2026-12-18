@@ -5,7 +5,7 @@ import sqlite3
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
 
-from app import audit
+from app import audit, egress
 from app.clock import now_iso
 from app.db import get_db
 from app.ids import new_id
@@ -64,3 +64,23 @@ def delete_webhook(ws: str, webhook_id: str, p: Principal = Depends(current), co
     conn.execute("DELETE FROM webhooks WHERE id = ?", (row["id"],))
     audit.record(conn, tenant_id=p.tenant_id, workspace_id=w["id"], actor=p.email, action="webhook.deleted", target=row["id"])
     return Response(status_code=204)
+
+
+@router.post("/{webhook_id}/test")
+def test_webhook(ws: str, webhook_id: str, p: Principal = Depends(current), conn: sqlite3.Connection = Depends(get_db)) -> dict:
+    """Send a test event and show the status and the first 64 bytes of the answer."""
+    w = workspace_access(conn, p, ws, "webhooks.write")
+    row = load_webhook(conn, w, webhook_id)
+    payload = json.dumps({"event": "webhook.test", "workspace": w["slug"], "webhook": row["name"], "sent_at": now_iso()})
+    headers = {"Content-Type": "application/json", "User-Agent": "Pipelyn-Webhooks/1.0", "X-Pipelyn-Event": "webhook.test"}
+    try:
+        result = egress.deliver(row["url"], payload.encode(), headers)
+    except (egress.Refused, egress.DeliveryError) as exc:
+        refused = isinstance(exc, egress.Refused)
+        audit.record(conn, tenant_id=p.tenant_id, workspace_id=w["id"], actor=p.email, action="webhook.tested",
+                     target=row["id"], detail={"url": row["url"], "result": "refused" if refused else "failed"})
+        conn.commit()  # keep the audit entry of a failed test
+        raise HTTPException(422 if refused else 502, str(exc)) from None
+    audit.record(conn, tenant_id=p.tenant_id, workspace_id=w["id"], actor=p.email, action="webhook.tested",
+                 target=row["id"], detail={"url": row["url"], "result": result.status})
+    return {"status": result.status, "body": result.body_head.decode("utf-8", "replace"), "elapsed_ms": result.elapsed_ms}

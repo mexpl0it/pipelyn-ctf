@@ -16,15 +16,31 @@ export async function webhooksPage({ ws }) {
     toast(`Webhook ${w.name} deleted.`);
     rerender();
   };
+  const result = h("div", { "aria-live": "polite" });
+  const sendTest = (w) => async (e) => {
+    const button = e.currentTarget;
+    button.disabled = true;
+    const res = await api("POST", `/api/v1/workspaces/${ws}/webhooks/${w.id}/test`);
+    button.disabled = false;
+    const head = h("h2", {}, `Test of ${w.name}`);
+    if (!res.ok) return result.replaceChildren(h("section", { class: "panel test-result" }, head, apiError(res)));
+    result.replaceChildren(h("section", { class: "panel test-result" }, head,
+      h("p", {}, mono(w.url), ` answered HTTP ${res.data.status} in ${res.data.elapsed_ms} ms.`),
+      h("p", { class: "muted small" }, "First 64 bytes of the answer:"),
+      h("pre", { class: "json usage" }, res.data.body || "(empty)")));
+  };
   return h("div", {},
-    pageHead("Webhooks", { sub: "Pipelyn calls these URLs when something happens in this workspace." }),
+    pageHead("Webhooks", { sub: "Pipelyn calls these URLs when something happens in this workspace. Send a test event to check that a URL answers." }),
     table([
       { label: "Name", render: (w) => h("strong", {}, w.name) },
       { label: "URL", render: (w) => mono(w.url) },
       { label: "Events", render: (w) => (w.events.length ? w.events.join(", ") : h("span", { class: "muted" }, "None")) },
       { label: "Created", render: (w) => h("span", {}, time(w.created_at), h("div", { class: "muted small" }, w.created_by)) },
-      { label: "", class: "right", render: (w) => (writable ? h("button", { type: "button", class: "btn btn-small", onclick: remove(w) }, "Delete") : null) },
+      { label: "", class: "right", render: (w) => (writable ? h("div", { class: "actions" },
+        h("button", { type: "button", class: "btn btn-small", onclick: sendTest(w) }, "Send test"),
+        h("button", { type: "button", class: "btn btn-small", onclick: remove(w) }, "Delete")) : null) },
     ], r.data, "No webhooks yet."),
+    result,
     writable ? webhookForm(ws) : null);
 }
 

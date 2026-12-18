@@ -24,7 +24,7 @@ def _customers(prefix: str, count: int, start: int) -> list[dict]:
     rows = []
     for i in range(count):
         segment = "newsletter" if i % 2 == 0 else ("b2b" if i % 4 == 1 else "retail")
-        first, last = FIRST[(i * 7) % len(FIRST)], LAST[(i * 5) % len(LAST)]
+        first, last = FIRST[(i * 3 + i // 2) % len(FIRST)], LAST[(i * 4) % len(LAST)]
         name = f"Test customer {i + 1:02d}" if prefix else f"{first} {last}"
         handle = f"test{i + 1:02d}" if prefix else f"{first}.{last}".lower().replace(" ", "")
         rows.append({

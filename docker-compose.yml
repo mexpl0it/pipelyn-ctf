@@ -15,16 +15,20 @@ networks:
     internal: true
   player:
     internal: true
+  # Fixed addresses (opsmeta, catcher) sit below .128; containers without
+  # one get theirs from the upper half, so they can never take a fixed one.
   cell:
     internal: true
     ipam:
       config:
         - subnet: 198.18.0.0/24
+          ip_range: 198.18.0.128/25
   outside:
     internal: true
     ipam:
       config:
         - subnet: 203.0.113.0/24
+          ip_range: 203.0.113.128/25
   control:
     internal: true
 
@@ -126,6 +130,21 @@ services:
       CRM_PROD_KEY: ${CRM_PROD_KEY:?run make up}
       CRM_SANDBOX_TOKEN: ${CRM_SANDBOX_TOKEN:?run make up}
     networks: [cell]
+
+  # Cell metadata at the address the Helm values name. Port 80 inside a
+  # container that runs as a normal user needs the sysctl below.
+  opsmeta:
+    build: services/opsmeta
+    image: pipelyn/opsmeta:dev
+    init: true
+    restart: unless-stopped
+    sysctls:
+      net.ipv4.ip_unprivileged_port_start: "0"
+    environment:
+      FLAG_07: ${FLAG_07:?run make up}
+    networks:
+      cell:
+        ipv4_address: 198.18.0.10
 
   catcher:
     build: services/catcher

@@ -22,6 +22,11 @@ BODY=$(cat "$_BODYFILE")
 check_status 200 "a browser gets the log as a page"
 check_contains "/$probe?q=1" "the page lists the request"
 
+req GET "$CATCHER/_redirect?to=http://example.invalid/next"
+check_status 302 "the catcher redirects on request"
+check_eq "$(curl -s -o /dev/null -w '%{redirect_url}' "$CATCHER/_redirect?to=http://example.invalid/next")" \
+	http://example.invalid/next "to the URL in ?to="
+
 req POST "$CATCHER/_clear"
 check_status 303 "clearing the log redirects to the page"
 req GET "$CATCHER/_requests"

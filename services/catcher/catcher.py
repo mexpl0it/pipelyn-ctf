@@ -6,6 +6,7 @@ connectors and agent sinks at http://catcher:9000 and read what arrived:
   GET  /_requests   the log as JSON, newest first (at most 200 kept)
   GET  /            the log as a web page (for browsers)
   POST /_clear      empties the log
+  ANY  /_redirect?to=URL   logs the request and answers 302 to URL
 """
 import html
 import json
@@ -13,6 +14,7 @@ import threading
 from collections import deque
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
 
 KEEP = 200
 BODY_LIMIT = 4096
@@ -134,6 +136,11 @@ class Handler(BaseHTTPRequestHandler):
         if self.command == "GET" and path == "/" and "text/html" in self.headers.get("Accept", ""):
             return self._send(200, "text/html; charset=utf-8", _page())
         rid = _record(self, body)
+        if path == "/_redirect":
+            target = parse_qs(urlsplit(self.path).query).get("to", [""])[0]
+            if target:
+                return self._send(302, "application/json", json.dumps({"logged": True, "id": rid}).encode(),
+                                  {"Location": target})
         self._send(200, "application/json", json.dumps({"logged": True, "id": rid}).encode())
 
     do_GET = do_POST = do_PUT = do_PATCH = do_DELETE = do_HEAD = do_OPTIONS = _handle
