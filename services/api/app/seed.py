@@ -282,6 +282,16 @@ def _seed_compute(conn: sqlite3.Connection, env: dict) -> None:
             (agent_id_for(public), tid(tenant), seeded_id("pool", pool), name, base64.b64encode(public).decode(), "1.9.2",
              days_ago(age, 10), days_ago(seen) if seen is not None else None),
         )
+    # Noor's canvas on the depot's edge box (tenant kade).
+    kade_session = seeded_id("cvs", "depot")
+    conn.execute(
+        "INSERT INTO canvas_sessions (id, tenant_id, workspace_id, pool_id, opened_by, opened_at) VALUES (?,?,?,?,?,?)",
+        (kade_session, tid("kade"), wsid("kade", "ops"), seeded_id("pool", "depot-edge"), uid("noor@kade.ctf"), days_ago(0)),
+    )
+    conn.execute(
+        "INSERT INTO canvas_edits (session_id, sql, at) VALUES (?,?,?)",
+        (kade_session, "SELECT vehicle, MAX(seen_at) AS last_seen FROM positions GROUP BY vehicle", days_ago(0)),
+    )
     hr_agent = agent_id_for(public_key_from_seed(agent_hr_seed(env["AGENT_HR_ENROLL_TOKEN"])))
     exports = [
         ({"pipeline": "headcount-weekly", "inputPath": "/srv/hr/inbox/headcount.csv",

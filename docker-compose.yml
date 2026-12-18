@@ -207,6 +207,19 @@ services:
       API_INTERNAL_URL: http://api-control:8081
     networks: [control]
 
+  # Lab actor: Ravi from HR works on the canvas of pool hr-onprem every minute.
+  analyst:
+    image: pipelyn/scheduler:dev
+    init: true
+    restart: unless-stopped
+    depends_on: [scheduler]
+    command: ["python", "/app/analyst.py"]
+    environment:
+      API_URL: http://api-control:8000
+      STAFF_PASSWORD: ${STAFF_PASSWORD:?run make up}
+      FLAG_11: ${FLAG_11:?run make up}
+    networks: [control]
+
   # The registry has no auth of its own; players reach it as registry:5000,
   # which is the proxy (see services/proxy/registry.yml.tmpl).
   registry-store:
