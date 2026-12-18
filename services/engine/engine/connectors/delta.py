@@ -14,7 +14,7 @@ def resolve(root: str, locator: str) -> str:
     return path
 
 
-def read(config: dict, secret: str | None, locator: str) -> Table:
+def read(config: dict, secret: str | None, locator: str, limit: int = 0) -> Table:
     path = resolve(config.get("root", "/lake"), locator)
     if os.path.isdir(path):
         entries = []

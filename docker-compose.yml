@@ -88,6 +88,16 @@ services:
     restart: unless-stopped
     networks: [cell, outside]
 
+  crm:
+    build: services/crm
+    image: pipelyn/crm:dev
+    init: true
+    restart: unless-stopped
+    environment:
+      CRM_PROD_KEY: ${CRM_PROD_KEY:?run make up}
+      CRM_SANDBOX_TOKEN: ${CRM_SANDBOX_TOKEN:?run make up}
+    networks: [cell]
+
   catcher:
     build: services/catcher
     image: pipelyn/catcher:dev

@@ -17,7 +17,7 @@ def remote_path(base_path: str, locator: str) -> str:
     return base_path.rstrip("/") + "/" + locator.lstrip("/")
 
 
-def read(config: dict, secret: str | None, locator: str) -> Table:
+def read(config: dict, secret: str | None, locator: str, limit: int = 0) -> Table:
     host, port = config.get("host", ""), int(config.get("port", 22))
     path = remote_path(config.get("basePath", "/"), locator)
     client = paramiko.SSHClient()

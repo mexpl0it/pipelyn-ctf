@@ -2,14 +2,14 @@ import { api } from "../api.js";
 import { can } from "../app.js";
 import { apiError, h, mono, notice, pageHead, table } from "../ui.js";
 
-const PREVIEWABLE = new Set(["sftp", "delta"]);
+const PREVIEWABLE = new Set(["sftp", "delta", "rest"]);
 const TYPE_LABEL = { sftp: "SFTP", rest: "REST API", delta: "Delta table" };
 const SUB = "Look at the data behind a connection before you build a step on it. A preview shows at most 20 rows.";
 
 function where(c) {
   if (c.type === "sftp") return { hint: `Relative to the base path ${c.config.basePath || "/"}`, example: "weekly-report.csv" };
   if (c.type === "delta") return { hint: `Relative to the table root ${c.config.root || "/"}`, example: "campaigns/2026" };
-  return { hint: "Previews are not available for REST connections.", example: "" };
+  return { hint: `A path on ${c.config.baseUrl || "the API"}`, example: "customers" };
 }
 
 export async function canvasPage({ ws }) {
