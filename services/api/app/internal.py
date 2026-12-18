@@ -2,7 +2,7 @@
 support tooling). They are served on INTERNAL_PORT and refused elsewhere."""
 import sqlite3
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from app.clock import iso, now
 from app.config import settings
@@ -39,3 +39,15 @@ def scheduler_tick(conn: sqlite3.Connection = Depends(get_db)) -> dict:
             execute_run(conn, pipeline, trigger="schedule", schedule_id=schedule["id"])
             ran.append(schedule["id"])
     return {"minute": iso(minute), "ran": ran}
+
+
+@router.get("/support/admissions")
+def support_admissions(tenant: str = Query(min_length=1, max_length=64),
+                       conn: sqlite3.Connection = Depends(get_db)) -> list[dict]:
+    """Support access granted to a tenant, newest expiry first (support tooling)."""
+    row = conn.execute("SELECT id FROM tenants WHERE slug = ?", (tenant,)).fetchone()
+    if row is None:
+        raise HTTPException(404, "unknown tenant")
+    return [dict(r) for r in conn.execute(
+        "SELECT ticket, granted_to, scope, expires_at, note FROM support_admissions WHERE tenant_id = ? "
+        "ORDER BY expires_at DESC", (row["id"],))]

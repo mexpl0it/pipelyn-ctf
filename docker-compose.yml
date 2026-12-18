@@ -6,6 +6,7 @@
 # where the proxy is the only other member: they see what a player sees.
 # `outside` plays the internet: the catcher sits there at a public-looking
 # address (TEST-NET-3), and only what may send data out has a leg on it.
+# `control` carries the API's internal listener: only the scheduler joins it.
 name: pipelyn
 
 networks:
@@ -24,9 +25,28 @@ networks:
     ipam:
       config:
         - subnet: 203.0.113.0/24
+  control:
+    internal: true
 
 volumes:
   db: {}
+
+# Settings the API and the relay share: they are one image on one database.
+x-api-env: &api-env
+  DB_PATH: /data/pipelyn.db
+  JWT_SECRET: ${JWT_SECRET:?run make up}
+  SEED_SECRET: ${SEED_SECRET:?run make up}
+  MILA_PASSWORD: ${MILA_PASSWORD}
+  STAFF_PASSWORD: ${STAFF_PASSWORD}
+  MILA_OLD_KEY: ${MILA_OLD_KEY}
+  ADMIN_API_KEY: ${ADMIN_API_KEY}
+  HR_SFTP_PASSWORD: ${HR_SFTP_PASSWORD}
+  CRM_PROD_KEY: ${CRM_PROD_KEY}
+  CRM_SANDBOX_TOKEN: ${CRM_SANDBOX_TOKEN}
+  FLAG_02: ${FLAG_02}
+  FLAG_04: ${FLAG_04}
+  FLAG_06: ${FLAG_06}
+  ENGINE_URL: http://engine:7000
 
 services:
   proxy:
@@ -39,6 +59,7 @@ services:
       REGISTRY_SCAN_PASSWORD: ${REGISTRY_SCAN_PASSWORD:?run make up}
     ports:
       - "${BIND_ADDR:-127.0.0.1}:${PORT_WEB:-8080}:8080"
+      - "${BIND_ADDR:-127.0.0.1}:${PORT_RELAY:-8443}:8443"
       - "${BIND_ADDR:-127.0.0.1}:${PORT_REGISTRY:-5000}:5000"
       - "${BIND_ADDR:-127.0.0.1}:${PORT_SFTP:-2222}:2222"
       - "${BIND_ADDR:-127.0.0.1}:${PORT_CATCHER:-9000}:9000"
@@ -62,24 +83,32 @@ services:
     init: true
     restart: unless-stopped
     environment:
+      <<: *api-env
       PUBLIC_PORT: "8000"
       INTERNAL_PORT: "8081"
-      DB_PATH: /data/pipelyn.db
-      JWT_SECRET: ${JWT_SECRET:?run make up}
-      SEED_SECRET: ${SEED_SECRET:?run make up}
-      MILA_PASSWORD: ${MILA_PASSWORD}
-      STAFF_PASSWORD: ${STAFF_PASSWORD}
-      MILA_OLD_KEY: ${MILA_OLD_KEY}
-      ADMIN_API_KEY: ${ADMIN_API_KEY}
-      HR_SFTP_PASSWORD: ${HR_SFTP_PASSWORD}
-      CRM_PROD_KEY: ${CRM_PROD_KEY}
-      CRM_SANDBOX_TOKEN: ${CRM_SANDBOX_TOKEN}
-      FLAG_02: ${FLAG_02}
-      FLAG_04: ${FLAG_04}
-      ENGINE_URL: http://engine:7000
+      INTERNAL_HOST: api-control
     volumes:
       - db:/data
-    networks: [app, cell, outside]
+    networks:
+      app: {}
+      cell: {}
+      outside: {}
+      control:
+        aliases: [api-control]
+
+  # Canvas sessions for agents. Same image as the API, one port only.
+  relay:
+    image: pipelyn/api:dev
+    init: true
+    restart: unless-stopped
+    depends_on: [api]
+    environment:
+      <<: *api-env
+      PUBLIC_PORT: "8443"
+      INTERNAL_PORT: "0"
+    volumes:
+      - db:/data
+    networks: [app, cell]
 
   engine:
     build: services/engine
@@ -124,7 +153,9 @@ services:
     init: true
     restart: unless-stopped
     depends_on: [api]
-    networks: [app]
+    environment:
+      API_INTERNAL_URL: http://api-control:8081
+    networks: [control]
 
   # The registry has no auth of its own; players reach it as registry:5000,
   # which is the proxy (see services/proxy/registry.yml.tmpl).

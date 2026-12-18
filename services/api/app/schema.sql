@@ -120,3 +120,14 @@ CREATE TABLE IF NOT EXISTS ci_runs (
     duration_s INTEGER NOT NULL,
     log TEXT NOT NULL
 );
+
+-- Time-boxed access the vendor's support team gets to a tenant (support tooling only).
+CREATE TABLE IF NOT EXISTS support_admissions (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL REFERENCES tenants(id),
+    ticket TEXT NOT NULL,
+    granted_to TEXT NOT NULL,
+    scope TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    note TEXT NOT NULL DEFAULT ''
+);

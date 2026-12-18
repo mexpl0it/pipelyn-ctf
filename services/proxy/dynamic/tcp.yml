@@ -9,6 +9,10 @@ tcp:
       entryPoints: [catcher]
       rule: "HostSNI(`*`)"
       service: catcher
+    relay:
+      entryPoints: [relay]
+      rule: "HostSNI(`*`)"
+      service: relay
   services:
     sftp:
       loadBalancer:
@@ -18,3 +22,7 @@ tcp:
       loadBalancer:
         servers:
           - address: "catcher:9000"
+    relay:
+      loadBalancer:
+        servers:
+          - address: "relay:8443"

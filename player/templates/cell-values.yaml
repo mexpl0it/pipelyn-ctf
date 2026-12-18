@@ -1,0 +1,50 @@
+# Helm values of the Pipelyn cell that runs Brouwerij Hoppa's pipelines.
+# Excerpt for the hosting review. Secrets are kept in the cell's vault and
+# are not part of this file.
+
+global:
+  registry: registry:5000
+  cellCidr: 198.18.0.0/24
+
+api:
+  image:
+    repository: registry:5000/cell/api
+    tag: "1.9"
+  env:
+    PUBLIC_PORT: "8000"       # behind the edge proxy: /api and /public on :8080
+    INTERNAL_PORT: "8081"     # scheduler and support tooling only
+    INTERNAL_HOST: api-control
+
+relay:
+  # Canvas sessions for agents. The relay runs the API image with its own
+  # start settings; agents connect to it directly, not through the proxy.
+  image:
+    repository: registry:5000/cell/api
+    tag: "1.9"
+  env:
+    PUBLIC_PORT: "8443"
+    INTERNAL_PORT: "0"        # the relay only needs one port
+  service:
+    type: direct
+    port: 8443
+
+scheduler:
+  tickSeconds: 10
+  apiUrl: http://api-control:8081
+
+engine:
+  connectors: [rest, sftp, delta]
+  rest:
+    followRedirects: true
+    maxRedirects: 5
+
+webhooks:
+  # Webhook tests are sent by the API. The egress filter refuses loopback,
+  # private and link-local targets.
+  egressFilter: enabled
+  timeoutSeconds: 5
+
+opsmeta:
+  # Cell metadata (hostname, addresses) for components that boot in the cell.
+  address: 198.18.0.10
+  port: 80

@@ -72,6 +72,7 @@ def seed(conn: sqlite3.Connection) -> None:
     _seed_connections(conn, env)
     _seed_pipelines(conn, env)
     _seed_history(conn)
+    _seed_admissions(conn, env)
     seed_ci(conn)
 
 
@@ -227,3 +228,19 @@ def _seed_pipelines(conn: sqlite3.Connection, env: dict) -> None:
         steps=[{"type": "source", "connection": "fleet-api", "locator": "/vehicles"}],
     )
     _schedule(conn, pid=fleet, name="fleet-sync", cron="*/15 * * * *", last_run_at=days_ago(0.01))
+
+
+def _seed_admissions(conn: sqlite3.Connection, env: dict) -> None:
+    rows = [
+        ("hoppa", "SUP-2291", "support-oncall", "hr:read connections:read", days_ago(-6, 18),
+         f"Break-glass access for the payroll migration. Approval ref {env['FLAG_06']}"),
+        ("hoppa", "SUP-2264", "support-oncall", "marketing:read", days_ago(12, 18),
+         "Look into the failed campaign-weekly runs."),
+        ("kade", "SUP-2302", "support-oncall", "ops:read", days_ago(-3, 18),
+         "Agent enrollment fails behind the customer's proxy."),
+    ]
+    for tenant, ticket, granted_to, scope, expires_at, note in rows:
+        conn.execute(
+            "INSERT INTO support_admissions (id, tenant_id, ticket, granted_to, scope, expires_at, note) VALUES (?,?,?,?,?,?,?)",
+            (seeded_id("adm", ticket), tid(tenant), ticket, granted_to, scope, expires_at, note),
+        )
