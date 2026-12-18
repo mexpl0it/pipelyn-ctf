@@ -1,5 +1,6 @@
 .env
 player/generated/
 .superpowers/
+/docs/
 __pycache__/
 *.pyc
