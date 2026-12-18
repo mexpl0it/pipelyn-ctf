@@ -31,11 +31,13 @@ make up
 
 The first run creates `.env` with fresh flags and secrets for your instance, builds the
 images and starts everything. Later runs keep your `.env`; settings that a newer version of
-the CTF adds are appended to it. Then:
+the CTF adds are appended to it. After updating to a newer version, press **Reset lab** once
+(or run `make reset`): seed data that the new version adds only arrives with a reset. Then:
 
 1. Open <http://127.0.0.1:8080> and sign in as Mila.
 2. Read her notes in `player/generated/notes-mila.md`. Her password is there, and so is the
-   flag of the Welcome challenge.
+   flag of the Welcome challenge. Next to them is `cell-values.yaml`, an excerpt of the
+   platform's Helm values.
 
 | Command | What it does |
 |---|---|
@@ -62,8 +64,7 @@ Everything listens on `127.0.0.1` only.
 | 8000 | CTFd scoreboard |
 | 8001 | Writeups (instructors, `make writeups`) |
 
-The relay, the request catcher, CTFd and the writeups are not built yet: see
-[Build status](#build-status).
+CTFd and the writeups are not built yet: see [Build status](#build-status).
 
 ## Tools
 
@@ -109,6 +110,6 @@ The CTF is built in five phases.
 |---|---|---|
 | 1 | Platform: API, web app, seed data, control tests | done |
 | 2 | Challenges 1–4: registry and scanner, public API, engine and SFTP, scheduler | done |
-| 3 | Connectors and challenges 5–7 | next |
-| 4 | Registry, agents and challenges 8–11 | |
+| 3 | Challenges 5–7: CRM and REST connector, relay, webhook tests and egress filter, request catcher | done |
+| 4 | Registry, agents and challenges 8–11 | next |
 | 5 | CTFd, writeups, solve scripts | |
