@@ -306,18 +306,19 @@ pre.log {
 /* ---------- login ---------- */
 
 .login { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 460px); min-height: 100vh; }
-.login-art { background: var(--slate); overflow: hidden; }
-.login-art svg { width: 100%; height: 100%; display: block; }
+/* The art fills its column without sizing it: an SVG in the flow takes its height from its width. */
+.login-art { background: var(--slate); overflow: hidden; position: relative; }
+.login-art svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .art-pipe { fill: none; stroke-width: 26; }
 .art-rest { stroke: var(--band-rest); }
 .art-sftp { stroke: var(--band-sftp); }
 .art-delta { stroke: var(--band-delta); }
 .art-sql { stroke: var(--band-sql); }
-.login-panel { background: var(--surface); padding: 48px 44px; display: flex; flex-direction: column; gap: 40px; justify-content: center; }
+.login-panel { background: var(--surface); padding: 32px 44px; display: flex; flex-direction: column; gap: 24px; justify-content: center; }
 .login-form { display: grid; gap: 14px; }
 .login-form h1 { margin-bottom: 6px; }
 .login-foot { color: var(--ink-3); font-size: 13px; }
-.login-shortcut { margin: 20px 0 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.login-shortcut { display: grid; gap: 8px; padding-top: 20px; border-top: 1px solid var(--line); }
 .login-shortcut p { color: var(--ink-2); font-size: 13px; }
 
 /* ---------- status page ---------- */
@@ -340,8 +341,7 @@ main.bare { padding: 32px; }
   .page-head { flex-direction: column; align-items: flex-start; }
   .lab { flex-wrap: wrap; height: auto; padding: 8px 12px; gap: 8px 12px; }
   .lab-user { display: none; }
-  .login { grid-template-columns: 1fr; }
-  .login-art { height: 140px; }
+  .login { grid-template-columns: 1fr; grid-template-rows: 140px 1fr; }
   .step-row, .step-body { grid-template-columns: 1fr; }
 }
 
