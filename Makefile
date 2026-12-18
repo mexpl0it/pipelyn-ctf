@@ -26,6 +26,7 @@ build: env
 
 up: build
 	$(COMPOSE) up -d
+	@COMPOSE="$(COMPOSE)" sh scripts/check-networks.sh --repair
 	@sh scripts/wait.sh
 
 down: env
