@@ -29,11 +29,17 @@ def login(body: LoginIn, response: Response, conn: sqlite3.Connection = Depends(
         raise HTTPException(401, "invalid credentials")
     if not verify_password(body.password, user["password_hash"]):
         raise HTTPException(401, "invalid credentials")
+    return start_session(conn, response, user)
+
+
+def start_session(conn: sqlite3.Connection, response: Response, user: sqlite3.Row, detail: dict | None = None) -> dict:
+    """Issue a session for `user`: cookie for the web app, token in the body for scripts."""
     token = tokens.issue(user["id"], user["tenant_id"])
     response.set_cookie(
         SESSION_COOKIE, token, httponly=True, samesite="lax", path="/", max_age=settings.session_hours * 3600
     )
-    audit.record(conn, tenant_id=user["tenant_id"], workspace_id=None, actor=user["email"], action="auth.login")
+    audit.record(conn, tenant_id=user["tenant_id"], workspace_id=None, actor=user["email"], action="auth.login",
+                 detail=detail)
     return {"token": token, "user": {"id": user["id"], "email": user["email"], "name": user["name"]}}
 
 

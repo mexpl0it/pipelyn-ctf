@@ -25,11 +25,23 @@ export async function loginPage() {
     await loadMe();
     navigate("/");
   });
+  const asPlayer = h("button", { type: "button", class: "btn btn-wide" }, "Sign in as Mila");
+  asPlayer.addEventListener("click", async () => {
+    asPlayer.disabled = true;
+    const r = await api("POST", "/api/v1/lab/player-session");
+    asPlayer.disabled = false;
+    if (!r.ok) return error.replaceChildren(notice("error", errorText(r)));
+    await loadMe();
+    navigate("/");
+  });
+  const shortcut = h("div", { class: "login-shortcut" },
+    h("p", {}, "In this lab you play Mila de Vries, a Builder in Marketing."), asPlayer);
   return h("main", { class: "login" },
     h("div", { class: "login-art", "aria-hidden": "true" }, pipeArt()),
     h("div", { class: "login-panel" },
       h("a", { href: "/", class: "brand brand-dark" }, h("img", { src: "/img/favicon.svg", alt: "" }), h("span", {}, "Pipelyn")),
       form,
+      shortcut,
       h("p", { class: "login-foot" }, h("a", { href: "/docs" }, "Pipelyn docs"), " and ", h("a", { href: "/status" }, "service status"))));
 }
 

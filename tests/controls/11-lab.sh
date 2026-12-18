@@ -13,6 +13,14 @@ check_jq '.ports.registry' "$PORT_REGISTRY" "the registry port"
 check_jq '.ports.sftp' "$PORT_SFTP" "the SFTP port"
 check_jq '.ports.catcher' "$PORT_CATCHER" "the catcher port"
 
+# The login page's "Sign in as Mila" button: the lab's player, no password needed.
+req POST /api/v1/lab/player-session
+check_status 200 "the lab signs the player in without a password"
+check_jq '.user.email' mila@hoppa.ctf "as Mila"
+check_absent "$MILA_PASSWORD" "without showing her password"
+req GET /api/v1/me "$(jq -r .token <<<"$BODY")"
+check_jq '.user.email' mila@hoppa.ctf "the session works like a normal sign-in"
+
 req GET /docs/connections
 check_status 200 "a docs route opens the app"
 check_contains '<div id="app">' "it is the app shell"

@@ -317,6 +317,8 @@ pre.log {
 .login-form { display: grid; gap: 14px; }
 .login-form h1 { margin-bottom: 6px; }
 .login-foot { color: var(--ink-3); font-size: 13px; }
+.login-shortcut { margin: 20px 0 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.login-shortcut p { color: var(--ink-2); font-size: 13px; }
 
 /* ---------- status page ---------- */
 

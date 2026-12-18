@@ -34,7 +34,7 @@ images and starts everything. Later runs keep your `.env`; settings that a newer
 the CTF adds are appended to it. After updating to a newer version, press **Reset lab** once
 (or run `make reset`): seed data that the new version adds only arrives with a reset. Then:
 
-1. Open <http://pipelyn.localhost:8080> and sign in as Mila.
+1. Open <http://pipelyn.localhost:8080> and press **Sign in as Mila** (or use her password).
 2. Read her notes in `player/generated/notes-mila.md`. Her password is there, and so is the
    flag of the Welcome challenge. Next to them is `cell-values.yaml`, an excerpt of the
    platform's Helm values.
