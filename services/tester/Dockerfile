@@ -8,5 +8,7 @@ COPY services/agent/agent/ /opt/pipelyn/agent/
 RUN chmod 0755 /usr/local/bin/pipescan \
  && printf '#!/bin/sh\nPYTHONPATH=/opt/pipelyn exec python -m agent.ctl "$@"\n' > /usr/local/bin/agentctl \
  && chmod 0755 /usr/local/bin/agentctl
+COPY player/templates/ /opt/pipelyn/player-templates/
+COPY writeups/docs/ /writeups/
 COPY tests/ /tests/
 CMD ["bash", "/tests/run.sh"]

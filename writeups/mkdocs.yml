@@ -1,0 +1,29 @@
+site_name: Pipelyn CTF writeups
+site_description: How each Pipelyn finding works, step by step, and how to fix it.
+docs_dir: docs
+use_directory_urls: false
+theme:
+  name: mkdocs
+  highlightjs: false   # the theme would load it from a CDN; the lab is offline
+  navigation_depth: 2
+markdown_extensions:
+  - tables
+  - fenced_code
+  - admonition
+  - toc:
+      permalink: true
+nav:
+  - Overview: index.md
+  - 0 Welcome: 00-welcome.md
+  - 1 Silent Scanner: 01-silent-scanner.md
+  - 2 Key with a Memory: 02-key-with-a-memory.md
+  - 3 Behind the basePath: 03-behind-the-basepath.md
+  - 4 Wrong Schedule: 04-wrong-schedule.md
+  - 5 Redirected: 05-redirected.md
+  - 6 Relay Backdoor: 06-relay-backdoor.md
+  - 7 Six Addresses: 07-six-addresses.md
+  - 8 One Registry: 08-one-registry.md
+  - 9 Tailored Spec: 09-tailored-spec.md
+  - 10 The Customer's Folder: 10-customers-folder.md
+  - 11 Ghost in the Pool: 11-ghost-in-the-pool.md
+  - Payday: payday.md

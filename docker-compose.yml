@@ -301,6 +301,16 @@ services:
       - ctfd:/var/ctfd
     networks: [app]
 
+  # The writeups: `make writeups`, then http://pipelyn.localhost:8001.
+  writeups:
+    profiles: [writeups]
+    build:
+      context: .
+      dockerfile: writeups/Dockerfile
+    image: pipelyn/writeups:dev
+    restart: unless-stopped
+    networks: [app]
+
   agentctl:
     profiles: [tools]
     build:

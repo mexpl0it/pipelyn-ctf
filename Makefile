@@ -7,13 +7,14 @@ export COMPOSE_BAKE ?= false
 # service when compose creates containers in parallel. Costs a few seconds.
 export COMPOSE_PARALLEL_LIMIT ?= 1
 
-.PHONY: help env build up down reset test test-host logs ps
+.PHONY: help env build up down reset test test-host writeups logs ps
 
 help:
 	@echo "make up       start the CTF (creates .env with fresh flags on first run)"
 	@echo "make down     stop it, keep state"
 	@echo "make reset    stop it, wipe all state, start fresh from the seed"
-	@echo "make test     fresh stack + every control test and solve script"
+	@echo "make test     fresh stack + every control test, solve script and writeup"
+	@echo "make writeups serve the writeups on port 8001 (spoilers)"
 	@echo "make logs     follow the logs"
 	@echo "make ps       show containers"
 
@@ -39,12 +40,17 @@ reset: env
 test-host:
 	@sh tests/host/env.sh
 	@sh tests/host/commit-queue.sh
+	@sh tests/host/writeups.sh
 
 test: test-host env
 	$(COMPOSE) --profile '*' down -v --remove-orphans
 	$(MAKE) up
 	$(COMPOSE) --profile test build tester
 	$(COMPOSE) --profile test run --rm tester
+
+writeups: env
+	$(COMPOSE) --profile writeups up -d --build writeups
+	@. ./.env && echo "Writeups: http://$${LAB_HOST:-pipelyn.localhost}:$${PORT_WRITEUPS:-8001}"
 
 logs: env
 	$(COMPOSE) logs -f --tail 50
