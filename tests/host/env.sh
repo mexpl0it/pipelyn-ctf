@@ -38,6 +38,25 @@ if grep -Eq '^NEW_SECRET=[0-9a-f]{16}$' "$tmp/.env"; then ok "new variables are 
 if grep -q "^NEW_REF=$(sed -n 's/^FLAG_04=//p' "$tmp/.env")\$" "$tmp/.env"; then ok "appended refs use existing values"; else bad "appended refs use existing values"; fi
 if [ "$(grep -v '^NEW_' "$tmp/.env")" = "$before" ]; then ok "appending keeps existing values"; else bad "appending keeps existing values"; fi
 
+# The lab listens on loopback, or for a hosted course on a private or VPN address; never
+# on every interface or a public address (README.md, Hosting a course).
+bind() {
+	sed -i.bak -e "s/^BIND_ADDR=.*/BIND_ADDR=$1/" -e "s/^BIND_ADDR6=.*/BIND_ADDR6=$2/" "$tmp/.env"
+	sh "$tmp/scripts/init-env.sh" >"$tmp/bind.out" 2>&1
+}
+for addr in 0.0.0.0 203.0.113.5 8.8.8.8 10.0.0 172.32.0.1 100.128.0.1; do
+	if bind "$addr" ::1; then bad "refuses BIND_ADDR=$addr"; else ok "refuses BIND_ADDR=$addr"; fi
+done
+if grep -q "Hosting a course" "$tmp/bind.out"; then ok "the refusal says where to read why"; else bad "the refusal says where to read why"; fi
+for addr in :: 2001:db8::1; do
+	if bind 127.0.0.1 "$addr"; then bad "refuses BIND_ADDR6=$addr"; else ok "refuses BIND_ADDR6=$addr"; fi
+done
+for addr in 127.0.0.1 10.8.3.1 172.16.5.1 192.168.1.20 100.100.1.1; do
+	if bind "$addr" ::1; then ok "accepts BIND_ADDR=$addr"; else bad "accepts BIND_ADDR=$addr"; fi
+done
+if bind 10.8.3.1 fd42::1; then ok "accepts a private IPv6 address"; else bad "accepts a private IPv6 address"; fi
+bind 127.0.0.1 ::1
+
 pw=$(sed -n 's/^MILA_PASSWORD=//p' "$tmp/.env")
 if grep -q -- "$pw" "$tmp/player/generated/notes-mila.md" && ! grep -q '@@' "$tmp/player/generated/notes-mila.md"; then
 	ok "player notes filled in"

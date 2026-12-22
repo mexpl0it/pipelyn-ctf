@@ -52,6 +52,20 @@ else
 	rm -f .env.new
 fi
 
+# The lab is deliberately vulnerable: it listens on loopback, or for a hosted course on the
+# address of a private network or VPN that only its players reach. Never on every
+# interface or a public address.
+bind4=$(sed -n 's/^BIND_ADDR=//p' .env)
+bind6=$(sed -n 's/^BIND_ADDR6=//p' .env)
+if ! printf '%s\n' "$bind4" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}$' ||
+	! printf '%s\n' "$bind4" | grep -Eq '^(127\.|10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.)' ||
+	! printf '%s\n' "$bind6" | grep -Eiq '^(::1|f[cd][0-9a-f]{2}:[0-9a-f:]*)$'; then
+	echo "init-env: BIND_ADDR=$bind4 BIND_ADDR6=$bind6 would put this deliberately vulnerable lab where" >&2
+	echo "  the internet may reach it. Use 127.0.0.1 and ::1, or for a hosted course the address of" >&2
+	echo "  a private network or VPN only your players reach (README.md, Hosting a course)." >&2
+	exit 1
+fi
+
 offset=$(sed -n 's/^PORT_OFFSET=//p' .env)
 offset=${offset:-0}
 grep -v '^PORT_[A-Z]*=' .env | grep -v '^# Host ports' > .env.tmp || true
