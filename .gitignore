@@ -1,5 +1,7 @@
 .env
 player/generated/
+# Classroom mode: the instructor's class, every team's flags (make classroom)
+/classroom/
 .superpowers/
 /docs/
 __pycache__/
