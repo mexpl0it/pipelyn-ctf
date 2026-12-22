@@ -7,7 +7,8 @@ export COMPOSE_BAKE ?= false
 # service when compose creates containers in parallel. Costs a few seconds.
 export COMPOSE_PARALLEL_LIMIT ?= 1
 
-.PHONY: help env build up down reset test test-host writeups logs ps
+.PHONY: help env build up down reset test test-host test-classroom writeups logs ps \
+	classroom classroom-up classroom-down classroom-copies join
 
 help:
 	@echo "make up       start the CTF (creates .env with fresh flags on first run)"
@@ -17,6 +18,12 @@ help:
 	@echo "make writeups rebuild the writeup site after editing writeups/docs/"
 	@echo "make logs     follow the logs"
 	@echo "make ps       show containers"
+	@echo
+	@echo "Classrooms (see README.md):"
+	@echo "make classroom TEAMS=12  instructor: a class of 12 teams in classroom/, one file per team"
+	@echo "make classroom-up        start the class scoreboard (classroom-down stops it)"
+	@echo "make classroom-copies    list who tried another team's flag"
+	@echo "make join TEAM=<file>    play this lab as a team of a class (resets the lab)"
 
 env:
 	@sh scripts/init-env.sh
@@ -41,13 +48,37 @@ test-host:
 	@sh tests/host/env.sh
 	@sh tests/host/commit-queue.sh
 	@sh tests/host/writeups.sh
+	@sh tests/host/classroom.sh
 
 test: test-host env
 	$(COMPOSE) --profile '*' down -v --remove-orphans
 	$(MAKE) up
 	$(COMPOSE) --profile test build tester
 	$(COMPOSE) --profile test run --rm tester
+	COMPOSE="$(COMPOSE)" sh tests/classroom/run.sh
 	@echo "Tests passed. Leaving a fresh lab: the tests' players, pools and agents are wiped."
+	$(MAKE) reset
+
+# A class scoreboard of two teams next to nothing else; make test runs this too.
+test-classroom: env
+	$(DOCKER) build -q -t pipelyn/base:dev services/base >/dev/null
+	$(COMPOSE) --profile test build tester
+	COMPOSE="$(COMPOSE)" sh tests/classroom/run.sh
+
+classroom:
+	@sh scripts/classroom.sh new "$(TEAMS)"
+
+classroom-up:
+	@COMPOSE="$(COMPOSE)" sh scripts/classroom.sh up
+
+classroom-down:
+	@COMPOSE="$(COMPOSE)" sh scripts/classroom.sh down
+
+classroom-copies:
+	@COMPOSE="$(COMPOSE)" sh scripts/classroom.sh copies
+
+join:
+	@sh scripts/join.sh "$(TEAM)"
 	$(MAKE) reset
 
 writeups: env

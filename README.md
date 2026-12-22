@@ -49,6 +49,8 @@ the CTF adds are appended to it. After updating to a newer version, press **Rese
 | `make logs` | Follow the logs |
 | `make test` | Instructors: fresh stack, every control test, solve script and writeup, then a fresh lab again (about three minutes; wipes progress) |
 | `make writeups` | Rebuild the writeup site after editing `writeups/docs/` |
+| `make join TEAM=<file>` | Play this lab as a team of a class, with the team file from the instructor (see [Classrooms](#classrooms); resets the lab) |
+| `make classroom TEAMS=<n>` | Instructors: make a class, then `make classroom-up` (see [Classrooms](#classrooms)) |
 
 The **Lab** strip at the bottom of Pipelyn shows the lab clock and who you are signed in as.
 **Reset lab** puts the platform data back to its starting state without restarting anything.
@@ -121,16 +123,46 @@ Inside that network the registry is `registry:5000` and the relay is `proxy:8443
 
 ## Classrooms
 
-Pipelyn is one lab per player or team, each on their own machine: their own flags and their own
-CTFd. Any number of people can play at the same time and nobody sees anyone else's work, but
-there is no scoreboard across labs: each CTFd only knows its own lab's flags.
+Every player or team runs their own lab on their own machine: their own flags, their own Mila
+and their own request catcher, so nobody sees anyone else's work. One machine runs one lab. The
+project name (`pipelyn`) and the cell's addresses are fixed, so a second copy started on the same
+machine takes over the first one's containers instead of running next to it. `PORT_OFFSET` and
+`LAB_HOST` only move a lab out of the way of other software on the machine.
 
-One machine runs one lab. The project name (`pipelyn`) and the cell's addresses are fixed, so a
-second copy started on the same machine takes over the first one's containers instead of running
-next to it. `PORT_OFFSET` and `LAB_HOST` move a lab out of the way of other software on the
-machine: every port shifts by the offset.
+**Classroom mode** gives a class one scoreboard while every team keeps its own lab:
 
-Players can share one lab, with `BIND_ADDR` set on a closed classroom network, but then they
+| Who | Command | What happens |
+|---|---|---|
+| Instructor | `make classroom TEAMS=12` | Makes `classroom/` (git-ignored, only you can read it): `team-01.env` to `team-12.env`, each with that team's own flags and team password, and `scoreboard.env` for you. |
+| Instructor | `make classroom-up` | Starts the class scoreboard: a CTFd in teams mode with the twelve teams, run as its own project (`pipelyn-class`), with or without a lab next to it. The admin password is in `scoreboard.env`. |
+| Team | `make join TEAM=team-03.env` | Puts the team's flags into the lab's `.env` and resets the lab. |
+| Team | | Registers on the class scoreboard, joins `team-03` with the password from the file, attacks its own lab and submits the flags on the scoreboard. |
+| Instructor | `make classroom-copies` | Lists who tried another team's flag. The scoreboard accepts a flag only from the team it belongs to. |
+| Instructor | `make classroom-down` | Stops the scoreboard and keeps its state. |
+
+The class scoreboard has the lab's challenges, hints, walkthroughs and board. It ranks the
+teams and counts their walkthroughs, and a walkthrough link opens the writeups on the team's own
+machine.
+
+The lab runs on the team's own machine, so a team can read its own flags there (the team file,
+`.env`, the containers) without solving anything. Classroom mode stops flags handed on between
+teams; it does not turn the scoreboard into an exam. CTFd's solve times show a team that submits
+everything at once.
+
+By default the scoreboard listens on localhost only, at `http://scoreboard.localhost:8100`. That is
+enough to try classroom mode on one machine: `make classroom TEAMS=2`, `make classroom-up`, then
+`make join TEAM=classroom/team-01.env`. For a class, make it with your address on the classroom
+network: `make classroom TEAMS=12 CLASS_BIND=192.168.1.10`, and the team files name
+`http://192.168.1.10:8100`. Only the scoreboard listens there; every lab stays on its own machine's
+localhost. The scoreboard never listens on every address (`0.0.0.0`). `CLASS_PORT` moves it, and
+`CLASS_URL` sets the address the team files name when the scoreboard has a name of its own.
+
+`make join` refuses a team file that sets anything but the flags and the class settings, so a
+team file cannot move a lab, open it to a network or change its secrets. To start a new class,
+stop the scoreboard and wipe its state (`sh scripts/classroom.sh compose down -v`), then delete
+`classroom/`.
+
+Players can also share one lab, with `BIND_ADDR` set on a closed classroom network, but then they
 share Mila's account and the flags, and the request catcher shows every player's exfiltrated
 data, flags included, to everyone. Never bind the lab to a network that reaches the internet.
 
