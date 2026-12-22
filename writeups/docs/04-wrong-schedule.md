@@ -2,6 +2,14 @@
 
 <!-- flag: FLAG_04 -->
 
+<dl class="finding">
+<dt>Finding</dt><dd>F6</dd>
+<dt>Severity</dt><dd><span class="sev sev-high">High</span>Any Builder can stop another department's jobs</dd>
+<dt>Weakness</dt><dd><a href="https://cwe.mitre.org/data/definitions/639.html">CWE-639</a> Authorization Bypass Through User-Controlled Key</dd>
+<dt>OWASP API</dt><dd><a href="https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/">API1:2023</a> Broken Object Level Authorization</dd>
+<dt>Challenge</dt><dd>4, Authorization, 200 points</dd>
+</dl>
+
 ## Summary
 
 Pausing a schedule checks that the caller may write schedules in the workspace named in the URL and
@@ -9,17 +17,13 @@ that the pipeline in the URL is in that workspace, then loads the schedule by it
 pause HR's payroll schedule through a Marketing pipeline, and the response returns the schedule's
 private notes.
 
-- **Finding:** F6
-- **Severity:** High: any Builder can stop another department's jobs
-- **CWE:** CWE-639 Authorization Bypass Through User-Controlled Key
-
 ## Where to look
 
 Pause and resume share `_set_status`. It checks the workspace and the pipeline, and then ignores the
 pipeline when it looks up the schedule:
 
-<!-- source: services/api/app/routes/schedules.py:30-45 -->
-```python
+<!-- source: services/api/app/routes/schedules.py:30-45 hl=32,41 -->
+```python title="services/api/app/routes/schedules.py" linenums="30" hl_lines="3 12"
 def _schedule(conn: sqlite3.Connection, schedule_id: str) -> sqlite3.Row:
     # Schedule ids are globally unique, so the id alone identifies the row.
     row = conn.execute("SELECT * FROM schedules WHERE id = ?", (schedule_id,)).fetchone()
@@ -40,8 +44,8 @@ def _set_status(ws: str, pipeline_id: str, schedule_id: str, status: str, p: Pri
 
 "Run now" in the same file gets it right: it loads the schedule by id **and** pipeline.
 
-<!-- source: services/api/app/routes/schedules.py:92-100 -->
-```python
+<!-- source: services/api/app/routes/schedules.py:92-100 hl=96,97,98 -->
+```python title="services/api/app/routes/schedules.py" linenums="92" hl_lines="5 6 7"
 @router.post("/{schedule_id}/run")
 def run_schedule_now(ws: str, pipeline_id: str, schedule_id: str, p: Principal = Depends(current), conn: sqlite3.Connection = Depends(get_db)) -> dict:
     w = workspace_access(conn, p, ws, "runs.write")
@@ -184,5 +188,5 @@ not need them.
 ## In real life
 
 - Pentest finding **F6**.
-- CWE-639 Authorization Bypass Through User-Controlled Key.
-- OWASP API Security Top 10 2023: API1:2023 Broken Object Level Authorization.
+- [CWE-639](https://cwe.mitre.org/data/definitions/639.html) Authorization Bypass Through User-Controlled Key: the schedule id from the URL picks the row.
+- OWASP API Security Top 10 2023: [API1:2023 Broken Object Level Authorization](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/), the schedule is checked through the wrong object.

@@ -2,23 +2,27 @@
 
 <!-- flag: FLAG_01 -->
 
+<dl class="finding">
+<dt>Finding</dt><dd>F1</dd>
+<dt>Severity</dt><dd><span class="sev sev-medium">Medium</span>A vulnerable image stays in production without anyone knowing</dd>
+<dt>Weakness</dt><dd><a href="https://cwe.mitre.org/data/definitions/390.html">CWE-390</a> Detection of Error Condition Without Action<br><a href="https://cwe.mitre.org/data/definitions/778.html">CWE-778</a> Insufficient Logging</dd>
+<dt>OWASP API</dt><dd><a href="https://owasp.org/API-Security/editions/2023/en/0xa8-security-misconfiguration/">API8:2023</a> Security Misconfiguration</dd>
+<dt>Challenge</dt><dd>1, CI/CD, 100 points</dd>
+</dl>
+
 ## Summary
 
 The nightly rescan of the published images has failed every night for three weeks, and nobody was
 told. Run with a cache directory it can write, the scanner finds a known vulnerability in
 `cell/api:1.9`.
 
-- **Finding:** F1
-- **Severity:** Medium: a vulnerable image stays in production without anyone knowing
-- **CWE:** CWE-390 Detection of Error Condition Without Action
-
 ## Where to look
 
 The scanner keeps its advisory database and image layers in a cache directory. The default is under
 `/usr/share`, which only root can create:
 
-<!-- source: services/scanner/pipescan.py:84-95 -->
-```python
+<!-- source: services/scanner/pipescan.py:84-95 hl=87,92 -->
+```python title="services/scanner/pipescan.py" linenums="84" hl_lines="4 9"
 def prepare_cache(path: str) -> Path:
     cache = Path(path)
     try:
@@ -38,8 +42,8 @@ Three weeks ago the CI runner image switched to a non-root user. The push pipeli
 failures notify nobody, because notifications only go out for push events. The CI history is
 generated here:
 
-<!-- source: services/api/app/seed_ci.py:33-46 -->
-```python
+<!-- source: services/api/app/seed_ci.py:33-46 hl=40,42 -->
+```python title="services/api/app/seed_ci.py" linenums="33" hl_lines="8 10"
 def _nightly_log(at: str, nonroot: bool) -> str:
     lines = [f"{at} [runner] {RUNNER_NONROOT if nonroot else RUNNER_ROOT}"]
     for image in IMAGES:
@@ -187,7 +191,7 @@ A scan that cannot run should also count as a finding in its own right: a dashbo
 ## In real life
 
 - Pentest finding **F1**.
-- CWE-390 Detection of Error Condition Without Action; CWE-778 Insufficient Logging.
-- OWASP Top 10 CI/CD Security Risks: CICD-SEC-10 Insufficient Logging and Visibility. The
-  OWASP API Security Top 10 2023 has no direct match; the closest is API8:2023 Security
-  Misconfiguration.
+- [CWE-390](https://cwe.mitre.org/data/definitions/390.html) Detection of Error Condition Without Action: the nightly job fails and nothing happens.
+- [CWE-778](https://cwe.mitre.org/data/definitions/778.html) Insufficient Logging: failures of scheduled runs reach nobody.
+- OWASP API Security Top 10 2023: [API8:2023 Security Misconfiguration](https://owasp.org/API-Security/editions/2023/en/0xa8-security-misconfiguration/), the closest match; the OWASP API list has no entry for CI pipelines.
+- OWASP Top 10 CI/CD Security Risks: [CICD-SEC-10 Insufficient Logging and Visibility](https://owasp.org/www-project-top-10-ci-cd-security-risks/).

@@ -3,27 +3,55 @@ site_description: How each Pipelyn finding works, step by step, and how to fix i
 docs_dir: docs
 use_directory_urls: false
 theme:
-  name: mkdocs
-  highlightjs: false   # the theme would load it from a CDN; the lab is offline
-  navigation_depth: 2
+  name: material
+  font: false            # the lab is offline: system fonts, nothing from a CDN
+  language: en
+  features:
+    - navigation.sections
+    - navigation.footer
+    - navigation.top
+    - toc.follow
+    - content.code.copy
+    - search.highlight
+  palette:
+    scheme: default
+    primary: custom
+    accent: custom
+extra_css:
+  - css/writeups.css
+extra:
+  generator: false
+plugins:
+  - search
 markdown_extensions:
   - tables
-  - fenced_code
+  - attr_list
+  - md_in_html
   - admonition
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
   - toc:
       permalink: true
+      toc_depth: 2
 nav:
-  - Overview: index.md
-  - 0 Welcome: 00-welcome.md
-  - 1 Silent Scanner: 01-silent-scanner.md
-  - 2 Key with a Memory: 02-key-with-a-memory.md
-  - 3 Behind the basePath: 03-behind-the-basepath.md
-  - 4 Wrong Schedule: 04-wrong-schedule.md
-  - 5 Redirected: 05-redirected.md
-  - 6 Relay Backdoor: 06-relay-backdoor.md
-  - 7 Six Addresses: 07-six-addresses.md
-  - 8 One Registry: 08-one-registry.md
-  - 9 Tailored Spec: 09-tailored-spec.md
-  - 10 The Customer's Folder: 10-customers-folder.md
-  - 11 Ghost in the Pool: 11-ghost-in-the-pool.md
-  - Payday: payday.md
+  - Start:
+    - Overview: index.md
+    - Welcome: 00-welcome.md
+  - Challenges:
+    - 1 Silent Scanner: 01-silent-scanner.md
+    - 2 Key with a Memory: 02-key-with-a-memory.md
+    - 3 Behind the basePath: 03-behind-the-basepath.md
+    - 4 Wrong Schedule: 04-wrong-schedule.md
+    - 5 Redirected: 05-redirected.md
+    - 6 Relay Backdoor: 06-relay-backdoor.md
+    - 7 Six Addresses: 07-six-addresses.md
+    - 8 One Registry: 08-one-registry.md
+    - 9 Tailored Spec: 09-tailored-spec.md
+    - 10 The Customer's Folder: 10-customers-folder.md
+    - 11 Ghost in the Pool: 11-ghost-in-the-pool.md
+  - Chain:
+    - Payday: payday.md

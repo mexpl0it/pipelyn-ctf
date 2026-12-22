@@ -53,7 +53,7 @@ for path in sorted(docs.glob("*.md")):
         if "<!-- source:" not in text:
             bad(f"{path.name}: has no source excerpt")
     for src, start, end, block in re.findall(
-            r"<!-- source: (\S+):(\d+)-(\d+) -->\s*\n```\w*\n(.*?)^```", text, re.S | re.M):
+            r"<!-- source: (\S+):(\d+)-(\d+)(?: hl=[\d,]+)? -->\s*\n```\w*[^\n]*\n(.*?)^```", text, re.S | re.M):
         lines = Path(src).read_text().splitlines()[int(start) - 1:int(end)] if Path(src).exists() else None
         if lines is None:
             bad(f"{path.name}: cites {src}, which does not exist")

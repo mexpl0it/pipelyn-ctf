@@ -2,6 +2,14 @@
 
 <!-- flag: FLAG_08 -->
 
+<dl class="finding">
+<dt>Finding</dt><dd>F11</dd>
+<dt>Severity</dt><dd><span class="sev sev-critical">Critical</span>A credential given to every customer leads to an Admin key</dd>
+<dt>Weakness</dt><dd><a href="https://cwe.mitre.org/data/definitions/540.html">CWE-540</a> Inclusion of Sensitive Information in Source Code<br><a href="https://cwe.mitre.org/data/definitions/284.html">CWE-284</a> Improper Access Control</dd>
+<dt>OWASP API</dt><dd><a href="https://owasp.org/API-Security/editions/2023/en/0xa8-security-misconfiguration/">API8:2023</a> Security Misconfiguration</dd>
+<dt>Challenge</dt><dd>8, Supply chain, 200 points</dd>
+</dl>
+
 ## Summary
 
 The agent installation bundle hands customers a "read-only pull credential for the agent image".
@@ -9,17 +17,13 @@ It can read every repository in the registry, including an old `cell/api` image 
 file with the platform's bootstrap secrets in one layer and deleted it in the next. Deleting a file
 in a later layer does not remove it from the image.
 
-- **Finding:** F11
-- **Severity:** Critical: a credential given to every customer leads to an Admin key
-- **CWE:** CWE-540 Inclusion of Sensitive Information in Source Code (here: in an image layer)
-
 ## Where to look
 
 The registry has no auth of its own; the proxy decides who may do what. The pull credential's
 router allows every read under `/v2/`, not just `agent/agent`:
 
-<!-- source: services/proxy/registry.yml.tmpl:21-26 -->
-```yaml
+<!-- source: services/proxy/registry.yml.tmpl:21-26 hl=23 -->
+```yaml title="services/proxy/registry.yml.tmpl" linenums="21" hl_lines="3"
     registry-pull:
       entryPoints: [registry]
       rule: '(Method(`GET`) || Method(`HEAD`)) && PathPrefix(`/v2/`)'
@@ -31,8 +35,8 @@ router allows every read under `/v2/`, not just `agent/agent`:
 The old image is pushed by the seed with five layers. The fourth adds `hoppa.env`, the fifth
 deletes it:
 
-<!-- source: services/seed/seed_registry.py:145-153 -->
-```python
+<!-- source: services/seed/seed_registry.py:145-153 hl=148,151,152 -->
+```python title="services/seed/seed_registry.py" linenums="145" hl_lines="4 7 8"
     digest = reg.push_image(
         "cell/api", "1.8",
         [os_layer(), python_layer(), tree_layer("api", {"app/VERSION": b"1.8.4\n"}),
@@ -177,7 +181,12 @@ they never enter a layer. A secret scanner on pushed layers catches the next one
 ## In real life
 
 - Pentest finding **F11**.
-- CWE-540 Inclusion of Sensitive Information in Source Code; CWE-284 Improper Access Control for
-  the registry credential.
-- OWASP Top 10 CI/CD Security Risks: CICD-SEC-6 Insufficient Credential Hygiene. OWASP API Security
-  Top 10 2023: API8:2023 Security Misconfiguration.
+- [CWE-540](https://cwe.mitre.org/data/definitions/540.html) Inclusion of Sensitive Information in Source Code: the secret ships in an image layer.
+- [CWE-284](https://cwe.mitre.org/data/definitions/284.html) Improper Access Control: one pull credential reads every repository.
+- OWASP API Security Top 10 2023: [API8:2023 Security Misconfiguration](https://owasp.org/API-Security/editions/2023/en/0xa8-security-misconfiguration/).
+- OWASP Top 10 CI/CD Security Risks: [CICD-SEC-6 Insufficient Credential Hygiene](https://owasp.org/www-project-top-10-ci-cd-security-risks/).
+
+### Further reading
+
+- [OCI Image Format: whiteouts](https://github.com/opencontainers/image-spec/blob/main/layer.md#whiteouts), how a later layer hides a file
+- [Docker: build secrets](https://docs.docker.com/build/building/secrets/), passing secrets to a build without a layer

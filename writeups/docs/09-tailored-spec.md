@@ -2,7 +2,16 @@
 
 <!-- flag: FLAG_09 -->
 
-Builds on [One Registry](08-one-registry.md): you need its Admin key.
+<dl class="finding">
+<dt>Finding</dt><dd>F2</dd>
+<dt>Severity</dt><dd><span class="sev sev-high">High</span>Write-only secrets can be read by anyone who can submit a job</dd>
+<dt>Weakness</dt><dd><a href="https://cwe.mitre.org/data/definitions/639.html">CWE-639</a> Authorization Bypass Through User-Controlled Key<br><a href="https://cwe.mitre.org/data/definitions/522.html">CWE-522</a> Insufficiently Protected Credentials</dd>
+<dt>OWASP API</dt><dd><a href="https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/">API3:2023</a> Broken Object Property Level Authorization</dd>
+<dt>Challenge</dt><dd>9, Authorization, 300 points</dd>
+</dl>
+
+!!! info "Builds on an earlier challenge"
+    This page uses [One Registry](08-one-registry.md): you need its Admin key.
 
 ## Summary
 
@@ -11,17 +20,13 @@ relay gives it the secrets the **job spec** names, and the spec is written by wh
 job. An Admin can create a pool, enroll their own agent in it, submit a job that names `hr-sftp`,
 and read the password from the relay.
 
-- **Finding:** F2
-- **Severity:** High: write-only secrets can be read by anyone who can submit a job
-- **CWE:** CWE-639 Authorization Bypass Through User-Controlled Key
-
 ## Where to look
 
 The relay's secrets route trusts `secretRefs` and `sink.secretRef` from the stored spec. The comment
 gives the reasoning: Admins may use every connection their workspace can see.
 
-<!-- source: services/api/app/routes/agents.py:99-120 -->
-```python
+<!-- source: services/api/app/routes/agents.py:99-120 hl=103,104,105,106,107,108 -->
+```python title="services/api/app/routes/agents.py" linenums="99" hl_lines="5 6 7 8 9 10"
 @router.get("/jobs/{job_id}/secrets")
 def job_secrets(job_id: str, agent: Agent = Depends(current_agent), conn: sqlite3.Connection = Depends(get_db)) -> dict:
     job = _agent_job(conn, agent, job_id)
@@ -189,7 +194,6 @@ receive secrets on a list that a second person approves.
 ## In real life
 
 - Pentest finding **F2**.
-- CWE-639 Authorization Bypass Through User-Controlled Key; CWE-522 Insufficiently Protected
-  Credentials.
-- OWASP API Security Top 10 2023: API3:2023 Broken Object Property Level Authorization (the
-  client controls a property, `secretRefs`, that decides what it gets).
+- [CWE-639](https://cwe.mitre.org/data/definitions/639.html) Authorization Bypass Through User-Controlled Key: the spec names the secrets.
+- [CWE-522](https://cwe.mitre.org/data/definitions/522.html) Insufficiently Protected Credentials: write-only secrets can be read back.
+- OWASP API Security Top 10 2023: [API3:2023 Broken Object Property Level Authorization](https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/), the client controls a property, `secretRefs`, that decides what it gets.

@@ -2,6 +2,14 @@
 
 <!-- flag: FLAG_06 -->
 
+<dl class="finding">
+<dt>Finding</dt><dd>F5</dd>
+<dt>Severity</dt><dd><span class="sev sev-critical">Critical</span>Unauthenticated access to support tooling for every tenant</dd>
+<dt>Weakness</dt><dd><a href="https://cwe.mitre.org/data/definitions/306.html">CWE-306</a> Missing Authentication for Critical Function<br><a href="https://cwe.mitre.org/data/definitions/636.html">CWE-636</a> Not Failing Securely</dd>
+<dt>OWASP API</dt><dd><a href="https://owasp.org/API-Security/editions/2023/en/0xa5-broken-function-level-authorization/">API5:2023</a> Broken Function Level Authorization<br><a href="https://owasp.org/API-Security/editions/2023/en/0xa8-security-misconfiguration/">API8:2023</a> Security Misconfiguration</dd>
+<dt>Challenge</dt><dd>6, Infra, 200 points</dd>
+</dl>
+
 ## Summary
 
 The relay is the API image started with one port instead of two. The API decides that a request is
@@ -9,16 +17,12 @@ internal by the port it arrived on, and with no internal port configured it trea
 request as internal. The relay is published directly, so anyone can call the internal support API
 through it, without logging in.
 
-- **Finding:** F5
-- **Severity:** Critical: unauthenticated access to support tooling for every tenant
-- **CWE:** CWE-306 Missing Authentication for Critical Function
-
 ## Where to look
 
 The cell's Helm values in your start kit show how the relay is started:
 
-<!-- source: player/templates/cell-values.yaml:18-29 -->
-```yaml
+<!-- source: player/templates/cell-values.yaml:18-29 hl=26 -->
+```yaml title="player/templates/cell-values.yaml" linenums="18" hl_lines="9"
 relay:
   # Canvas sessions for agents. The relay runs the API image with its own
   # start settings; agents connect to it directly, not through the proxy.
@@ -35,8 +39,8 @@ relay:
 
 The API serves `/internal/v1` only to requests that arrived on the internal listener. The check:
 
-<!-- source: services/api/app/internal.py:14-28 -->
-```python
+<!-- source: services/api/app/internal.py:14-28 hl=15,16,17,18 -->
+```python title="services/api/app/internal.py" linenums="14" hl_lines="2 3 4 5"
 def on_internal_listener(request: Request) -> bool:
     if settings.internal_port <= 0:
         # Single-port mode is only used by sidecars that run inside the cell,
@@ -156,6 +160,7 @@ port, and give the relay its own image with only the agent routes.
 ## In real life
 
 - Pentest finding **F5**.
-- CWE-306 Missing Authentication for Critical Function; CWE-636 Not Failing Securely.
-- OWASP API Security Top 10 2023: API5:2023 Broken Function Level Authorization and
-  API8:2023 Security Misconfiguration.
+- [CWE-306](https://cwe.mitre.org/data/definitions/306.html) Missing Authentication for Critical Function: the support API answers without a login.
+- [CWE-636](https://cwe.mitre.org/data/definitions/636.html) Not Failing Securely: a missing setting grants access.
+- OWASP API Security Top 10 2023: [API5:2023 Broken Function Level Authorization](https://owasp.org/API-Security/editions/2023/en/0xa5-broken-function-level-authorization/), internal functions are reachable by anyone.
+- OWASP API Security Top 10 2023: [API8:2023 Security Misconfiguration](https://owasp.org/API-Security/editions/2023/en/0xa8-security-misconfiguration/), the relay's start settings open them.

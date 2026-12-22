@@ -2,6 +2,14 @@
 
 <!-- flag: FLAG_07 -->
 
+<dl class="finding">
+<dt>Finding</dt><dd>F9</dd>
+<dt>Severity</dt><dd><span class="sev sev-medium">Medium</span>Server-side requests reach internal services; 64 bytes per request</dd>
+<dt>Weakness</dt><dd><a href="https://cwe.mitre.org/data/definitions/918.html">CWE-918</a> Server-Side Request Forgery (SSRF)<br><a href="https://cwe.mitre.org/data/definitions/184.html">CWE-184</a> Incomplete List of Disallowed Inputs</dd>
+<dt>OWASP API</dt><dd><a href="https://owasp.org/API-Security/editions/2023/en/0xa7-server-side-request-forgery/">API7:2023</a> Server Side Request Forgery</dd>
+<dt>Challenge</dt><dd>7, SSRF, 200 points</dd>
+</dl>
+
 ## Summary
 
 A webhook's **Send test** calls the webhook's URL from inside the platform and shows the status and
@@ -9,17 +17,13 @@ the first 64 bytes of the answer. An egress filter refuses internal addresses, b
 ranges is incomplete. The cell's metadata service lives in one of the missing ranges, so a webhook
 test reads it.
 
-- **Finding:** F9
-- **Severity:** Medium: server-side requests reach internal services; 64 bytes per request
-- **CWE:** CWE-918 Server-Side Request Forgery (SSRF)
-
 ## Where to look
 
 The filter resolves the host, checks every address against `BLOCKED`, and connects to the checked
 address. The mechanism is sound; the list is not:
 
-<!-- source: services/api/app/egress.py:18-23 -->
-```python
+<!-- source: services/api/app/egress.py:18-23 hl=20,21,22 -->
+```python title="services/api/app/egress.py" linenums="18" hl_lines="3 4 5"
 # Loopback, private (RFC 1918, ULA), link-local, multicast and reserved space.
 BLOCKED = [ipaddress.ip_network(n) for n in (
     "0.0.0.0/8", "10.0.0.0/8", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12", "192.168.0.0/16",
@@ -29,7 +33,7 @@ BLOCKED = [ipaddress.ip_network(n) for n in (
 ```
 
 <!-- source: services/api/app/egress.py:41-44 -->
-```python
+```python title="services/api/app/egress.py" linenums="41"
 def blocked(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
     if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
         ip = ip.ipv4_mapped
@@ -38,8 +42,8 @@ def blocked(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
 
 The cell's Helm values in your start kit say where the cell lives and where its metadata service is:
 
-<!-- source: player/templates/cell-values.yaml:44-50 -->
-```yaml
+<!-- source: player/templates/cell-values.yaml:44-50 hl=49 -->
+```yaml title="player/templates/cell-values.yaml" linenums="44" hl_lines="6"
   egressFilter: enabled
   timeoutSeconds: 5
 
@@ -161,5 +165,12 @@ a proxy, so the cell's own network is not reachable at all.
 ## In real life
 
 - Pentest finding **F9**.
-- CWE-918 Server-Side Request Forgery; CWE-184 Incomplete List of Disallowed Inputs.
-- OWASP API Security Top 10 2023: API7:2023 Server Side Request Forgery.
+- [CWE-918](https://cwe.mitre.org/data/definitions/918.html) Server-Side Request Forgery (SSRF): the webhook test calls the cell's metadata service.
+- [CWE-184](https://cwe.mitre.org/data/definitions/184.html) Incomplete List of Disallowed Inputs: six special ranges are missing.
+- OWASP API Security Top 10 2023: [API7:2023 Server Side Request Forgery](https://owasp.org/API-Security/editions/2023/en/0xa7-server-side-request-forgery/).
+
+### Further reading
+
+- [OWASP Cheat Sheet: Server-Side Request Forgery Prevention](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html)
+- [IANA IPv4 Special-Purpose Address Registry](https://www.iana.org/assignments/iana-ipv4-special-registry/iana-ipv4-special-registry.xhtml) and its [IPv6 counterpart](https://www.iana.org/assignments/iana-ipv6-special-registry/iana-ipv6-special-registry.xhtml)
+- [RFC 2544](https://www.rfc-editor.org/rfc/rfc2544) (198.18.0.0/15), [RFC 6598](https://www.rfc-editor.org/rfc/rfc6598) (100.64.0.0/10), [RFC 6052](https://www.rfc-editor.org/rfc/rfc6052) and [RFC 8215](https://www.rfc-editor.org/rfc/rfc8215) (NAT64), [RFC 3056](https://www.rfc-editor.org/rfc/rfc3056) (6to4)

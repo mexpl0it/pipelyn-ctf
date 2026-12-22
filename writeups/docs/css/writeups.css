@@ -1,0 +1,163 @@
+/* Pipelyn CTF writeups. The same tokens as the Pipelyn GUI (services/web/static/css/app.css),
+   so the writeups read as part of the lab. Pages are laid out like findings in a pentest report:
+   a finding card on top, then commands (dark, like a terminal), responses (pale) and fixes (diff). */
+:root {
+  --steel: #e6eae8;
+  --steel-soft: #f2f4f3;
+  --ink: #18211f;
+  --ink-2: #4b5a56;
+  --ink-3: #6f7d79;
+  --line: #c7d0cc;
+  --slate: #1d2927;
+  --slate-2: #2b3a37;
+  --on-slate: #dfe7e4;
+  --brand: #1f5c99;
+  --brand-ink: #174a7d;
+  --bad: #a63326;
+  --bad-bg: #f9e3df;
+  --warn: #8f5b00;
+  --warn-bg: #fbefd2;
+  --font-ui: system-ui, -apple-system, "Segoe UI", Ubuntu, Cantarell, "Noto Sans", sans-serif;
+  --font-display: Bahnschrift, "DIN Alternate", "D-DIN", "Roboto Condensed", "Arial Narrow", "Liberation Sans Narrow", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", "Ubuntu Mono", "DejaVu Sans Mono", monospace;
+
+}
+
+[data-md-color-scheme="default"], [data-md-color-primary="custom"], [data-md-color-accent="custom"] {
+  --md-primary-fg-color: var(--slate);
+  --md-primary-fg-color--light: var(--slate-2);
+  --md-primary-fg-color--dark: var(--slate);
+  --md-primary-bg-color: var(--on-slate);
+  --md-accent-fg-color: var(--brand);
+  --md-typeset-a-color: var(--brand);
+  --md-accent-fg-color--transparent: rgba(31, 92, 153, .1);
+  --md-text-font-family: var(--font-ui);
+  --md-code-font-family: var(--font-mono);
+  --md-default-fg-color: var(--ink);
+  --md-code-hl-color: rgba(251, 239, 210, 1);
+  --md-code-hl-color--light: rgba(251, 239, 210, .7);
+}
+
+body, input { font-family: var(--font-ui); }
+code, kbd, pre { font-family: var(--font-mono); }
+
+/* Reading rhythm: a comfortable measure and line height for prose. */
+.md-typeset { font-size: .8rem; line-height: 1.7; color: var(--ink); }
+.md-typeset p, .md-typeset ul, .md-typeset ol { max-width: 44rem; }
+.md-typeset h1, .md-typeset h2, .md-typeset h3 {
+  font-family: var(--font-display); color: var(--ink); letter-spacing: 0;
+}
+.md-typeset h1 { font-size: 2rem; font-weight: 600; margin-bottom: .6em; }
+.md-typeset h2 {
+  font-size: 1.25rem; font-weight: 600; margin-top: 2.2em; padding-top: .9em;
+  border-top: 1px solid var(--line);
+}
+/* The first section follows the finding card (or a callout): no rule, the card is the break. */
+.md-typeset .finding + h2, .md-typeset .admonition + h2, .md-typeset h1 + h2 {
+  border-top: 0; margin-top: 0; padding-top: 0;
+}
+.md-typeset a { text-decoration: none; }
+.md-typeset a:hover, .md-typeset a:focus { text-decoration: underline; }
+.md-typeset h3 { font-size: 1rem; font-weight: 600; margin-top: 1.8em; }
+.md-typeset code { font-size: .82em; }
+.md-header__title { font-family: var(--font-display); font-weight: 600; }
+.md-nav__title, .md-nav__item--section > .md-nav__link { color: var(--ink-3); }
+
+/* The finding card: the report's summary table. */
+.md-typeset .finding {
+  display: grid; grid-template-columns: max-content 1fr; gap: .45rem 1.4rem;
+  margin: 0 0 2rem; padding: 1rem 1.2rem; max-width: 44rem;
+  background: var(--steel-soft); border: 1px solid var(--line); border-radius: 4px;
+}
+.md-typeset .finding dt { color: var(--ink-3); font-weight: 500; margin: 0; }
+@media (max-width: 30em) {
+  .md-typeset .finding { grid-template-columns: 1fr; gap: 0; }
+  .md-typeset .finding dt { margin-top: .5rem; font-size: .9em; }
+  .md-typeset .finding dt:first-child { margin-top: 0; }
+}
+.md-typeset .finding dd { margin: 0; }
+.md-typeset .sev {
+  display: inline-block; margin-right: .5em; padding: 0 .5em; border-radius: 3px;
+  font-weight: 600; font-size: .9em; line-height: 1.6;
+}
+.md-typeset .sev-critical { background: var(--bad); color: #fff; }
+.md-typeset .sev-high { background: var(--bad-bg); color: var(--bad); }
+.md-typeset .sev-medium { background: var(--warn-bg); color: var(--warn); }
+
+/* Code blocks say what they are: a command to run, what comes back, or a fix. */
+.md-typeset .highlight.language-bash::before,
+.md-typeset .highlight.language-shell::before,
+.md-typeset .highlight.language-text::before,
+.md-typeset .highlight.language-diff::before {
+  display: block; margin: 1.1em 0 .25rem; font-family: var(--font-ui); font-size: .64rem;
+  line-height: 1.2; color: var(--ink-3);
+}
+.md-typeset .highlight.language-bash pre, .md-typeset .highlight.language-shell pre,
+.md-typeset .highlight.language-text pre, .md-typeset .highlight.language-diff pre { margin-top: 0; }
+.md-typeset .highlight.language-bash::before { content: "Command"; }
+.md-typeset .highlight.language-shell::before { content: "Command, on your own machine"; }
+.md-typeset .highlight.language-text::before { content: "Response"; }
+.md-typeset .highlight.language-diff::before { content: "Fix"; }
+
+.md-typeset .highlight.language-bash, .md-typeset .highlight.language-shell {
+  --md-code-bg-color: var(--slate);
+  --md-code-fg-color: var(--on-slate);
+  --md-code-hl-comment-color: #8fa39d;
+  --md-code-hl-string-color: #a9d7b5;
+  --md-code-hl-keyword-color: #8cb8e8;
+  --md-code-hl-name-color: var(--on-slate);
+  --md-code-hl-function-color: #e6c88a;
+  --md-code-hl-variable-color: #f0b08e;
+  --md-code-hl-number-color: #e6c88a;
+  --md-code-hl-constant-color: #c8b3ea;
+  --md-code-hl-operator-color: #b8c7c2;
+  --md-code-hl-punctuation-color: #b8c7c2;
+  --md-code-hl-special-color: #f0b08e;
+  --md-code-hl-generic-color: var(--on-slate);
+}
+.md-typeset .highlight.language-bash, .md-typeset .highlight.language-shell {
+  --md-code-bg-color--light: transparent;
+  --md-code-bg-color--lighter: transparent;
+}
+.md-typeset .highlight.language-bash .md-code__button,
+.md-typeset .highlight.language-shell .md-code__button { color: rgba(223, 231, 228, .45); }
+.md-typeset .highlight.language-bash .md-code__button:hover,
+.md-typeset .highlight.language-shell .md-code__button:hover { color: var(--on-slate); }
+.md-typeset .highlight.language-text {
+  --md-code-bg-color: var(--steel-soft);
+  --md-code-fg-color: var(--ink-2);
+}
+.md-typeset .highlight.language-text pre > code { border-left: 3px solid var(--line); }
+
+/* Source excerpts: file name and real line numbers, the lines that matter highlighted. */
+.md-typeset .highlight .filename {
+  font-family: var(--font-mono); font-size: .7rem; font-weight: 500;
+  background: var(--steel); color: var(--ink-2);
+}
+.md-typeset .highlight .hll { box-shadow: inset 3px 0 0 var(--warn); }
+.md-typeset .highlighttable .linenos { background: var(--steel-soft); }
+
+/* Callouts in the lab's blue instead of Material's cyan. */
+.md-typeset .admonition, .md-typeset details { font-size: .75rem; max-width: 44rem; }
+.md-typeset .admonition.info, .md-typeset details.info { border-color: var(--brand); box-shadow: none; }
+.md-typeset .info > .admonition-title, .md-typeset .info > summary { background-color: #e2ecf6; }
+.md-typeset .info > .admonition-title::before, .md-typeset .info > summary::before { background-color: var(--brand); }
+.md-typeset .admonition.warning { border-color: var(--warn); box-shadow: none; }
+.md-typeset .warning > .admonition-title { background-color: var(--warn-bg); }
+.md-typeset .warning > .admonition-title::before { background-color: var(--warn); }
+
+/* The chain on the Payday page. */
+.md-typeset ol.chain { list-style: none; margin-left: 0; padding: 0; counter-reset: step; }
+.md-typeset ol.chain li {
+  counter-increment: step; position: relative; margin: 0 0 .5rem; padding: .5rem .8rem .5rem 2.6rem;
+  background: var(--steel-soft); border: 1px solid var(--line); border-radius: 4px;
+}
+.md-typeset ol.chain li::before {
+  content: counter(step); position: absolute; left: .8rem; top: .5rem;
+  font-family: var(--font-display); font-weight: 600; color: var(--ink-3);
+}
+
+.md-typeset table:not([class]) { font-size: .75rem; }
+.md-typeset table:not([class]) th { background: var(--steel-soft); font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }

@@ -2,7 +2,16 @@
 
 <!-- flag: FLAG_10 -->
 
-Builds on [One Registry](08-one-registry.md): you need its Admin key.
+<dl class="finding">
+<dt>Finding</dt><dd>F3</dd>
+<dt>Severity</dt><dd><span class="sev sev-high">High</span>A job submitter reads files from the customer's server</dd>
+<dt>Weakness</dt><dd><a href="https://cwe.mitre.org/data/definitions/73.html">CWE-73</a> External Control of File Name or Path<br><a href="https://cwe.mitre.org/data/definitions/552.html">CWE-552</a> Files or Directories Accessible to External Parties</dd>
+<dt>OWASP API</dt><dd><a href="https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/">API1:2023</a> Broken Object Level Authorization</dd>
+<dt>Challenge</dt><dd>10, Agent, 300 points</dd>
+</dl>
+
+!!! info "Builds on an earlier challenge"
+    This page uses [One Registry](08-one-registry.md): you need its Admin key.
 
 ## Summary
 
@@ -11,16 +20,12 @@ HR's agent, `agent-hr`, runs jobs on HR's own server. Before a job runs, the age
 file to the job's sink. The Admin key can submit jobs to HR's pool, so it can point `inputPath` at
 any file on that server and the sink at the request catcher.
 
-- **Finding:** F3
-- **Severity:** High: a job submitter reads files from the customer's server
-- **CWE:** CWE-73 External Control of File Name or Path
-
 ## Where to look
 
 The agent checks that `inputPath` is absolute and the sink is a REST URL. That is all:
 
-<!-- source: services/agent/agent/run.py:61-91 -->
-```python
+<!-- source: services/agent/agent/run.py:61-91 hl=63,64,65 -->
+```python title="services/agent/agent/run.py" linenums="61" hl_lines="3 4 5"
     if "image" in spec:
         result["log"].append(f"image is ignored: jobs run on the agent's own engine ({__version__})")
     input_path, sink = spec.get("inputPath"), spec.get("sink")
@@ -56,8 +61,8 @@ The agent checks that `inputPath` is absolute and the sink is a REST URL. That i
 
 Staging copies the whole folder that holds the input, up to 32 regular files:
 
-<!-- source: services/agent/agent/run.py:36-50 -->
-```python
+<!-- source: services/agent/agent/run.py:36-50 hl=38 -->
+```python title="services/agent/agent/run.py" linenums="36" hl_lines="3"
 def stage(input_path: str, bundle: Path) -> str:
     """Copy the folder that holds the input into the bundle; returns the input's file name."""
     folder = Path(input_path).parent
@@ -184,7 +189,6 @@ customer's keys at all.
 ## In real life
 
 - Pentest finding **F3**.
-- CWE-73 External Control of File Name or Path; CWE-552 Files or Directories Accessible to External
-  Parties.
-- OWASP API Security Top 10 2023: API1:2023 Broken Object Level Authorization (the files are
-  objects the job never had a right to).
+- [CWE-73](https://cwe.mitre.org/data/definitions/73.html) External Control of File Name or Path: `inputPath` picks any file on the server.
+- [CWE-552](https://cwe.mitre.org/data/definitions/552.html) Files or Directories Accessible to External Parties: the whole folder is staged.
+- OWASP API Security Top 10 2023: [API1:2023 Broken Object Level Authorization](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/), the files are objects the job never had a right to.

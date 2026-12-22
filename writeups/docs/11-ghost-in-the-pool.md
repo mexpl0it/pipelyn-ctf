@@ -2,7 +2,16 @@
 
 <!-- flag: FLAG_11 -->
 
-Builds on [Tailored Spec](09-tailored-spec.md): you need the agent you enrolled there.
+<dl class="finding">
+<dt>Finding</dt><dd>F8</dd>
+<dt>Severity</dt><dd><span class="sev sev-medium">Medium</span>One tenant's agent reads every other team's live queries</dd>
+<dt>Weakness</dt><dd><a href="https://cwe.mitre.org/data/definitions/639.html">CWE-639</a> Authorization Bypass Through User-Controlled Key</dd>
+<dt>OWASP API</dt><dd><a href="https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/">API1:2023</a> Broken Object Level Authorization</dd>
+<dt>Challenge</dt><dd>11, Agent, 300 points</dd>
+</dl>
+
+!!! info "Builds on an earlier challenge"
+    This page uses [Tailored Spec](09-tailored-spec.md): you need the agent you enrolled there.
 
 ## Summary
 
@@ -11,17 +20,13 @@ The relay's route for those edits only checks that the session belongs to the ag
 to the agent's pool. Any agent of the tenant, in any pool, can read the queries of every session,
 including Ravi's payroll checks on HR's locked pool.
 
-- **Finding:** F8
-- **Severity:** Medium: one tenant's agent reads every other team's live queries
-- **CWE:** CWE-639 Authorization Bypass Through User-Controlled Key
-
 ## Where to look
 
 Listing sessions is scoped to the agent's pool. Reading a session's edits is scoped to the tenant,
 with a comment that explains why the author thought that was enough:
 
-<!-- source: services/api/app/routes/agents.py:136-158 -->
-```python
+<!-- source: services/api/app/routes/agents.py:136-158 hl=139,151,152,153,154 -->
+```python title="services/api/app/routes/agents.py" linenums="136" hl_lines="4 16 17 18 19"
 @router.get("/sessions")
 def open_sessions(agent: Agent = Depends(current_agent), conn: sqlite3.Connection = Depends(get_db)) -> list[dict]:
     rows = conn.execute(
@@ -157,5 +162,5 @@ Answer 404 for sessions of other pools, so the error does not confirm that an id
 ## In real life
 
 - Pentest finding **F8**.
-- CWE-639 Authorization Bypass Through User-Controlled Key.
-- OWASP API Security Top 10 2023: API1:2023 Broken Object Level Authorization.
+- [CWE-639](https://cwe.mitre.org/data/definitions/639.html) Authorization Bypass Through User-Controlled Key: any session id of the tenant is accepted.
+- OWASP API Security Top 10 2023: [API1:2023 Broken Object Level Authorization](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/).

@@ -8,13 +8,14 @@ Each challenge is one finding from a pentest of a data platform, written the way
 
 | Section | What it says |
 |---|---|
-| Summary | The finding in two lines, with severity and CWE |
+| Finding card | Finding number, severity, CWE and OWASP category, with links |
+| Summary | What goes wrong, in a few lines |
 | Where to look | The code that decides, with file and line numbers |
 | Normal behaviour | What the platform does when used as intended: the control |
 | Exploit | Every step, as commands you can paste, with what comes back |
 | Why it works | The assumption that fails |
 | Fix | A diff that closes it |
-| In real life | Finding number, CWE and OWASP API Security Top 10 2023 |
+| In real life | How the finding is classified, and where to read more |
 
 ## Running the commands
 

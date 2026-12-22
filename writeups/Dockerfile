@@ -1,7 +1,7 @@
 # The writeup site: built once with mkdocs, served as static files on 8001.
 # Build context: the repo root.
 FROM pipelyn/base:dev AS build
-RUN pip install --no-cache-dir mkdocs==1.6.1
+RUN pip install --no-cache-dir mkdocs==1.6.1 mkdocs-material==9.8.3
 COPY writeups/ /writeups/
 RUN cd /writeups && mkdocs build --strict --site-dir /site \
  && if grep -rlE '<(script|link)[^>]+(src|href)="https?://' /site --include='*.html'; then \

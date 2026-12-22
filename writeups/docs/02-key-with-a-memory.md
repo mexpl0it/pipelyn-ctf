@@ -2,23 +2,27 @@
 
 <!-- flag: FLAG_02 -->
 
+<dl class="finding">
+<dt>Finding</dt><dd>F7</dd>
+<dt>Severity</dt><dd><span class="sev sev-high">High</span>Removing someone from a workspace does not remove their access</dd>
+<dt>Weakness</dt><dd><a href="https://cwe.mitre.org/data/definitions/863.html">CWE-863</a> Incorrect Authorization<br><a href="https://cwe.mitre.org/data/definitions/613.html">CWE-613</a> Insufficient Session Expiration</dd>
+<dt>OWASP API</dt><dd><a href="https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/">API1:2023</a> Broken Object Level Authorization</dd>
+<dt>Challenge</dt><dd>2, API auth, 100 points</dd>
+</dl>
+
 ## Summary
 
 Mila moved from Finance to Marketing and lost her Finance membership, but the API key she made in
 Finance still reads Finance's data. A key's permissions are fixed when it is created and never
 checked against its owner's memberships again.
 
-- **Finding:** F7
-- **Severity:** High: removing someone from a workspace does not remove their access
-- **CWE:** CWE-863 Incorrect Authorization
-
 ## Where to look
 
 When a key is created, its grants are checked against the owner's role in that workspace and
 stored with the key:
 
-<!-- source: services/api/app/routes/keys.py:54-60 -->
-```python
+<!-- source: services/api/app/routes/keys.py:54-60 hl=55,56,57 -->
+```python title="services/api/app/routes/keys.py" linenums="54" hl_lines="2 3 4"
     ws = workspace_access(conn, p, body.workspace, "keys.own")
     missing = sorted(set(body.caps) - p.caps[ws["id"]])
     if missing:
@@ -31,8 +35,8 @@ stored with the key:
 When the key is used, the stored grants are its permissions. Nothing asks whether the owner is
 still a member:
 
-<!-- source: services/api/app/security/principal.py:69-80 -->
-```python
+<!-- source: services/api/app/security/principal.py:69-80 hl=70,71,72 -->
+```python title="services/api/app/security/principal.py" linenums="69" hl_lines="2 3 4"
     conn.execute("UPDATE api_keys SET last_used_at = ? WHERE id = ?", (now_iso(), row["id"]))
     # A key's scope was checked against its owner's role when it was minted
     # (routes/keys.py), so the stored grants are the key's effective permissions.
@@ -50,8 +54,8 @@ still a member:
 A signed-in session, by contrast, takes its permissions from the memberships table on every
 request:
 
-<!-- source: services/api/app/security/principal.py:30-32 -->
-```python
+<!-- source: services/api/app/security/principal.py:30-32 hl=31 -->
+```python title="services/api/app/security/principal.py" linenums="30" hl_lines="2"
 def _membership_caps(conn: sqlite3.Connection, user_id: str) -> dict[str, frozenset[str]]:
     rows = conn.execute("SELECT workspace_id, role FROM memberships WHERE user_id = ?", (user_id,))
     return {r["workspace_id"]: ROLE_CAPS[r["role"]] for r in rows}
@@ -169,7 +173,6 @@ sees that the key stopped working and why.
 ## In real life
 
 - Pentest finding **F7**.
-- CWE-863 Incorrect Authorization; CWE-613 Insufficient Session Expiration (the key outlives the
-  access it stood for).
-- OWASP API Security Top 10 2023: API1:2023 Broken Object Level Authorization. The key reads
-  objects in a workspace its owner can no longer see.
+- [CWE-863](https://cwe.mitre.org/data/definitions/863.html) Incorrect Authorization: the key's stored grants are trusted as they are.
+- [CWE-613](https://cwe.mitre.org/data/definitions/613.html) Insufficient Session Expiration: the key outlives the access it stood for.
+- OWASP API Security Top 10 2023: [API1:2023 Broken Object Level Authorization](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/), the key reads objects in a workspace its owner can no longer see.

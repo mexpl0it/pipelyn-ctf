@@ -2,6 +2,14 @@
 
 <!-- flag: FLAG_03 -->
 
+<dl class="finding">
+<dt>Finding</dt><dd>F10</dd>
+<dt>Severity</dt><dd><span class="sev sev-high">High</span>A shared connection exposes the whole account behind it</dd>
+<dt>Weakness</dt><dd><a href="https://cwe.mitre.org/data/definitions/22.html">CWE-22</a> Improper Limitation of a Pathname to a Restricted Directory (Path Traversal)</dd>
+<dt>OWASP API</dt><dd><a href="https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/">API1:2023</a> Broken Object Level Authorization</dd>
+<dt>Challenge</dt><dd>3, Connectors, 100 points</dd>
+</dl>
+
 ## Summary
 
 HR shares its SFTP connection with Marketing so Marketing can read the weekly report in `/upload`.
@@ -9,16 +17,12 @@ The connector glues the connection's base path and the requested file together w
 `..`, so Marketing can read anything the HR account can read on the server, including the salary
 files.
 
-- **Finding:** F10
-- **Severity:** High: a shared connection exposes the whole account behind it
-- **CWE:** CWE-22 Improper Limitation of a Pathname to a Restricted Directory (Path Traversal)
-
 ## Where to look
 
 The SFTP connector builds the remote path by string concatenation:
 
-<!-- source: services/engine/engine/connectors/sftp.py:14-22 -->
-```python
+<!-- source: services/engine/engine/connectors/sftp.py:14-22 hl=17 -->
+```python title="services/engine/engine/connectors/sftp.py" linenums="14" hl_lines="4"
 def remote_path(base_path: str, locator: str) -> str:
     # Locators are relative to the connection's base path; a leading slash is
     # tolerated so "/report.csv" and "report.csv" mean the same file.
@@ -33,8 +37,8 @@ def read(config: dict, secret: str | None, locator: str, limit: int = 0) -> Tabl
 The Delta connector, a few files away, does it properly: it resolves the path and checks that it
 stays under the root.
 
-<!-- source: services/engine/engine/connectors/delta.py:9-14 -->
-```python
+<!-- source: services/engine/engine/connectors/delta.py:9-14 hl=11,12,13 -->
+```python title="services/engine/engine/connectors/delta.py" linenums="9" hl_lines="3 4 5"
 def resolve(root: str, locator: str) -> str:
     root = os.path.realpath(root)
     path = os.path.realpath(os.path.join(root, locator.lstrip("/")))
@@ -178,6 +182,9 @@ its own account, chrooted to the shared folder.
 ## In real life
 
 - Pentest finding **F10**.
-- CWE-22 Path Traversal.
-- OWASP API Security Top 10 2023: API1:2023 Broken Object Level Authorization (files outside the
-  share are objects Marketing was never given).
+- [CWE-22](https://cwe.mitre.org/data/definitions/22.html) Improper Limitation of a Pathname to a Restricted Directory (Path Traversal): `..` in the locator leaves the base path.
+- OWASP API Security Top 10 2023: [API1:2023 Broken Object Level Authorization](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/), files outside the share are objects Marketing was never given.
+
+### Further reading
+
+- [OWASP: Path Traversal](https://owasp.org/www-community/attacks/Path_Traversal)

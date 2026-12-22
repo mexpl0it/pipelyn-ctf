@@ -2,23 +2,27 @@
 
 <!-- flag: FLAG_05 -->
 
+<dl class="finding">
+<dt>Finding</dt><dd>F4</dd>
+<dt>Severity</dt><dd><span class="sev sev-high">High</span>A shared connection leaks its credential to anyone who can preview it</dd>
+<dt>Weakness</dt><dd><a href="https://cwe.mitre.org/data/definitions/200.html">CWE-200</a> Exposure of Sensitive Information to an Unauthorized Actor<br><a href="https://cwe.mitre.org/data/definitions/601.html">CWE-601</a> URL Redirection to Untrusted Site (Open Redirect)</dd>
+<dt>OWASP API</dt><dd><a href="https://owasp.org/API-Security/editions/2023/en/0xaa-unsafe-consumption-of-apis/">API10:2023</a> Unsafe Consumption of APIs</dd>
+<dt>Challenge</dt><dd>5, Connectors, 200 points</dd>
+</dl>
+
 ## Summary
 
 The REST connection `crm-prod` authenticates with an API key in an `X-Api-Key` header. The connector
 follows redirects and sends that header along to wherever a redirect points. The CRM's `/export`
 endpoint redirects to any URL it is given, so Mila can send the key to a server she controls.
 
-- **Finding:** F4
-- **Severity:** High: a shared connection leaks its credential to anyone who can preview it
-- **CWE:** CWE-200 Exposure of Sensitive Information to an Unauthorized Actor
-
 ## Where to look
 
 The connector always starts on the connection's base URL, so a locator cannot name another host.
 But the key is a default header of the HTTP client, and the client follows redirects:
 
-<!-- source: services/engine/engine/connectors/rest.py:20-51 -->
-```python
+<!-- source: services/engine/engine/connectors/rest.py:20-51 hl=22,31,39,40,41 -->
+```python title="services/engine/engine/connectors/rest.py" linenums="20" hl_lines="3 12 20 21 22"
 def request_url(base_url: str, locator: str) -> str:
     # Locators are paths on the API, so a read always starts on the base URL.
     return base_url.rstrip("/") + "/" + locator.lstrip("/")
@@ -56,8 +60,8 @@ def read(config: dict, secret: str | None, locator: str, limit: int = 20) -> Tab
 The CRM's export endpoint builds its redirect with `urljoin`. A relative `to` stays on the CRM; an
 absolute URL replaces it:
 
-<!-- source: services/crm/crm.py:133-139 -->
-```python
+<!-- source: services/crm/crm.py:133-139 hl=138 -->
+```python title="services/crm/crm.py" linenums="133" hl_lines="6"
         if route == "/export":
             target = arg("to")
             if not target:
@@ -228,7 +232,10 @@ And close the open redirect on the CRM side:
 ## In real life
 
 - Pentest finding **F4**.
-- CWE-200 Exposure of Sensitive Information to an Unauthorized Actor; CWE-601 URL Redirection to
-  Untrusted Site (Open Redirect) on the CRM.
-- OWASP API Security Top 10 2023: API10:2023 Unsafe Consumption of APIs (the connector trusts
-  where a third-party API sends it).
+- [CWE-200](https://cwe.mitre.org/data/definitions/200.html) Exposure of Sensitive Information to an Unauthorized Actor: the API key reaches the catcher.
+- [CWE-601](https://cwe.mitre.org/data/definitions/601.html) URL Redirection to Untrusted Site (Open Redirect): on the CRM's `/export`.
+- OWASP API Security Top 10 2023: [API10:2023 Unsafe Consumption of APIs](https://owasp.org/API-Security/editions/2023/en/0xaa-unsafe-consumption-of-apis/), the connector trusts where a third-party API sends it.
+
+### Further reading
+
+- [OWASP Cheat Sheet: Unvalidated Redirects and Forwards](https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html)
