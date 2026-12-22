@@ -23,7 +23,7 @@ services:
     # The proxy forwards to CTFd. This also has compose create CTFd on its own:
     # twice, rootless Podman with userns=keep-id gave a CTFd container created in
     # the same instant as another one a user mapping without its user 1001, so
-    # that it could not start.
+    # that it could not start. (scripts/compose-up.sh repairs it if it happens anyway.)
     depends_on: [ctfd]
     ports:
       - "${CLASS_BIND:-127.0.0.1}:${CLASS_PORT:-8100}:8000"

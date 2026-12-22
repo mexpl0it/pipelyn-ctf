@@ -3,6 +3,8 @@
 # lab, on its own machine (see README.md, Classrooms).
 #
 #   classroom.sh new TEAMS   make classroom/: a file per team, and scoreboard.env
+#   classroom.sh new open    an open class: players make their own teams and download
+#                            their team file from the scoreboard (README.md, An open scoreboard)
 #   classroom.sh up          start the class scoreboard
 #   classroom.sh down        stop it, keep its state
 #   classroom.sh copies      list submissions of another team's flag
@@ -26,9 +28,10 @@ die() { echo "classroom: $*" >&2; exit 1; }
 setting() { sed -n "s/^$1=//p" "$dir/scoreboard.env"; }
 
 new() {
-	teams=${1:-}
-	case $teams in '' | *[!0-9]*) die "how many teams? make classroom TEAMS=12" ;; esac
-	[ "$teams" -ge 1 ] && [ "$teams" -le 99 ] || die "a class has 1 to 99 teams"
+	teams=${1:-} open=
+	[ "$teams" != open ] || { open=1 teams=0; }
+	case $teams in '' | *[!0-9]*) die "how many teams? make classroom TEAMS=12, or TEAMS=open" ;; esac
+	if [ -z "$open" ] && { [ "$teams" -lt 1 ] || [ "$teams" -gt 99 ]; }; then die "a class has 1 to 99 teams"; fi
 	bind=${CLASS_BIND:-127.0.0.1}
 	echo "$bind" | grep -Eq '^[0-9]{1,3}(\.[0-9]{1,3}){3}$' || die "CLASS_BIND must be an IPv4 address, not $bind"
 	[ "$bind" != 0.0.0.0 ] || die "the scoreboard never listens on every address: set CLASS_BIND to your address on the classroom network"
@@ -47,7 +50,7 @@ new() {
 	new=$(mktemp -d "$dir/.new.XXXXXX")
 	trap 'rm -rf "$new"' EXIT
 	pool=$(od -An -v -tx1 -N$((teams * 80 + 64)) /dev/urandom | tr -d ' \n')
-	awk -v pool="$pool" -v teams="$teams" -v out="$new" -v bind="$bind" -v port="$port" -v url="${url%/}" -v lab_host="$lab_host" '
+	awk -v pool="$pool" -v teams="$teams" -v out="$new" -v bind="$bind" -v port="$port" -v url="${url%/}" -v lab_host="$lab_host" -v open="$open" '
 		BEGIN {
 			pos = 1
 			nw = split("amber barley cask copper delta ember fennel harbor hazel juniper kettle lantern maple meadow oak pepper quarry river saffron tide willow", words, " ")
@@ -76,9 +79,15 @@ new() {
 			print "CLASS_URL=" url > sb
 			print "# The name of every team'"'"'s lab, in the challenges and the walkthrough links." > sb
 			print "LAB_HOST=" lab_host > sb
-			list = ""
-			for (t = 1; t <= teams; t++) list = list (t > 1 ? " " : "") sprintf("team-%02d", t)
-			print "CLASS_TEAMS=" list > sb
+			if (open) {
+				print "# An open class: players make their own teams; their flags derive from this secret." > sb
+				print "CLASS_OPEN=1" > sb
+				print "CLASS_FLAG_SECRET=" hex(32) > sb
+			} else {
+				list = ""
+				for (t = 1; t <= teams; t++) list = list (t > 1 ? " " : "") sprintf("team-%02d", t)
+				print "CLASS_TEAMS=" list > sb
+			}
 			for (t = 1; t <= teams; t++) {
 				team = sprintf("team-%02d", t)
 				prefix = sprintf("TEAM_%02d_", t)
@@ -108,20 +117,31 @@ new() {
 		}
 	' .env.example
 	mv "$new"/* "$dir"/
-	echo "classroom: $teams team(s) in $dir/: team-01.env to $(printf 'team-%02d' "$teams").env, and scoreboard.env for you."
-	echo "Give each team its own file. Start the scoreboard with: make classroom-up"
+	if [ -n "$open" ]; then
+		echo "classroom: an open class in $dir/: scoreboard.env for you. Players make their own teams"
+		echo "and download their team file from the scoreboard. Start it with: make classroom-up"
+	else
+		echo "classroom: $teams team(s) in $dir/: team-01.env to $(printf 'team-%02d' "$teams").env, and scoreboard.env for you."
+		echo "Give each team its own file. Start the scoreboard with: make classroom-up"
+	fi
 }
 
 # docker compose on the class scoreboard, with the class's settings.
-compose() {
+class_env() {
 	[ -f "$dir/scoreboard.env" ] || die "no class in $dir/ yet: make classroom TEAMS=<number of teams>"
 	CLASS_ENV=$(cd "$dir" && pwd)/scoreboard.env
 	export CLASS_ENV
+}
+
+compose() {
+	class_env
 	$COMPOSE -f ctfd/classroom.yml --env-file "$CLASS_ENV" "$@"
 }
 
 up() {
-	compose up -d --build
+	class_env
+	# compose up -d --build, past rootless Podman's "doesn't map UID" (scripts/compose-up.sh)
+	UP_ARGS=--build sh scripts/compose-up.sh $COMPOSE -f ctfd/classroom.yml --env-file "$CLASS_ENV"
 	probe="http://$(setting CLASS_BIND):$(setting CLASS_PORT)/"
 	i=0
 	until curl -sf --max-time 2 -o /dev/null "$probe"; do

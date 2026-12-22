@@ -21,6 +21,7 @@ help:
 	@echo
 	@echo "Classrooms (see README.md):"
 	@echo "make classroom TEAMS=12  instructor: a class of 12 teams in classroom/, one file per team"
+	@echo "make classroom TEAMS=open  an open scoreboard: players make their own teams"
 	@echo "make classroom-up        start the class scoreboard (classroom-down stops it)"
 	@echo "make classroom-copies    list who tried another team's flag"
 	@echo "make join TEAM=<file>    play this lab as a team of a class (resets the lab)"
@@ -36,7 +37,7 @@ build: env
 	$(COMPOSE) build
 
 up: build
-	$(COMPOSE) up -d
+	sh scripts/compose-up.sh $(COMPOSE)
 	@COMPOSE="$(COMPOSE)" sh scripts/check-networks.sh --repair
 	@sh scripts/wait.sh
 
@@ -54,6 +55,7 @@ test-host:
 	@sh tests/host/classroom.sh
 	@sh tests/host/student-kit.sh
 	@sh tests/host/writeups-serve.sh
+	@sh tests/host/compose-up.sh
 
 test: test-host env
 	$(COMPOSE) --profile '*' down -v --remove-orphans
