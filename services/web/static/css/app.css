@@ -126,6 +126,10 @@ code.mono { background: var(--steel); border-radius: 3px; padding: 1px 5px; colo
 .lab-tag { font-weight: 700; color: #e2b33c; }
 .lab-clock { font-variant-numeric: tabular-nums; }
 .lab-spacer { flex: 1; }
+.lab-links { display: flex; gap: 16px; padding-right: 16px; border-right: 1px solid #45544f; }
+.lab-links a { color: #e6ecea; text-decoration: none; }
+.lab-links a:hover { color: #e2b33c; text-decoration: underline; }
+.lab-links a:focus-visible { outline: 2px solid #e2b33c; outline-offset: 2px; border-radius: 2px; }
 .lab .btn-lab { background: transparent; color: #e6ecea; border-color: #45544f; }
 .lab .btn-lab:hover { background: #24302d; border-color: #6f7d79; }
 
@@ -341,6 +345,7 @@ main.bare { padding: 32px; }
   .page-head { flex-direction: column; align-items: flex-start; }
   .lab { flex-wrap: wrap; height: auto; padding: 8px 12px; gap: 8px 12px; }
   .lab-user { display: none; }
+  .lab-links { border-right: 0; padding-right: 0; }
   .login { grid-template-columns: 1fr; grid-template-rows: 140px 1fr; }
   .step-row, .step-body { grid-template-columns: 1fr; }
 }

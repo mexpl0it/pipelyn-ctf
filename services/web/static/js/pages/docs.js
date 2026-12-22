@@ -24,6 +24,7 @@ function fill(html, lab) {
     host: lab.host,
     web: at(lab.ports.web),
     catcher: at(lab.ports.catcher),
+    scoreboard: lab.scoreboard || at(lab.ports.ctfd),
     ports: ["web", "relay", "registry", "sftp", "catcher"].map((k) => lab.ports[k]).join(","),
   };
   for (const [name, port] of Object.entries(lab.ports)) vars[`port.${name}`] = port;

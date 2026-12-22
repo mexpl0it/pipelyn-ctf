@@ -91,7 +91,7 @@ services:
     image: pipelyn/web:dev
     init: true
     restart: unless-stopped
-    environment:  # for the lab guide in the docs
+    environment:  # for the lab guide in the docs and the links in the lab strip
       LAB_HOST: ${LAB_HOST:-pipelyn.localhost}
       PORT_WEB: ${PORT_WEB:-8080}
       PORT_RELAY: ${PORT_RELAY:-8443}
@@ -100,6 +100,7 @@ services:
       PORT_CATCHER: ${PORT_CATCHER:-9000}
       PORT_CTFD: ${PORT_CTFD:-8000}
       PORT_WRITEUPS: ${PORT_WRITEUPS:-8001}
+      CLASS_SCOREBOARD: ${CLASS_SCOREBOARD:-}  # set by make join: the lab strip links there
     networks: [app]
 
   api:

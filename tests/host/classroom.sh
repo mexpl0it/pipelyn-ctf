@@ -77,6 +77,16 @@ check "the lab keeps its own secrets and ports" \
 	'[ "$(val "$lab/.env" JWT_SECRET)" = "$(val "$tmp/solo.env" JWT_SECRET)" ] && [ "$(val "$lab/.env" BIND_ADDR)" = 127.0.0.1 ] &&
 	 [ "$(val "$lab/.env" PORT_WEB)" = 8080 ]'
 check "the lab knows its team and scoreboard" '[ "$(val "$lab/.env" CLASS_TEAM)" = team-02 ] && [ "$(val "$lab/.env" CLASS_SCOREBOARD)" = http://scoreboard.localhost:8100 ]'
+lab_info() { # the lab info the web app serves, for the settings in an .env
+	(set -a; . "$1"; python3 -c 'import json, sys; sys.path.insert(0, sys.argv[1]); import server; print(json.dumps(server.lab_info()))' "$root/services/web")
+}
+check "the lab strip's scoreboard link goes to the class scoreboard" \
+	'[ "$(lab_info "$lab/.env" | jq -r .scoreboard 2>/dev/null)" = http://scoreboard.localhost:8100 ]'
+check "a lab of its own links to its own CTFd" \
+	'[ "$(lab_info "$tmp/solo.env" | jq -r .scoreboard 2>/dev/null)" = http://pipelyn.localhost:8000 ]'
+sed 's|^CLASS_SCOREBOARD=.*|CLASS_SCOREBOARD=javascript:void|' "$lab/.env" > "$tmp/odd-link.env"
+check "a scoreboard that is not a web address is not linked" \
+	'[ "$(lab_info "$tmp/odd-link.env" | jq -r .scoreboard 2>/dev/null)" = http://pipelyn.localhost:8000 ]'
 cp "$lab/.env" "$tmp/joined.env"
 sh "$lab/scripts/join.sh" "$t2" >/dev/null 2>&1
 check "joining twice changes nothing" 'cmp -s "$lab/.env" "$tmp/joined.env"'

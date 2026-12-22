@@ -12,6 +12,8 @@ check_jq '.ports.relay' "$PORT_RELAY" "the relay port"
 check_jq '.ports.registry' "$PORT_REGISTRY" "the registry port"
 check_jq '.ports.sftp' "$PORT_SFTP" "the SFTP port"
 check_jq '.ports.catcher' "$PORT_CATCHER" "the catcher port"
+check_jq '.scoreboard' "${CLASS_SCOREBOARD:-http://$LAB_HOST:$PORT_CTFD}" \
+	"and the scoreboard for the lab strip: the lab's own CTFd, or its class's after make join"
 
 # The login page's "Sign in as Mila" button: the lab's player, no password needed.
 req POST /api/v1/lab/player-session

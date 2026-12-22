@@ -102,11 +102,23 @@ function labStrip() {
     state.me = null;
     navigate("/login");
   };
+  // Quick links out of the game: the scoreboard (the class's after `make join`) and the
+  // catcher open in a tab of their own. The writeups are left out on purpose: through the
+  // scoreboard they cost points and show on it.
+  const links = h("nav", { class: "lab-links", "aria-label": "Lab links" });
+  fetch("/lab.json", { cache: "no-cache" }).then((r) => r.json()).then((lab) => {
+    const out = (href, label) => h("a", { href, target: "_blank", rel: "noopener" }, label);
+    links.replaceChildren(
+      out(lab.scoreboard, "Scoreboard"),
+      out(`http://${lab.host}:${lab.ports.catcher}`, "Request catcher"),
+      h("a", { href: "/docs/lab" }, "Lab guide"));
+  }).catch(() => links.replaceChildren(h("a", { href: "/docs/lab" }, "Lab guide")));
   return h("footer", { class: "lab", "aria-label": "Lab controls" },
     h("span", { class: "lab-tag" }, "Lab"),
     clock,
     h("span", { class: "lab-user" }, `Signed in as ${state.me.user.name} (${state.me.user.email})`),
     h("span", { class: "lab-spacer" }),
+    links,
     h("button", { type: "button", class: "btn btn-lab", onclick: reset }, "Reset lab"),
     h("button", { type: "button", class: "btn btn-lab", onclick: signOut }, "Sign out"));
 }
