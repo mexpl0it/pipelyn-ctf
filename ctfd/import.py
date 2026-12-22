@@ -4,6 +4,10 @@ Runs in the ctfd container before CTFd starts (ctfd/start.sh), inside CTFd's app
 context. Safe to re-run: the first run does CTFd's setup; every run brings the
 challenges, flags, hints and unlock order in line with challenges.yml, matched
 by name, without touching players, solves or unlocked hints.
+
+With CLASS_TEAMS set this is a class scoreboard (scripts/classroom.sh): CTFd in
+teams mode with the class's teams, and every challenge has one flag per team
+(ctfd/plugin), taken from TEAM_<NN>_<FLAG KEY> instead of the lab's own flags.
 """
 import json
 import os
@@ -13,11 +17,18 @@ import yaml
 
 from CTFd import create_app
 from CTFd.cache import cache
-from CTFd.models import Admins, Challenges, Flags, Hints, Pages, db
+from CTFd.models import Admins, Challenges, Flags, Hints, Pages, Teams, db
 from CTFd.utils import get_config, set_config
 from CTFd.utils.crypto import verify_password
 
 SPEC = Path(__file__).with_name("challenges.yml")
+CLASS_TEAMS = os.environ.get("CLASS_TEAMS", "").split()
+CLASS_NOTE = """
+**This is your class's scoreboard.** Register, then join your team with the name and password
+from your team's file. Your lab runs on your own machine with your team's flags
+(`make join TEAM=<your team file>`), and the links below open it. A flag counts only for
+the team it belongs to.
+"""
 
 
 def lab_urls() -> dict:
@@ -46,7 +57,7 @@ def setup(ctf: dict, urls: dict) -> None:
     for key, value in {
         "ctf_name": ctf["name"],
         "ctf_description": ctf["description"],
-        "user_mode": "users",
+        "user_mode": "teams" if CLASS_TEAMS else "users",
         "challenge_visibility": "private",
         "registration_visibility": "public",
         "score_visibility": "public",
@@ -64,7 +75,11 @@ def setup(ctf: dict, urls: dict) -> None:
 
 def sync_index(ctf: dict, urls: dict) -> None:
     page = Pages.query.filter_by(route="index").first() or Pages(route="index")
-    page.title, page.content, page.format, page.draft = ctf["name"], fill(ctf["index"], urls), "markdown", False
+    index = fill(ctf["index"], urls)
+    if CLASS_TEAMS:  # after the title
+        title, _, rest = index.partition("\n")
+        index = f"{title}\n{CLASS_NOTE}\n{rest}"
+    page.title, page.content, page.format, page.draft = ctf["name"], index, "markdown", False
     db.session.add(page)
 
 
@@ -74,6 +89,35 @@ def sync_admin() -> None:
     password = os.environ["CTFD_ADMIN_PASSWORD"]
     if admin is not None and not verify_password(password, admin.password):
         admin.password = password  # the model hashes it
+
+
+def team_prefix(name: str) -> str:
+    """team-01 -> TEAM_01_, the prefix of the team's settings in scoreboard.env."""
+    return name.upper().replace("-", "_") + "_"
+
+
+def sync_teams() -> dict:
+    """The class's teams with their passwords. Players join them; they cannot make their own."""
+    teams = {}
+    for name in CLASS_TEAMS:
+        password = os.environ[team_prefix(name) + "PASSWORD"]
+        team = Teams.query.filter_by(name=name).first()
+        if team is None:
+            team = Teams(name=name, password=password)  # the model hashes it
+        elif not verify_password(password, team.password):
+            team.password = password
+        db.session.add(team)
+        teams[name] = team
+    db.session.flush()
+    set_config("team_creation", False)
+    return teams
+
+
+def flag_list(item: dict, teams: dict) -> list[tuple[str, str, str]]:
+    """(type, content, data) of a challenge's flags: the lab's own, or one per team of the class."""
+    if not teams:
+        return [("static", os.environ[item["flag"]], "")]
+    return [("pipelyn_team", os.environ[team_prefix(name) + item["flag"]], str(team.id)) for name, team in teams.items()]
 
 
 def hint_list(item: dict, spec: dict, urls: dict) -> list[tuple[str, str, int]]:
@@ -87,7 +131,7 @@ def hint_list(item: dict, spec: dict, urls: dict) -> list[tuple[str, str, int]]:
     return out
 
 
-def sync_challenges(spec: dict, urls: dict) -> tuple[dict, dict]:
+def sync_challenges(spec: dict, urls: dict, teams: dict) -> tuple[dict, dict]:
     """Returns the challenges by name, and the walkthrough hints' ids with their challenge."""
     existing = {c.name: c for c in Challenges.query.all()}
     by_name, walkthroughs = {}, {}
@@ -100,10 +144,12 @@ def sync_challenges(spec: dict, urls: dict) -> tuple[dict, dict]:
         by_name[item["name"]] = ch
 
         flags = Flags.query.filter_by(challenge_id=ch.id).order_by(Flags.id).all()
-        flag = flags[0] if flags else Flags(challenge_id=ch.id)
-        flag.type, flag.content, flag.data = "static", os.environ[item["flag"]], ""
-        db.session.add(flag)
-        for extra in flags[1:]:
+        wanted_flags = flag_list(item, teams)
+        for n, (kind, content, data) in enumerate(wanted_flags):
+            flag = flags[n] if n < len(flags) else Flags(challenge_id=ch.id)
+            flag.type, flag.content, flag.data = kind, content, data
+            db.session.add(flag)
+        for extra in flags[len(wanted_flags):]:
             db.session.delete(extra)
 
         hints = Hints.query.filter_by(challenge_id=ch.id).order_by(Hints.id).all()
@@ -169,8 +215,8 @@ window.BETA_sortChallenges = function (chals) {
 
 
 # Walkthroughs are hints to CTFd. This names their buttons, and adds a column to the scoreboard
-# with each player's number of walkthroughs: CTFd records every unlock as a public award
-# "Hint <id>" with the cost as a negative value.
+# with each player's (or, on a class scoreboard, each team's) number of walkthroughs: CTFd
+# records every unlock as a public award "Hint <id>" with the cost as a negative value.
 WALKTHROUGHS = r"""
 (function () {
   var cfg = function () { return JSON.parse(document.getElementById("pipelyn-board").textContent); };
@@ -197,9 +243,9 @@ WALKTHROUGHS = r"""
       cell.className = "pl-walk";
       row.appendChild(cell);
       var link = row.querySelector("a[href*='/users/'], a[href*='/teams/']");
-      var id = link && link.getAttribute("href").match(/\/(?:users|teams)\/(\d+)/);
+      var id = link && link.getAttribute("href").match(/\/(users|teams)\/(\d+)/);
       if (!id) return;
-      fetch("/api/v1/users/" + id[1] + "/awards", { credentials: "same-origin" })
+      fetch("/api/v1/" + id[1] + "/" + id[2] + "/awards", { credentials: "same-origin" })
         .then(function (r) { return r.json(); })
         .then(function (r) {
           var read = (r.data || []).filter(function (a) { return /^Hint \d+$/.test(a.name) && walk(a.name.slice(5)); });
@@ -245,10 +291,12 @@ def main() -> None:
         setup(spec["ctf"], urls)
         sync_admin()
         sync_index(spec["ctf"], urls)
-        sync_theme(spec, *sync_challenges(spec, urls))
+        teams = sync_teams() if CLASS_TEAMS else {}
+        sync_theme(spec, *sync_challenges(spec, urls, teams))
         db.session.commit()
         cache.clear()
-        print(f"pipelyn: {len(spec['challenges'])} challenges in sync")
+        print(f"pipelyn: {len(spec['challenges'])} challenges in sync"
+              + (f", class of {len(teams)} teams" if teams else ""))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,13 @@
+# Static configuration: one entry point, routed in board.yml.
+global:
+  checkNewVersion: false
+  sendAnonymousUsage: false
+log:
+  level: WARN
+entryPoints:
+  ctfd:
+    address: ":8000"
+providers:
+  file:
+    filename: /etc/traefik/board.yml
+    watch: false

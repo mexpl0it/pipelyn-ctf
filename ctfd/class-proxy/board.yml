@@ -1,0 +1,12 @@
+# CTFd on :8000, as plain TCP: CTFd sees the Host the teams typed.
+tcp:
+  routers:
+    ctfd:
+      entryPoints: [ctfd]
+      rule: "HostSNI(`*`)"
+      service: ctfd
+  services:
+    ctfd:
+      loadBalancer:
+        servers:
+          - address: "ctfd:8000"

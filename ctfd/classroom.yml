@@ -1,0 +1,62 @@
+# The class scoreboard: one CTFd for a class where every team plays on its own
+# lab (see README.md, Classrooms). Run it through scripts/classroom.sh, which
+# passes the class's settings (CLASS_ENV): make classroom-up.
+#
+# As in the lab, CTFd sits on an internal network and the proxy is the only
+# container with a route out and a published port. It listens on CLASS_BIND:
+# localhost, unless the instructor named their address on the classroom network.
+name: pipelyn-class
+
+networks:
+  edge: {}
+  board:
+    internal: true
+
+volumes:
+  ctfd: {}
+
+services:
+  proxy:
+    build: class-proxy
+    image: pipelyn/class-proxy:dev
+    restart: unless-stopped
+    # The proxy forwards to CTFd. This also has compose create CTFd on its own:
+    # twice, rootless Podman with userns=keep-id gave a CTFd container created in
+    # the same instant as another one a user mapping without its user 1001, so
+    # that it could not start.
+    depends_on: [ctfd]
+    ports:
+      - "${CLASS_BIND:-127.0.0.1}:${CLASS_PORT:-8100}:8000"
+      - "[::1]:${CLASS_PORT:-8100}:8000"
+    networks: [edge, board]
+
+  # Same image as the lab's CTFd. CLASS_TEAMS in the class's settings makes the
+  # importer set up teams mode, the class's teams and one flag per team.
+  ctfd:
+    build:
+      context: ..
+      dockerfile: ctfd/Dockerfile
+    image: pipelyn/ctfd:dev
+    user: "1001:1001"
+    restart: unless-stopped
+    env_file: ${CLASS_ENV:?run it with scripts/classroom.sh}
+    environment:
+      DATABASE_URL: sqlite:////var/ctfd/ctfd.db
+      UPLOAD_FOLDER: /var/ctfd/uploads
+      LOG_FOLDER: /var/ctfd/logs
+      UPDATE_CHECK: "false"
+      WORKERS: "1"
+    volumes:
+      - ctfd:/var/ctfd
+    networks: [board]
+
+  # tests/classroom/run.sh: two players of different teams, through the proxy.
+  tester:
+    profiles: [test]
+    image: pipelyn/tester:dev
+    init: true
+    env_file: ${CLASS_ENV:?run it with scripts/classroom.sh}
+    environment:
+      CTFD: http://proxy:8000
+    command: ["bash", "/tests/classroom/scoreboard.sh"]
+    networks: [board]
