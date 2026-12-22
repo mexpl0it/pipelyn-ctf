@@ -51,7 +51,7 @@ the CTF adds are appended to it. After updating to a newer version, press **Rese
 | `make test` | Instructors: fresh stack, every control test, solve script and writeup, then a fresh lab again (about three minutes; wipes progress) |
 | `make writeups` | Rebuild the writeup site after editing `writeups/docs/` |
 | `make join TEAM=<file>` | Play this lab as a team of a class, with the team file from the instructor (see [Classrooms](#classrooms); resets the lab) |
-| `make classroom TEAMS=<n>` | Instructors: make a class, then `make classroom-up` (see [Classrooms](#classrooms)) |
+| `make classroom TEAMS=<n>` | Instructors: make a class, then `make classroom-up` (see [Classrooms](#classrooms); `TEAMS=open` for [an open scoreboard](#an-open-scoreboard)) |
 | `make student-kit` | Instructors: the kit for the team that plays on this lab from its own laptops (see [Hosting a course](#hosting-a-course)) |
 
 The **Lab** strip at the bottom of Pipelyn shows the lab clock and who you are signed in as.
@@ -168,6 +168,31 @@ Players can also share one lab, with `BIND_ADDR` set on a closed classroom netwo
 share Mila's account and the flags, and the request catcher shows every player's exfiltrated
 data, flags included, to everyone. Never bind the lab to a network that reaches the internet.
 
+## An open scoreboard
+
+For players you do not know beforehand, such as a meetup or anyone online: they make their own
+teams on one shared scoreboard, and each plays on a lab on their own machine.
+
+| Who | Command | What happens |
+|---|---|---|
+| Host | `make classroom TEAMS=open` | Makes `classroom/scoreboard.env` with the secret every team's flags are worked out from. There are no team files. |
+| Host | `make classroom-up` | Starts the scoreboard: CTFd in teams mode, where players make their own teams. |
+| Player | Register, make a team (or join one with the password its maker gives you) | Teams of one are fine. |
+| Player | **Download your team's file** (a link on the front page, `/pipelyn/team-file`) | The team's own flags, worked out from the secret and the team. Every member gets the same file. |
+| Player | `make join TEAM=pipelyn-<team>.env` | Puts the team's flags into the lab's `.env` and resets the lab. |
+| Host | `make classroom-copies` | Lists who tried another team's flag. |
+
+The players download their own flags, so the board is an honour system: it shows how far
+everyone got, but it cannot stop a player who submits the flags straight from the file. CTFd's
+solve times show a team that submits everything at once.
+
+To put it online, run it on a server with HTTPS in front. With Caddy, for example:
+`make classroom TEAMS=open CLASS_URL=https://scoreboard.example.org`, `make classroom-up`,
+and a Caddyfile of `scoreboard.example.org { reverse_proxy 127.0.0.1:8100 }`. Only the
+scoreboard goes online: it is plain CTFd, and the labs stay on the players' machines. Behind a
+second proxy CTFd sees every player at that proxy's address, so its limit of 10 sign-ups or
+logins per 5 seconds is shared by all players.
+
 ## Hosting a course
 
 Your students play from their own laptops and nobody installs Docker: you host one lab per team,
@@ -226,6 +251,9 @@ every writeup from a stand-in laptop with only a kit (`tests/hosted/`).
   containers (`scripts/check-networks.sh`).
 - With `userns = "keep-id"` containers run as your own user by default. The stack is built
   for that: the one service that needs root (SFTP) asks for it.
+- Now and then rootless Podman gives a new container an ID mapping without its user, and it
+  cannot start ("doesn't map UID 1001"). `make up` and `make classroom-up` notice, create that
+  container again on its own, and carry on (`scripts/compose-up.sh`).
 
 ## Build status
 
