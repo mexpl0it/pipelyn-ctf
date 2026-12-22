@@ -10,8 +10,9 @@ each based on a finding from a real penetration test, plus a final chain. Every 
 a control that behaves correctly next to the bug, so the skill you practise is telling normal
 behaviour from abnormal behaviour, and showing the difference.
 
-> **Deliberately vulnerable.** Run it on your own machine or in a closed lab only, never on
-> a server that is reachable from the internet. All names, companies, data and secrets are
+> **Deliberately vulnerable.** Run it on your own machine, in a closed lab, or for a course on
+> servers that only your students reach through a VPN ([Hosting a course](#hosting-a-course)).
+> Never on a server that the internet can reach. All names, companies, data and secrets are
 > made up.
 
 ## Requirements
@@ -51,6 +52,7 @@ the CTF adds are appended to it. After updating to a newer version, press **Rese
 | `make writeups` | Rebuild the writeup site after editing `writeups/docs/` |
 | `make join TEAM=<file>` | Play this lab as a team of a class, with the team file from the instructor (see [Classrooms](#classrooms); resets the lab) |
 | `make classroom TEAMS=<n>` | Instructors: make a class, then `make classroom-up` (see [Classrooms](#classrooms)) |
+| `make student-kit` | Instructors: the kit for the team that plays on this lab from its own laptops (see [Hosting a course](#hosting-a-course)) |
 
 The **Lab** strip at the bottom of Pipelyn shows the lab clock and who you are signed in as.
 **Reset lab** puts the platform data back to its starting state without restarting anything.
@@ -141,8 +143,8 @@ machine takes over the first one's containers instead of running next to it. `PO
 | Instructor | `make classroom-down` | Stops the scoreboard and keeps its state. |
 
 The class scoreboard has the lab's challenges, hints, walkthroughs and board. It ranks the
-teams and counts their walkthroughs, and a walkthrough link opens the writeups on the team's own
-machine.
+teams and counts their walkthroughs, and a walkthrough link opens the writeups of the team's own
+lab.
 
 The lab runs on the team's own machine, so a team can read its own flags there (the team file,
 `.env`, the containers) without solving anything. Classroom mode stops flags handed on between
@@ -165,6 +167,50 @@ stop the scoreboard and wipe its state (`sh scripts/classroom.sh compose down -v
 Players can also share one lab, with `BIND_ADDR` set on a closed classroom network, but then they
 share Mila's account and the flags, and the request catcher shows every player's exfiltrated
 data, flags included, to everyone. Never bind the lab to a network that reaches the internet.
+
+## Hosting a course
+
+Your students play from their own laptops and nobody installs Docker: you host one lab per team,
+and a class scoreboard. The labs are reachable only by your students, through a VPN. The lab is
+deliberately vulnerable: it hands out passwords that let anyone who reaches it upload files to
+it, so a lab open to the internet is abused within hours. `make up` refuses to listen on every
+address or on a public one. It accepts loopback and private ranges: `10.0.0.0/8`, `172.16.0.0/12`,
+`192.168.0.0/16` and `100.64.0.0/10` (Tailscale's), and for IPv6 `::1` or `fc00::/7`.
+
+| Machine | Runs | Reached by |
+|---|---|---|
+| One VM per team: 2 GB memory, 2 vCPUs, 20 GB disk | One lab (about 250 MB of memory at rest) | That team's students, over the VPN |
+| One small VM | The class scoreboard | Every student, over the VPN |
+| A VPN server (WireGuard, or Tailscale or Headscale) | | Your students and the VMs |
+
+Every lab has the same name, here `pipelyn.lab`, and each team points that name at its own
+VM. Then the scoreboard's challenges, the walkthrough links and the writeups name the right lab
+for every team.
+
+1. **The VPN first.** Give every VM and every student an address on it. A team's students reach
+   their own team's VM (ports 8080, 8443, 5000, 2222, 9000 and 8001) and the scoreboard (8100),
+   nothing else. Close everything on the VMs' public addresses except SSH for you.
+2. **The scoreboard VM** (VPN address `10.8.0.1` here): clone this repo, then
+   `make classroom TEAMS=12 CLASS_BIND=10.8.0.1 CLASS_LAB_HOST=pipelyn.lab` and
+   `make classroom-up`. Keep `classroom/` there.
+3. **Each team's VM** (team 3 at `10.8.3.1`): clone this repo, run `make env`, and set
+   `BIND_ADDR=10.8.3.1` and `LAB_HOST=pipelyn.lab` in `.env`. Copy `classroom/team-03.env` to the
+   VM, then run `make join TEAM=team-03.env` and `make student-kit`. The first build downloads
+   images; after that the lab needs no internet.
+4. **Hand out the kits:** `student-kit/pipelyn-kit-team-03.tar.gz` to team 3. It holds Mila's
+   start kit and the source of `api`, `engine` and `agent`. It also has `./scanner` and
+   `./agentctl` for the challenges that need the lab's tools, and a README. The README gives the
+   lab's addresses, the hosts line that points `pipelyn.lab` at `10.8.3.1`, and the team's name
+   and password for the scoreboard. Students run the writeups' commands from the kit's folder,
+   with `./scanner` and `./agentctl` in place of `docker compose run --rm scanner` and `agentctl`.
+5. **Each night, for a course of several days**, reset every lab: the scoreboard keeps the
+   points, the lab starts fresh. As a cron line on each team's VM:
+   `0 4 * * * cd ~/pipelyn-ctf && make reset >/dev/null 2>&1`. With rootless Podman, put the
+   `DOCKER_HOST` your shell uses at the top of the crontab: cron does not set it.
+
+Students never get the team file or a shell on the VM, so unlike [classroom mode](#classrooms) on
+the teams' own machines they cannot read their flags: they have to earn them. `make test` plays
+every writeup from a stand-in laptop with only a kit (`tests/hosted/`).
 
 ## Podman notes
 
