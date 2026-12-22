@@ -87,6 +87,10 @@ for key in $(sed -n 's/^\(FLAG_[0-9A-Z]*\)=.*/\1/p' "$lab/.env"); do
 	[ "$key" = FLAG_00 ] && continue
 	grep -rqF -- "$(val "$lab/.env" "$key")" "$kit" "$tmp/out" 2>/dev/null && flags="$flags $key"
 done
+sed -i 's/^CLASS_TEAM_PASSWORD=.*/CLASS_TEAM_PASSWORD=/' "$lab/.env"
+KIT_DIR=$tmp/open sh "$lab/scripts/student-kit.sh" >/dev/null 2>&1
+check "a self-made team's kit names its team without a password it does not know" \
+	'grep -q "join team \*\*team-03\*\*" "$tmp/open/pipelyn-kit/README.md" && ! grep -q "password \`\`" "$tmp/open/pipelyn-kit/README.md"'
 check "a class lab's kit is named after its team" '[ -f "$tmp/out/pipelyn-kit-team-03.tar.gz" ]'
 check "and still none of the team's flags" '[ -z "$flags" ] && [ -d "$kit" ]'
 

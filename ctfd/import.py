@@ -8,6 +8,8 @@ by name, without touching players, solves or unlocked hints.
 With CLASS_TEAMS set this is a class scoreboard (scripts/classroom.sh): CTFd in
 teams mode with the class's teams, and every challenge has one flag per team
 (ctfd/plugin), taken from TEAM_<NN>_<FLAG KEY> instead of the lab's own flags.
+With CLASS_OPEN=1 it is an open scoreboard: players make their own teams, and
+every challenge has one flag that is worked out per team (ctfd/plugin/teamfile.py).
 """
 import json
 import os
@@ -23,12 +25,20 @@ from CTFd.utils.crypto import verify_password
 
 SPEC = Path(__file__).with_name("challenges.yml")
 CLASS_TEAMS = os.environ.get("CLASS_TEAMS", "").split()
+CLASS_OPEN = os.environ.get("CLASS_OPEN") == "1"
 CLASS_NOTE = """
 **This is your class's scoreboard.** Register, then join your team with the name and password
 from your team's file. Your lab runs on your own machine with your team's flags
 (`make join TEAM=<your team file>`), and the links below open it. A flag counts only for
 the team it belongs to.
 """
+OPEN_NOTE = """
+**This is an open scoreboard.** Register, then make a team (or join one with the password its
+maker gave you). Your lab runs on your own machine: download [your team's file](/pipelyn/team-file)
+and run `make join TEAM=<that file>` in the lab, so it hands out your team's flags. A flag counts
+only for the team it belongs to. Nobody checks how you got a flag: play fair.
+"""
+ENV_EXAMPLE = Path("/opt/pipelyn-ctfd/env.example")
 
 
 def lab_urls() -> dict:
@@ -57,7 +67,7 @@ def setup(ctf: dict, urls: dict) -> None:
     for key, value in {
         "ctf_name": ctf["name"],
         "ctf_description": ctf["description"],
-        "user_mode": "teams" if CLASS_TEAMS else "users",
+        "user_mode": "teams" if CLASS_TEAMS or CLASS_OPEN else "users",
         "challenge_visibility": "private",
         "registration_visibility": "public",
         "score_visibility": "public",
@@ -76,9 +86,9 @@ def setup(ctf: dict, urls: dict) -> None:
 def sync_index(ctf: dict, urls: dict) -> None:
     page = Pages.query.filter_by(route="index").first() or Pages(route="index")
     index = fill(ctf["index"], urls)
-    if CLASS_TEAMS:  # after the title
+    if CLASS_TEAMS or CLASS_OPEN:  # after the title
         title, _, rest = index.partition("\n")
-        index = f"{title}\n{CLASS_NOTE}\n{rest}"
+        index = f"{title}\n{OPEN_NOTE if CLASS_OPEN else CLASS_NOTE}\n{rest}"
     page.title, page.content, page.format, page.draft = ctf["name"], index, "markdown", False
     db.session.add(page)
 
@@ -114,7 +124,11 @@ def sync_teams() -> dict:
 
 
 def flag_list(item: dict, teams: dict) -> list[tuple[str, str, str]]:
-    """(type, content, data) of a challenge's flags: the lab's own, or one per team of the class."""
+    """(type, content, data) of a challenge's flags: the lab's own, one per team of the class,
+    or on an open scoreboard the flag's name, from which each team's flag is worked out."""
+    if CLASS_OPEN:
+        from CTFd.plugins.pipelyn.teamfile import flag_specs
+        return [("pipelyn_open", flag_specs(ENV_EXAMPLE.read_text())[0][item["flag"]], "")]
     if not teams:
         return [("static", os.environ[item["flag"]], "")]
     return [("pipelyn_team", os.environ[team_prefix(name) + item["flag"]], str(team.id)) for name, team in teams.items()]
@@ -292,11 +306,13 @@ def main() -> None:
         sync_admin()
         sync_index(spec["ctf"], urls)
         teams = sync_teams() if CLASS_TEAMS else {}
+        if CLASS_OPEN:
+            set_config("team_creation", True)  # players make their own teams
         sync_theme(spec, *sync_challenges(spec, urls, teams))
         db.session.commit()
         cache.clear()
         print(f"pipelyn: {len(spec['challenges'])} challenges in sync"
-              + (f", class of {len(teams)} teams" if teams else ""))
+              + (f", class of {len(teams)} teams" if teams else "") + (", open class" if CLASS_OPEN else ""))
 
 
 if __name__ == "__main__":

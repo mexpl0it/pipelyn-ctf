@@ -3,6 +3,7 @@
 # teams, the lab's challenges and walkthroughs, and a flag counts only for the
 # team it belongs to. tests/classroom/run.sh starts the class and runs this in
 # the tester on the scoreboard's network, with the scoreboard's settings.
+[ "${CLASS_OPEN:-}" != 1 ] || exec bash "$(dirname "$0")/open.sh"  # an open scoreboard
 . "$(dirname "$0")/../lib.sh"
 CTFD=${CTFD:-http://proxy:8000}
 

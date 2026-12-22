@@ -6,7 +6,7 @@
 #
 # A team file holds the flags of .env.example, the secrets that are flags, and
 # CLASS_TEAM, CLASS_TEAM_PASSWORD and CLASS_SCOREBOARD: all of them, with plain
-# values, and nothing else. Anything else refuses the whole file, so a team file
+# values (the team password may be empty), and nothing else. Anything else refuses the whole file, so a team file
 # can never move the lab, open it to a network or change its other secrets.
 set -eu
 file=${1:-}
@@ -26,7 +26,8 @@ problems=$(awk -v keys="$keys" '
 		eq = index($0, "=")
 		key = eq ? substr($0, 1, eq - 1) : $0
 		if (!eq || !(key in want)) { print "not a team setting: " key; next }
-		if (substr($0, eq + 1) !~ /^[A-Za-z0-9_{}:\/.@-]+$/) { print "not a plain value: " key; next }
+		# Only the team password may be empty: a team of an open class chose its own.
+		if (substr($0, eq + 1) !~ (key == "CLASS_TEAM_PASSWORD" ? "^[A-Za-z0-9_{}:/.@-]*$" : "^[A-Za-z0-9_{}:/.@-]+$")) { print "not a plain value: " key; next }
 		if (key in seen) { print "set twice: " key; next }
 		seen[key] = 1
 	}

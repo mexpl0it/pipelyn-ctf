@@ -109,5 +109,42 @@ sed 's/^FLAG_01=.*/FLAG_01=PIPE{x}$(id)/' "$t1" > "$tmp/odd.env"
 sh "$lab/scripts/join.sh" "$tmp/odd.env" >/dev/null 2>&1; rc=$?
 check "a team file with an odd value is refused" '[ $rc -ne 0 ] && cmp -s "$lab/.env" "$tmp/joined.env"'
 
+sed 's/^CLASS_TEAM=.*/CLASS_TEAM=/' "$t1" > "$tmp/noteam.env"
+sh "$lab/scripts/join.sh" "$tmp/noteam.env" >/dev/null 2>&1; rc=$?
+check "only the team password may be empty" '[ $rc -ne 0 ] && cmp -s "$lab/.env" "$tmp/joined.env"'
+
+# An open class (README.md, An open scoreboard): no premade teams, players make their own
+# and download its file from the scoreboard (ctfd/plugin/teamfile.py renders it).
+CLASS_DIR=$tmp/open sh "$lab/scripts/classroom.sh" new open >/dev/null 2>&1; rc=$?
+osb=$tmp/open/scoreboard.env
+check "an open class is made" '[ $rc -eq 0 ] && [ "$(ls "$tmp/open" 2>/dev/null | tr "\n" " ")" = "scoreboard.env " ]'
+check "it is open, with a secret for its teams' flags and no premade teams" \
+	'[ "$(val "$osb" CLASS_OPEN)" = 1 ] && val "$osb" CLASS_FLAG_SECRET | grep -Eq "^[0-9a-f]{32}$" && ! grep -q "^CLASS_TEAMS=" "$osb" && ! grep -q "^TEAM_" "$osb"'
+teamfile() { # teamfile ID NAME OUT: the file the open scoreboard serves to a team
+	python3 - "$root/ctfd/plugin/teamfile.py" "$(val "$osb" CLASS_FLAG_SECRET)" "$1" "$2" "$(val "$osb" CLASS_URL)" "$root/.env.example" > "$3" <<'PYT'
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("teamfile", sys.argv[1])
+teamfile = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(teamfile)
+secret, team_id, name, url, example = sys.argv[2:]
+print(teamfile.team_file(secret, int(team_id), name, url, open(example).read()), end="")
+PYT
+}
+teamfile 7 'Rode Duivels!' "$tmp/rode.env" 2>/dev/null; teamfile 8 'Zx' "$tmp/zx.env" 2>/dev/null
+check "a self-made team's file names the team safely and leaves its password out" \
+	'[ "$(val "$tmp/rode.env" CLASS_TEAM)" = Rode-Duivels ] && grep -q "^CLASS_TEAM_PASSWORD=$" "$tmp/rode.env" &&
+	 [ "$(val "$tmp/rode.env" CLASS_SCOREBOARD)" = http://scoreboard.localhost:8100 ]'
+check "it holds a flag of the lab's format for every challenge" \
+	'[ "$(grep -cE "^FLAG_[0-9A-Z]+=PIPE\{[a-z_]+_[0-9a-f]{8}\}$" "$tmp/rode.env")" = 13 ] && grep -Eq "^FLAG_04=PIPE\{wrong_schedule_[0-9a-f]{8}\}$" "$tmp/rode.env"'
+check "and the secrets that are flags" '[ "$(val "$tmp/rode.env" HR_SFTP_PASSWORD)" = "$(val "$tmp/rode.env" FLAG_09)" ]'
+check "two teams get different flags" '[ "$(val "$tmp/rode.env" FLAG_01)" != "$(val "$tmp/zx.env" FLAG_01)" ] && [ -n "$(val "$tmp/zx.env" FLAG_01)" ]'
+teamfile 7 'Rode Duivels!' "$tmp/rode2.env" 2>/dev/null
+check "a team gets the same file every time" 'cmp -s "$tmp/rode.env" "$tmp/rode2.env"'
+sh "$lab/scripts/join.sh" "$tmp/rode.env" >/dev/null 2>&1; rc=$?
+check "make join takes a self-made team's file" \
+	'[ $rc -eq 0 ] && [ "$(val "$lab/.env" CLASS_TEAM)" = Rode-Duivels ] && [ "$(val "$lab/.env" FLAG_04)" = "$(val "$tmp/rode.env" FLAG_04)" ]'
+CLASS_DIR=$tmp/open sh "$lab/scripts/classroom.sh" new open >/dev/null 2>&1; rc=$?
+check "an open class is not made twice either" '[ $rc -ne 0 ]'
+
 [ $fail -eq 0 ] && echo "  -- host classroom checks passed"
 exit $fail

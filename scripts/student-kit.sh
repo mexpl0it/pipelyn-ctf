@@ -93,8 +93,13 @@ chmod 0755 "$kit/scanner" "$kit/agentctl"
 		echo
 		echo "## Your scoreboard"
 		echo
-		echo "Register at <$scoreboard> with a name your teacher recognises, then join team"
-		echo "**$team** with the password \`$team_password\`. Submit your flags there."
+		if [ -n "$team_password" ]; then
+			echo "Register at <$scoreboard> with a name your teacher recognises, then join team"
+			echo "**$team** with the password \`$team_password\`. Submit your flags there."
+		else
+			echo "Register at <$scoreboard>, then join team **$team** with the password your team"
+			echo "chose. Submit your flags there."
+		fi
 	else
 		echo "| Scoreboard | <http://$host:$(value PORT_CTFD)> |"
 	fi
