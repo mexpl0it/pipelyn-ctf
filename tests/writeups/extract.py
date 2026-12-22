@@ -1,8 +1,10 @@
 """Print the player's commands of one writeup page as a shell script.
 
 The commands are the page's ```bash blocks, in order. They are written for a
-player's machine (in the lab's folder, default ports); this maps them onto the
-tester's network, which reaches the lab the way a player's tools do.
+player's machine (in the lab's folder, default ports); `commands` maps them onto
+the tester's network, which reaches the lab the way a player's tools do, and
+`kit HOST` onto a hosted team's laptop: the student kit's ./scanner and
+./agentctl, and the lab under its name HOST (README.md, Hosting a course).
 """
 import re
 import sys
@@ -20,10 +22,16 @@ MAP = [
 ]
 
 
-def commands(markdown: str) -> str:
+def kit_map(host: str) -> list[tuple[str, str]]:
+    return [(f"{HOST}:", f"{host}:"),
+            ("docker compose run --rm agentctl", "./agentctl"),
+            ("docker compose run --rm scanner", "./scanner")]
+
+
+def commands(markdown: str, mapping: list[tuple[str, str]] = MAP) -> str:
     blocks = re.findall(r"^```bash\n(.*?)^```", markdown, re.S | re.M)
     script = "\n".join(blocks)
-    for host, tester in MAP:
+    for host, tester in mapping:
         script = script.replace(host, tester)
     return script
 
@@ -41,4 +49,7 @@ def detections(markdown: str) -> str:
 if __name__ == "__main__":
     page = Path(sys.argv[2]).read_text()
     mode = sys.argv[1]
-    print(flag_var(page) if mode == "flag" else detections(page) if mode == "detect" else commands(page))
+    if mode == "kit":
+        print(commands(page, kit_map(sys.argv[3])))
+    else:
+        print(flag_var(page) if mode == "flag" else detections(page) if mode == "detect" else commands(page))

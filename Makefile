@@ -8,7 +8,7 @@ export COMPOSE_BAKE ?= false
 export COMPOSE_PARALLEL_LIMIT ?= 1
 
 .PHONY: help env build up down reset test test-host test-classroom writeups logs ps \
-	classroom classroom-up classroom-down classroom-copies join
+	classroom classroom-up classroom-down classroom-copies join student-kit test-hosted
 
 help:
 	@echo "make up       start the CTF (creates .env with fresh flags on first run)"
@@ -24,6 +24,9 @@ help:
 	@echo "make classroom-up        start the class scoreboard (classroom-down stops it)"
 	@echo "make classroom-copies    list who tried another team's flag"
 	@echo "make join TEAM=<file>    play this lab as a team of a class (resets the lab)"
+	@echo
+	@echo "Hosting a course (see README.md):"
+	@echo "make student-kit         the kit for the team that plays on this lab, in student-kit/"
 
 env:
 	@sh scripts/init-env.sh
@@ -49,12 +52,15 @@ test-host:
 	@sh tests/host/commit-queue.sh
 	@sh tests/host/writeups.sh
 	@sh tests/host/classroom.sh
+	@sh tests/host/student-kit.sh
+	@sh tests/host/writeups-serve.sh
 
 test: test-host env
 	$(COMPOSE) --profile '*' down -v --remove-orphans
 	$(MAKE) up
 	$(COMPOSE) --profile test build tester
 	$(COMPOSE) --profile test run --rm tester
+	DOCKER="$(DOCKER)" sh tests/hosted/run.sh
 	COMPOSE="$(COMPOSE)" sh tests/classroom/run.sh
 	@echo "Tests passed. Leaving a fresh lab: the tests' players, pools and agents are wiped."
 	$(MAKE) reset
@@ -80,6 +86,14 @@ classroom-copies:
 join:
 	@sh scripts/join.sh "$(TEAM)"
 	$(MAKE) reset
+
+student-kit:
+	@sh scripts/student-kit.sh
+
+# Every writeup from a laptop with only the student kit, against the running lab.
+test-hosted: env
+	$(COMPOSE) --profile test build tester
+	DOCKER="$(DOCKER)" sh tests/hosted/run.sh
 
 writeups: env
 	$(COMPOSE) up -d --build writeups

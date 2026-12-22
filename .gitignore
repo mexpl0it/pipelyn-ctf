@@ -2,6 +2,8 @@
 player/generated/
 # Classroom mode: the instructor's class, every team's flags (make classroom)
 /classroom/
+# Hosting a course: the kit of the team that plays on this lab (make student-kit)
+/student-kit/
 .superpowers/
 /docs/
 __pycache__/
