@@ -150,6 +150,28 @@ act as a secret. They are not secret: the audit log prints them, and ids leak in
 screenshots. Authorization has to hold even when the caller knows the id, and here the only check
 is the tenant.
 
+## Detect it
+
+Reading edits through the relay writes no audit entry. The relay's access log on the lab machine has
+each request with an address and a session id, but not the agent that made it:
+
+```shell
+docker compose logs --no-log-prefix relay | grep '/edits'
+```
+
+```text
+INFO:     198.18.0.134:56814 - "GET /relay/v1/sessions/cvs_b5d0be92eeb0/edits?after=5 HTTP/1.1" 200 OK
+INFO:     10.89.4.6:33490 - "GET /relay/v1/sessions/cvs_ec4c63c6cf09/edits HTTP/1.1" 200 OK
+INFO:     198.18.0.134:56814 - "GET /relay/v1/sessions/cvs_81bc9c0dd5ef/edits?after=12 HTTP/1.1" 200 OK
+```
+
+Three lines of many: HR's agent polls its own sessions all the time. The middle line is yours, and
+nothing in it says it came from another pool.
+
+The rule needs data the relay does not log: the agent and its pool for each edits request. With
+those, alert whenever the session's pool is not the agent's pool, which is exactly the check the
+route is missing.
+
 ## Fix
 
 Check the same thing the session list checks: the session's pool is the agent's pool.

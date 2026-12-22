@@ -167,6 +167,27 @@ is `/upload/../private`, which the SFTP server resolves to `/private`. Stripping
 handles absolute paths and nothing else. The share's boundary exists only in the connector; the
 HR account on the SFTP server can read everything under its home.
 
+## Detect it
+
+Every preview is in Marketing's audit log, with the locator as it was sent:
+
+```bash
+curl -s "$PIPELYN/api/v1/workspaces/marketing/audit" -H "Authorization: Bearer $MILA" \
+  | jq -c '[.[] | select(.action == "connection.previewed" and (.detail.locator | contains("..")))][:3][]
+           | {at, actor, locator: .detail.locator}'
+```
+
+```text
+{"at":"2026-12-21T12:46:06Z","actor":"mila@hoppa.ctf","locator":"../private/salaries_2025.csv"}
+{"at":"2026-12-21T12:46:06Z","actor":"mila@hoppa.ctf","locator":"../private/"}
+{"at":"2026-12-21T12:46:06Z","actor":"mila@hoppa.ctf","locator":"../"}
+```
+
+<!-- detect: "locator":"../private/salaries_2025.csv" -->
+
+The rule: a locator with `..` in it is never legitimate. The engine could also report the path it
+resolved, so the log shows `/private/salaries_2025.csv` instead of something that looks relative.
+
 ## Fix
 
 Normalise the joined path and refuse anything outside the base path, as the Delta connector does:

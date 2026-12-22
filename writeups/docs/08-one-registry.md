@@ -172,6 +172,14 @@ append-only, so the secret ships with the image forever. And the registry's acce
 read permission for everything, so a credential meant for one public-ish image reads the platform's
 internal images as well.
 
+## Detect it
+
+In the lab, nothing: the registry's access log is switched off and the proxy in front of it keeps
+none, so these pulls leave no trace. That is part of the finding. A registry should log every pull
+with the credential and the repository, and then the rule writes itself: a credential that reads a
+repository it has no reason to read. For the bundle's `agent-pull`, that is anything other than
+`agent/agent`, and a catalog listing is already suspicious.
+
 ## Fix
 
 Scope the pull credential to the repository it is for:

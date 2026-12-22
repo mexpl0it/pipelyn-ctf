@@ -146,6 +146,29 @@ are missing here: `198.18.0.0/15` (benchmarking), `100.64.0.0/10` (carrier-grade
 `192.0.0.0/24` (IETF protocol assignments), and in IPv6 the NAT64 prefixes `64:ff9b::/96` and
 `64:ff9b:1::/48` and 6to4 `2002::/16`, which embed an IPv4 address that may be internal.
 
+## Detect it
+
+Every webhook test is in the audit log, with its URL and its result. Probing looks like this, newest
+first: a run of refused tests, then tests that work, on an address in the cell's own range.
+
+```bash
+curl -s "$PIPELYN/api/v1/workspaces/marketing/audit" -H "Authorization: Bearer $MILA" \
+  | jq -c '[.[] | select(.action == "webhook.tested")][:5][] | {at, url: .detail.url, result: .detail.result}'
+```
+
+```text
+{"at":"2026-12-21T12:46:08Z","url":"http://198.18.0.10/latest/flag","result":200}
+{"at":"2026-12-21T12:46:08Z","url":"http://198.18.0.10/latest/","result":200}
+{"at":"2026-12-21T12:46:08Z","url":"http://localhost:8000/","result":"refused"}
+{"at":"2026-12-21T12:46:08Z","url":"http://10.0.0.1/","result":"refused"}
+{"at":"2026-12-21T12:46:08Z","url":"http://169.254.169.254/latest/flag","result":"refused"}
+```
+
+<!-- detect: "url":"http://198.18.0.10/latest/flag","result":200 -->
+
+Two rules: alert on refused webhook tests (someone is probing the filter), and on any test whose
+address is in the cell's own range, `198.18.0.0/24`, whatever the filter said.
+
 ## Fix
 
 Allow only globally routable addresses instead of listing the bad ones, and look inside IPv6

@@ -161,6 +161,26 @@ The comment in `principal.py` states the assumption: a key's scope was valid whe
 so it stays valid. That holds only as long as memberships never change. Removing Mila from Finance
 updated the memberships table, which sessions read and keys do not.
 
+## Detect it
+
+Reads through the public API are not in any audit log. What does show is the key itself: Mila's key
+list still names Finance, and the key was used just now.
+
+```bash
+curl -s "$PIPELYN/api/v1/keys" -H "Authorization: Bearer $MILA" \
+  | jq -c '.[] | {name, grants: [.grants[].workspace], last_used_at}'
+```
+
+```text
+{"name":"finance-reporting","grants":["finance"],"last_used_at":"2026-12-21T12:46:05Z"}
+{"name":"writeup-test","grants":["marketing"],"last_used_at":"2026-12-21T12:46:05Z"}
+```
+
+<!-- detect: {"name":"finance-reporting","grants":["finance"] -->
+
+The rule: a key that is used for a workspace its owner is no longer a member of. Run it on every
+membership change, and log public API reads with the key's prefix so there is something to search.
+
 ## Fix
 
 Treat a key's grants as an upper bound and intersect them with the owner's memberships on every

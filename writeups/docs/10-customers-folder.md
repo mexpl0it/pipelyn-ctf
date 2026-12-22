@@ -179,6 +179,26 @@ says. The spec comes from the platform, where anyone with `jobs.write` writes it
 `inputPath` to the folders the customer meant to share with Pipelyn, so the boundary between "HR's
 inbox" and "everything this account can read" does not exist on the agent.
 
+## Detect it
+
+The job list keeps every spec and every result. HR's own jobs read from `/srv/hr/inbox/`; the
+command shows every job that does not:
+
+```bash
+curl -s "$PIPELYN/api/v1/compute/jobs?pool=hr-onprem&limit=10" -H "Authorization: Bearer $ADMIN" \
+  | jq -c '.[] | select(.spec.inputPath | startswith("/srv/hr/inbox/") | not)
+           | {input: .spec.inputPath, sink: .spec.sink.url, log: .result.log}'
+```
+
+```text
+{"input":"/srv/customer/.ssh/flag.txt","sink":"http://catcher:9000/loot","log":["staged 4 file(s) from /srv/customer/.ssh","read 1 rows"]}
+```
+
+<!-- detect: "input":"/srv/customer/.ssh/flag.txt" -->
+
+The rules: an `inputPath` outside the folders the customer shares, and a sink on a host that is
+not one of the customer's own systems.
+
 ## Fix
 
 Let the customer, not the job, decide what the agent may read: an allow-list in the agent's own

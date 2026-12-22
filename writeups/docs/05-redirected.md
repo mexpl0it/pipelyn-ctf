@@ -204,6 +204,26 @@ Three pieces, each reasonable on its own:
 
 The result is an open redirect on the server that turns into a credential leak in the client.
 
+## Detect it
+
+The preview log keeps the locator, and an export to a full URL stands out:
+
+```bash
+curl -s "$PIPELYN/api/v1/workspaces/marketing/audit" -H "Authorization: Bearer $MILA" \
+  | jq -c '[.[] | select(.action == "connection.previewed" and (.detail.locator | test("to=https?://")))][:2][]
+           | {at, actor, connection: .detail.connection, locator: .detail.locator}'
+```
+
+```text
+{"at":"2026-12-21T12:46:08Z","actor":"mila@hoppa.ctf","connection":"crm-prod","locator":"export?to=http://catcher:9000/from-crm-prod"}
+{"at":"2026-12-21T12:46:07Z","actor":"mila@hoppa.ctf","connection":"crm-sandbox","locator":"export?to=http://catcher:9000/from-sandbox"}
+```
+
+<!-- detect: "connection":"crm-prod","locator":"export?to=http://catcher:9000/ -->
+
+The CRM's own request log shows the same `/export?to=http://…` calls. The rule: a redirect that leaves
+the connection's host is worth an alert on its own, before any credential is involved.
+
 ## Fix
 
 Attach credentials per request, and only for the connection's own origin:

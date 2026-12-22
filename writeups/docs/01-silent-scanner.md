@@ -174,6 +174,25 @@ directory needs root. The CI assumed a failing scheduled job is noise, so it onl
 Either one alone would have been caught: a writable default keeps the scan working, and an alert on
 the first failed night gets someone to fix it.
 
+## Detect it
+
+The evidence is in the CI history, not in an audit log. The useful signal is the age of the last
+successful scan of each published image:
+
+```bash
+curl -s "$PIPELYN/api/v1/ci/runs?event=schedule" -H "Authorization: Bearer $MILA" \
+  | jq -r '[.[] | select(.status == "succeeded")] | max_by(.started_at) | "last good nightly scan: \(.started_at)"'
+```
+
+```text
+last good nightly scan: 2026-11-29T03:00:00Z
+```
+
+<!-- detect: last good nightly scan: 20 -->
+
+Here it is three weeks old. Alert when it is more than a day old. A failing security job is a finding about the job: treat it
+as one, whatever triggered it.
+
 ## Fix
 
 Give the scanner a default that any user can write, and alert on scheduled failures:

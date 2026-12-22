@@ -169,6 +169,26 @@ true, and it is not the question. The question is whether the caller may touch t
 checks before the lookup were about a different object, the pipeline in the URL. Knowing an id is
 not permission to use it, and here the ids are public.
 
+## Detect it
+
+The pause is in the audit log, but in **Marketing's**, because that is the workspace of the URL.
+HR's own log shows nothing about its payroll schedule.
+
+```bash
+curl -s "$PIPELYN/api/v1/workspaces/marketing/audit" -H "Authorization: Bearer $MILA" \
+  | jq -c '[.[] | select(.action | startswith("schedule."))][:2][] | {at, actor, action, target}'
+```
+
+```text
+{"at":"2026-12-21T12:46:07Z","actor":"mila@hoppa.ctf","action":"schedule.resumed","target":"sch_ab7e4a01f81a"}
+{"at":"2026-12-21T12:46:07Z","actor":"mila@hoppa.ctf","action":"schedule.paused","target":"sch_ab7e4a01f81a"}
+```
+
+<!-- detect: "action":"schedule.paused","target":"sch_ -->
+
+The rule: an audit entry whose target belongs to another workspace than the entry. Here the target
+is the payroll schedule that the status page lists under `hr`.
+
 ## Fix
 
 Look the schedule up through the pipeline that was authorised:

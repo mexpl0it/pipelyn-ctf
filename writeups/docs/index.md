@@ -15,6 +15,7 @@ Each challenge is one finding from a pentest of a data platform, written the way
 | Normal behaviour | What the platform does when used as intended: the control |
 | Exploit | Every step, as commands you can paste, with what comes back |
 | Why it works | The assumption that fails |
+| Detect it | How a defender spots the attack in the logs, and what leaves no trace |
 | Fix | A diff that closes it |
 | In real life | How the finding is classified, and where to read more |
 

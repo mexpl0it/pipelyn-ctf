@@ -148,6 +148,22 @@ for sidecars inside the cell, with the comment "every caller is a cell component
 relay is a sidecar, but its port is published to the agents. The check fails open: a missing
 setting grants access instead of refusing it.
 
+## Detect it
+
+The internal routes write nothing to Pipelyn's audit log, and the request needs no login, so there is
+no actor either. The only trace is the relay's access log, on the machine that runs the lab:
+
+```shell
+docker compose logs --no-log-prefix relay | grep '/internal/'
+```
+
+```text
+INFO:     10.89.4.6:33426 - "GET /internal/v1/support/admissions?tenant=hoppa HTTP/1.1" 200 OK
+```
+
+The rule: any `/internal/` request that reaches the relay is an incident; nothing legitimate calls
+the internal API there.
+
 ## Fix
 
 Fail closed: without an internal listener there are no internal routes.

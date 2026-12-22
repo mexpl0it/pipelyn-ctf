@@ -33,6 +33,12 @@ def flag_var(markdown: str) -> str:
     return match.group(1) if match else ""
 
 
+def detections(markdown: str) -> str:
+    """What the page's "Detect it" commands must show: one <!-- detect: text --> per line."""
+    return "\n".join(re.findall(r"<!-- detect: (.+?) -->", markdown))
+
+
 if __name__ == "__main__":
     page = Path(sys.argv[2]).read_text()
-    print(flag_var(page) if sys.argv[1] == "flag" else commands(page))
+    mode = sys.argv[1]
+    print(flag_var(page) if mode == "flag" else detections(page) if mode == "detect" else commands(page))

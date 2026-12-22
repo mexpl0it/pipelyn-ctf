@@ -182,6 +182,29 @@ reading its secret are different permissions; the relay only had the first in mi
 the other end is no guarantee either: any Admin can enroll one, and then the secret is on a machine
 they control.
 
+## Detect it
+
+The setup leaves clear traces in HR's audit log, newest first: a new pool, an enrollment token, a new
+agent and a job, all within seconds and all by the Admin key's account:
+
+```bash
+curl -s "$PIPELYN/api/v1/workspaces/hr/audit?limit=50" -H "Authorization: Bearer $ADMIN" \
+  | jq -c '[.[] | select(.action | test("^(pool|agent|job)[.]"))][:4][] | {at, actor, action, target}'
+```
+
+```text
+{"at":"2026-12-21T12:46:09Z","actor":"ops-bootstrap@hoppa.ctf","action":"job.submitted","target":"job_e8c4a9cb4399"}
+{"at":"2026-12-21T12:46:09Z","actor":"agent:mila-laptop","action":"agent.enrolled","target":"agt_c69b5916b6fd"}
+{"at":"2026-12-21T12:46:09Z","actor":"ops-bootstrap@hoppa.ctf","action":"pool.enrollment_token.created","target":"pool_96e285f6bd2c"}
+{"at":"2026-12-21T12:46:09Z","actor":"ops-bootstrap@hoppa.ctf","action":"pool.created","target":"pool_96e285f6bd2c"}
+```
+
+<!-- detect: "actor":"agent:mila-laptop","action":"agent.enrolled" -->
+
+What the log does not show is the secret leaving: the relay hands out secrets without an audit
+entry. The rules: log every secret hand-out with job, agent and connection, and alert when an agent
+receives a secret for the first time.
+
 ## Fix
 
 Decide the secrets on the server, from what the pipeline is allowed to use, never from the spec:

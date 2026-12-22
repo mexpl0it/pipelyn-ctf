@@ -81,10 +81,12 @@ restart CTFd to change it).
 
 The **writeups** are spoilers, for instructors and for after the game: run `make writeups` and
 open <http://pipelyn.localhost:8001>. Each page starts with the challenge's hints, one at a time,
-and then reads like a finding in a pentest report: a finding card with severity, CWE and OWASP category, the code that decides, the normal behaviour,
-every step of the exploit as commands with their responses, a fix as a diff, and references.
+and then reads like a finding in a pentest report: a finding card with severity, CWE and OWASP
+category, the code that decides, the normal behaviour, every step of the exploit as commands
+with their responses, how a defender would spot the attack, a fix as a diff, and references.
 The pages are in `writeups/docs/`, and `make test` runs every page's commands against a fresh
-lab, so they keep working when the code changes.
+lab, so they keep working when the code changes; a defender's command must also find the attack
+the page just made.
 
 `pipelyn.localhost` is your own machine, so a full port scan of it also finds whatever else
 you run locally. Scan the lab's ports: `nmap -sV -p 8080,8443,5000,2222,9000 pipelyn.localhost`

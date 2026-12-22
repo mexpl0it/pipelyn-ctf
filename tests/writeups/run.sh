@@ -1,8 +1,9 @@
 #!/bin/bash
 # The writeups are executable: every page's ```bash blocks are the player's
 # commands. Run them in page order, from a lab folder with the player's start
-# kit, and check that each page ends with its flag.
-# SHOW=<page name> prints that page's whole output (to check the shown responses).
+# kit, and check that each page ends with its flag and that its "Detect it"
+# commands find the attack (<!-- detect: text --> markers).
+# SHOW=<page name> (or SHOW=all) prints that page's whole output (to check the shown responses).
 . "$(dirname "$0")/../lib.sh"
 HERE=$(cd "$(dirname "$0")" && pwd)
 PAGES=${WRITEUPS:-/writeups}
@@ -30,12 +31,21 @@ for page in "$PAGES"/[0-9][0-9]-*.md "$PAGES"/payday.md; do
 	python3 "$HERE/extract.py" commands "$page" >"$lab/$name.sh"
 	# The tester is not root, like the player's scanner container (uid 1001).
 	out=$(cd "$lab" && HOME=$lab timeout 300 bash "$lab/$name.sh" 2>&1)
-	[ "${SHOW:-}" = "$name" ] && printf '%s\n' "----- output of $name" "$out" "-----"
+	[ "${SHOW:-}" = "$name" ] || [ "${SHOW:-}" = all ] && printf '%s\n' "----- output of $name" "$out" "-----"
 	if [[ "$out" == *"${!var}"* ]]; then
 		_ok "$name: the writeup's commands end with its flag"
 	else
 		_bad "$name: the writeup's commands end with its flag" "$(tail -n 15 <<<"$out")"
 	fi
+	# A defender's command proves itself too: it must find the attack the page just made.
+	while IFS= read -r needle; do
+		[ -n "$needle" ] || continue
+		if [[ "$out" == *"$needle"* ]]; then
+			_ok "$name: its detection finds $needle"
+		else
+			_bad "$name: its detection finds $needle" "not in the page's output"
+		fi
+	done < <(python3 "$HERE/extract.py" detect "$page")
 done
 
 summary

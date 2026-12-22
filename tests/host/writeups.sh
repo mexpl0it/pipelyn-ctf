@@ -27,7 +27,7 @@ for block in Path("ctfd/challenges.yml").read_text().split("\n  - name: ")[1:]:
     items = re.search(r"^    hints:\n((?:      - .+\n?)+)", block, re.M)
     texts = re.findall(r"^      - (.+)$", items.group(1), re.M) if items else []
     hints[flag] = [(n + 1, round(value * (10, 25, 50)[n] / 100), t) for n, t in enumerate(texts)]
-FINDING = ["Summary", "Where to look", "Normal behaviour", "Exploit", "Why it works", "Fix", "In real life"]
+FINDING = ["Summary", "Where to look", "Normal behaviour", "Exploit", "Why it works", "Detect it", "Fix", "In real life"]
 fails = []
 
 def bad(msg):
@@ -61,6 +61,9 @@ for path in sorted(docs.glob("*.md")):
                 bad(f"{path.name}: has no ```{kind} block")
         if "<!-- source:" not in text:
             bad(f"{path.name}: has no source excerpt")
+    detect = re.search(r"^## Detect it\n(.*?)(?=^## )", text, re.S | re.M)
+    if detect and "```bash" in detect.group(1) and "<!-- detect: " not in detect.group(1):
+        bad(f"{path.name}: its Detect it commands have no <!-- detect: --> marker")
     if want and hints.get(want):
         shown = [(int(n), int(c), t) for n, c, t in re.findall(
             r'^\?\?\? tip "Hint (\d) \((\d+) points in CTFd\)"\n    (.+)$', text, re.M)]
