@@ -121,11 +121,18 @@ Inside that network the registry is `registry:5000` and the relay is `proxy:8443
 
 ## Classrooms
 
-Give each player or team their own stack. To run several on one machine, set a different
-`PORT_OFFSET` in each copy's `.env` (for example `100`, `200`) and run `make up` again: every
-port shifts by that amount. Give each copy its own `LAB_HOST` as well (for example
-`team2.pipelyn.localhost`), so browsers keep their sessions apart. Set `BIND_ADDR` only if
-you deliberately expose the lab on a closed classroom network.
+Pipelyn is one lab per player or team, each on their own machine: their own flags and their own
+CTFd. Any number of people can play at the same time and nobody sees anyone else's work, but
+there is no scoreboard across labs: each CTFd only knows its own lab's flags.
+
+One machine runs one lab. The project name (`pipelyn`) and the cell's addresses are fixed, so a
+second copy started on the same machine takes over the first one's containers instead of running
+next to it. `PORT_OFFSET` and `LAB_HOST` move a lab out of the way of other software on the
+machine: every port shifts by the offset.
+
+Players can share one lab, with `BIND_ADDR` set on a closed classroom network, but then they
+share Mila's account and the flags, and the request catcher shows every player's exfiltrated
+data, flags included, to everyone. Never bind the lab to a network that reaches the internet.
 
 ## Podman notes
 
