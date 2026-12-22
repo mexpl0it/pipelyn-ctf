@@ -35,6 +35,7 @@ networks:
 volumes:
   db: {}
   agentctl: {}
+  ctfd: {}
 
 # Settings the API and the relay share: they are one image on one database.
 x-api-env: &api-env
@@ -74,6 +75,10 @@ services:
       - "[${BIND_ADDR6:-::1}]:${PORT_SFTP:-2222}:2222"
       - "${BIND_ADDR:-127.0.0.1}:${PORT_CATCHER:-9000}:9000"
       - "[${BIND_ADDR6:-::1}]:${PORT_CATCHER:-9000}:9000"
+      - "${BIND_ADDR:-127.0.0.1}:${PORT_CTFD:-8000}:8000"
+      - "[${BIND_ADDR6:-::1}]:${PORT_CTFD:-8000}:8000"
+      - "${BIND_ADDR:-127.0.0.1}:${PORT_WRITEUPS:-8001}:8001"
+      - "[${BIND_ADDR6:-::1}]:${PORT_WRITEUPS:-8001}:8001"
     networks:
       edge: {}
       app: {}
@@ -255,6 +260,46 @@ services:
       PIPESCAN_REGISTRY_USER: scanner
       PIPESCAN_REGISTRY_PASSWORD: ${REGISTRY_SCAN_PASSWORD:?run make up}
     networks: [player]
+
+  # The scoreboard. Its entrypoint syncs ctfd/challenges.yml before CTFd starts.
+  ctfd:
+    build:
+      context: .
+      dockerfile: ctfd/Dockerfile
+    image: pipelyn/ctfd:dev
+    user: "1001:1001"
+    restart: unless-stopped
+    environment:
+      SECRET_KEY: ${CTFD_SECRET_KEY:?run make up}
+      CTFD_ADMIN_PASSWORD: ${CTFD_ADMIN_PASSWORD:?run make up}
+      DATABASE_URL: sqlite:////var/ctfd/ctfd.db
+      UPLOAD_FOLDER: /var/ctfd/uploads
+      LOG_FOLDER: /var/ctfd/logs
+      UPDATE_CHECK: "false"
+      WORKERS: "1"
+      LAB_HOST: ${LAB_HOST:-pipelyn.localhost}
+      PORT_WEB: ${PORT_WEB:-8080}
+      PORT_RELAY: ${PORT_RELAY:-8443}
+      PORT_REGISTRY: ${PORT_REGISTRY:-5000}
+      PORT_SFTP: ${PORT_SFTP:-2222}
+      PORT_CATCHER: ${PORT_CATCHER:-9000}
+      PORT_WRITEUPS: ${PORT_WRITEUPS:-8001}
+      FLAG_00: ${FLAG_00:?run make up}
+      FLAG_01: ${FLAG_01:?run make up}
+      FLAG_02: ${FLAG_02:?run make up}
+      FLAG_03: ${FLAG_03:?run make up}
+      FLAG_04: ${FLAG_04:?run make up}
+      FLAG_05: ${FLAG_05:?run make up}
+      FLAG_06: ${FLAG_06:?run make up}
+      FLAG_07: ${FLAG_07:?run make up}
+      FLAG_08: ${FLAG_08:?run make up}
+      FLAG_09: ${FLAG_09:?run make up}
+      FLAG_10: ${FLAG_10:?run make up}
+      FLAG_11: ${FLAG_11:?run make up}
+      FLAG_FINAL: ${FLAG_FINAL:?run make up}
+    volumes:
+      - ctfd:/var/ctfd
+    networks: [app]
 
   agentctl:
     profiles: [tools]

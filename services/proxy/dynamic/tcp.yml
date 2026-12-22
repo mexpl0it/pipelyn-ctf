@@ -13,6 +13,14 @@ tcp:
       entryPoints: [relay]
       rule: "HostSNI(`*`)"
       service: relay
+    ctfd:
+      entryPoints: [ctfd]
+      rule: "HostSNI(`*`)"
+      service: ctfd
+    writeups:
+      entryPoints: [writeups]
+      rule: "HostSNI(`*`)"
+      service: writeups
   services:
     sftp:
       loadBalancer:
@@ -26,3 +34,11 @@ tcp:
       loadBalancer:
         servers:
           - address: "relay:8443"
+    ctfd:
+      loadBalancer:
+        servers:
+          - address: "ctfd:8000"
+    writeups:
+      loadBalancer:
+        servers:
+          - address: "writeups:8001"

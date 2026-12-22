@@ -15,6 +15,10 @@ entryPoints:
     address: ":2222"
   catcher:
     address: ":9000"
+  ctfd:
+    address: ":8000"
+  writeups:
+    address: ":8001"
 providers:
   file:
     directory: /tmp/traefik-dynamic  # written by entrypoint.sh
