@@ -7,7 +7,7 @@
 CTFD=${CTFD:-http://proxy:8000}
 
 results=$(python3 - "$CTFD" <<'PY'
-import os, re, secrets, sys, time
+import os, re, secrets, socket, sys, time
 import httpx
 
 base = sys.argv[1]
@@ -32,8 +32,8 @@ def nonce(html):
     return m.group(1) if m else ""
 
 
-def player(prefix):
-    c = httpx.Client(base_url=base, follow_redirects=True, timeout=30)
+def player(prefix, headers=None):
+    c = httpx.Client(base_url=base, follow_redirects=True, timeout=30, headers=headers)
     name = f"{prefix}-{secrets.token_hex(3)}"
     c.post("/register", data={"name": name, "email": f"{name}@players.lab", "password": secrets.token_hex(8),
                               "nonce": nonce(c.get("/register").text)})
@@ -80,6 +80,8 @@ chals = {ch["name"]: ch for ch in a.get("/api/v1/challenges").json()["data"]}
 welcome, scanner = chals["Welcome"]["id"], chals["Silent Scanner"]["id"]
 hints = b.get(f"/api/v1/challenges/{scanner}").json()["data"]["hints"]
 check("the challenges have the lab's hints and walkthrough", [h["cost"] for h in hints], [10, 25, 50, 75])
+described = a.get(f"/api/v1/challenges/{welcome}").json()["data"]["description"]
+check("the challenges point at the labs' name", "http://pipelyn.lab:8080" in described, True)
 check("another team's flag is refused", attempt(a, welcome, env["TEAM_02_FLAG_00"]), "incorrect")
 check("the team's own flag is accepted", attempt(a, welcome, env["TEAM_01_FLAG_00"]), "correct")
 check("a flag handed on from another team is refused", attempt(b, scanner, env["TEAM_01_FLAG_01"]), "incorrect")
@@ -91,7 +93,7 @@ check("a team unlocks a walkthrough with its points", r.status_code, 200)
 content = b.get(f"/api/v1/hints/{walk}").json()["data"].get("content", "")
 url = re.search(r"\((http://[^)]+)\)", content)
 check("the walkthrough opens the writeups of the team's own lab", url.group(1) if url else content,
-      "http://pipelyn.localhost:8001/01-silent-scanner.html")
+      "http://pipelyn.lab:8001/01-silent-scanner.html")
 team_b = next(i for i, n in teams_by_id.items() if n == "team-02")
 awards = httpx.get(f"{base}/api/v1/teams/{team_b}/awards", timeout=30).json().get("data", [])
 check("anyone can see the walkthrough on the team's record", [(x["name"], x["value"]) for x in awards],
@@ -100,6 +102,19 @@ board = httpx.get(base + "/scoreboard", timeout=30).text
 ranked = re.findall(r'href="/teams/\d+"[^>]*>\s*([^<]+?)\s*<', board)
 check("the scoreboard ranks the teams: 50 points against 100 minus 75", ranked[:2], ["team-01", "team-02"])
 check("the scoreboard counts walkthroughs per team", "pipelynWalkthroughColumn" in board, True)
+
+# CTFd limits logins, sign-ups and team joins per address: behind the class proxy it must
+# see each player's own address, or a class that signs up at once is turned away.
+c = player("ip", headers={"X-Forwarded-For": "203.0.113.9"})
+uid = c.get("/api/v1/users/me").json()["data"]["id"]
+c.get("/challenges")
+admin = httpx.Client(base_url=base, follow_redirects=True, timeout=30)
+admin.post("/login", data={"name": "admin", "password": env["CTFD_ADMIN_PASSWORD"],
+                           "nonce": nonce(admin.get("/login").text)})
+seen = admin.get(f"/admin/users/{uid}").text
+mine = socket.gethostbyname(socket.gethostname())
+check("the admin sees the player's own address", mine in seen, True)
+check("a player cannot pass off another address", "203.0.113.9" in seen, False)
 PY
 )
 while IFS=$'\t' read -r desc got want; do

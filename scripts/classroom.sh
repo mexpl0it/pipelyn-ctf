@@ -14,7 +14,9 @@
 # instructor's address on the classroom network; the labs always stay local.
 # Settings for `new`: CLASS_DIR (classroom), CLASS_BIND (127.0.0.1),
 # CLASS_PORT (8100), CLASS_HOST (the name teams use; scoreboard.localhost on
-# 127.0.0.1), CLASS_URL (the whole address teams get, http://CLASS_HOST:CLASS_PORT).
+# 127.0.0.1), CLASS_URL (the whole address teams get, http://CLASS_HOST:CLASS_PORT),
+# CLASS_LAB_HOST (the name of every team's lab in the challenges and walkthrough
+# links: pipelyn.localhost, or for a hosted course the name all labs share).
 set -eu
 cd "$(dirname "$0")/.."
 dir=${CLASS_DIR:-classroom}
@@ -36,6 +38,8 @@ new() {
 	[ -n "$host" ] || { [ "$bind" = 127.0.0.1 ] && host=scoreboard.localhost || host=$bind; }
 	url=${CLASS_URL:-http://$host:$port}
 	echo "$url" | grep -Eq '^https?://[A-Za-z0-9.-]+(:[0-9]+)?/?$' || die "CLASS_URL must look like http://name:port or https://name, not $url"
+	lab_host=${CLASS_LAB_HOST:-pipelyn.localhost}
+	echo "$lab_host" | grep -Eq '^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$' || die "CLASS_LAB_HOST must be a host name, not $lab_host"
 	[ ! -e "$dir/scoreboard.env" ] || die "$dir/ already holds a class, and its teams may have their files. Delete $dir/ to start a new class."
 
 	umask 077
@@ -43,7 +47,7 @@ new() {
 	new=$(mktemp -d "$dir/.new.XXXXXX")
 	trap 'rm -rf "$new"' EXIT
 	pool=$(od -An -v -tx1 -N$((teams * 80 + 64)) /dev/urandom | tr -d ' \n')
-	awk -v pool="$pool" -v teams="$teams" -v out="$new" -v bind="$bind" -v port="$port" -v url="${url%/}" '
+	awk -v pool="$pool" -v teams="$teams" -v out="$new" -v bind="$bind" -v port="$port" -v url="${url%/}" -v lab_host="$lab_host" '
 		BEGIN {
 			pos = 1
 			nw = split("amber barley cask copper delta ember fennel harbor hazel juniper kettle lantern maple meadow oak pepper quarry river saffron tide willow", words, " ")
@@ -70,6 +74,8 @@ new() {
 			print "CLASS_BIND=" bind > sb
 			print "CLASS_PORT=" port > sb
 			print "CLASS_URL=" url > sb
+			print "# The name of every team'"'"'s lab, in the challenges and the walkthrough links." > sb
+			print "LAB_HOST=" lab_host > sb
 			list = ""
 			for (t = 1; t <= teams; t++) list = list (t > 1 ? " " : "") sprintf("team-%02d", t)
 			print "CLASS_TEAMS=" list > sb

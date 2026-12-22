@@ -46,6 +46,9 @@ services:
       LOG_FOLDER: /var/ctfd/logs
       UPDATE_CHECK: "false"
       WORKERS: "1"
+      # Every request comes through the class proxy: take the player's address from
+      # the one X-Forwarded-For entry it sets.
+      REVERSE_PROXY: "true"
     volumes:
       - ctfd:/var/ctfd
     networks: [board]

@@ -8,7 +8,8 @@ set -u
 root=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$root"
 tmp=$(mktemp -d)
-export CLASS_DIR="$tmp/class" CLASS_PORT=8199 COMPOSE_PROJECT_NAME=pipelyn-class-test
+# The labs' name of a hosted course, so the run shows it reaches the challenges.
+export CLASS_DIR="$tmp/class" CLASS_PORT=8199 CLASS_LAB_HOST=pipelyn.lab COMPOSE_PROJECT_NAME=pipelyn-class-test
 fail=0
 ok() { echo "  ok    $1"; }
 bad() { echo "  FAIL  $1"; fail=1; }

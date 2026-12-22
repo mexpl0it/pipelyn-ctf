@@ -1,12 +1,14 @@
-# CTFd on :8000, as plain TCP: CTFd sees the Host the teams typed.
-tcp:
+# CTFd on :8000, as HTTP. Traefik passes on the Host the teams typed and sets
+# X-Forwarded-For to the player's own address, dropping any a player sends: CTFd
+# (REVERSE_PROXY in classroom.yml) limits sign-ups and logins per player, not per class.
+http:
   routers:
     ctfd:
       entryPoints: [ctfd]
-      rule: "HostSNI(`*`)"
+      rule: "PathPrefix(`/`)"
       service: ctfd
   services:
     ctfd:
       loadBalancer:
         servers:
-          - address: "ctfd:8000"
+          - url: "http://ctfd:8000"

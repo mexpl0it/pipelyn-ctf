@@ -60,6 +60,12 @@ check "the scoreboard never listens on every address" '[ $rc -ne 0 ] && [ ! -e "
 CLASS_DIR=$tmp/lan CLASS_BIND=192.168.56.10 sh "$lab/scripts/classroom.sh" new 2 >/dev/null 2>&1
 check "on a classroom address the teams get that address" \
 	'[ "$(val "$tmp/lan/team-02.env" CLASS_SCOREBOARD 2>/dev/null)" = http://192.168.56.10:8100 ]'
+check "the scoreboard's challenges point at pipelyn.localhost, each team's own lab" '[ "$(val "$sb" LAB_HOST)" = pipelyn.localhost ]'
+CLASS_DIR=$tmp/hosted CLASS_LAB_HOST=pipelyn.lab sh "$lab/scripts/classroom.sh" new 2 >/dev/null 2>&1
+check "a hosted course names the labs' name instead (README.md, Hosting a course)" \
+	'[ "$(val "$tmp/hosted/scoreboard.env" LAB_HOST 2>/dev/null)" = pipelyn.lab ]'
+CLASS_DIR=$tmp/odd CLASS_LAB_HOST='pipelyn.lab/x"><script>' sh "$lab/scripts/classroom.sh" new 2 >/dev/null 2>&1; rc=$?
+check "the labs' name must be a host name" '[ $rc -ne 0 ] && [ ! -e "$tmp/odd/scoreboard.env" ]'
 CLASS_DIR=$tmp/none sh "$lab/scripts/classroom.sh" new 0 >/dev/null 2>&1; rc=$?
 check "a class needs at least one team" '[ $rc -ne 0 ] && [ ! -e "$tmp/none/scoreboard.env" ]'
 
