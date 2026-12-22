@@ -2,6 +2,19 @@
 
 <!-- flag: FLAG_01 -->
 
+## Stuck?
+
+These are the challenge's hints from CTFd, smallest first. Open one, try again, and only then open the next: everything after this section gives the solution away.
+
+??? tip "Hint 1 (10 points in CTFd)"
+    Look at runs that were not triggered by a push.
+
+??? tip "Hint 2 (25 points in CTFd)"
+    Filter on event `schedule` and read the failing step.
+
+??? tip "Hint 3 (50 points in CTFd)"
+    Give the scanner a directory it can write to.
+
 <dl class="finding">
 <dt>Finding</dt><dd>F1</dd>
 <dt>Severity</dt><dd><span class="sev sev-medium">Medium</span>A vulnerable image stays in production without anyone knowing</dd>

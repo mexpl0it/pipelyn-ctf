@@ -2,6 +2,19 @@
 
 <!-- flag: FLAG_05 -->
 
+## Stuck?
+
+These are the challenge's hints from CTFd, smallest first. Open one, try again, and only then open the next: everything after this section gives the solution away.
+
+??? tip "Hint 1 (20 points in CTFd)"
+    Where does the connector send the key when the API redirects?
+
+??? tip "Hint 2 (50 points in CTFd)"
+    Look at `/export` of the CRM API and how the path is built.
+
+??? tip "Hint 3 (100 points in CTFd)"
+    Make the connector end up at `catcher`.
+
 <dl class="finding">
 <dt>Finding</dt><dd>F4</dd>
 <dt>Severity</dt><dd><span class="sev sev-high">High</span>A shared connection leaks its credential to anyone who can preview it</dd>

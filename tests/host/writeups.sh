@@ -18,6 +18,15 @@ pages = {
     "09-tailored-spec.md": "FLAG_09", "10-customers-folder.md": "FLAG_10", "11-ghost-in-the-pool.md": "FLAG_11",
     "payday.md": "FLAG_FINAL",
 }
+# CTFd's hints per flag, read without YAML (instructors' machines need no PyYAML): each challenge
+# block has "flag: FLAG_NN", "value: N" and a "hints:" list of one-line items.
+hints = {}
+for block in Path("ctfd/challenges.yml").read_text().split("\n  - name: ")[1:]:
+    flag = re.search(r"^    flag: (\w+)$", block, re.M).group(1)
+    value = int(re.search(r"^    value: (\d+)$", block, re.M).group(1))
+    items = re.search(r"^    hints:\n((?:      - .+\n?)+)", block, re.M)
+    texts = re.findall(r"^      - (.+)$", items.group(1), re.M) if items else []
+    hints[flag] = [(n + 1, round(value * (10, 25, 50)[n] / 100), t) for n, t in enumerate(texts)]
 FINDING = ["Summary", "Where to look", "Normal behaviour", "Exploit", "Why it works", "Fix", "In real life"]
 fails = []
 
@@ -52,6 +61,11 @@ for path in sorted(docs.glob("*.md")):
                 bad(f"{path.name}: has no ```{kind} block")
         if "<!-- source:" not in text:
             bad(f"{path.name}: has no source excerpt")
+    if want and hints.get(want):
+        shown = [(int(n), int(c), t) for n, c, t in re.findall(
+            r'^\?\?\? tip "Hint (\d) \((\d+) points in CTFd\)"\n    (.+)$', text, re.M)]
+        if shown != hints[want]:
+            bad(f"{path.name}: its hints differ from ctfd/challenges.yml")
     for src, start, end, block in re.findall(
             r"<!-- source: (\S+):(\d+)-(\d+)(?: hl=[\d,]+)? -->\s*\n```\w*[^\n]*\n(.*?)^```", text, re.S | re.M):
         lines = Path(src).read_text().splitlines()[int(start) - 1:int(end)] if Path(src).exists() else None

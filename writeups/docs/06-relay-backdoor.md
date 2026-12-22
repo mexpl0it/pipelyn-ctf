@@ -2,6 +2,19 @@
 
 <!-- flag: FLAG_06 -->
 
+## Stuck?
+
+These are the challenge's hints from CTFd, smallest first. Open one, try again, and only then open the next: everything after this section gives the solution away.
+
+??? tip "Hint 1 (20 points in CTFd)"
+    Same image, different start arguments.
+
+??? tip "Hint 2 (50 points in CTFd)"
+    Read the check that decides whether a request is internal.
+
+??? tip "Hint 3 (100 points in CTFd)"
+    Don't go through the proxy.
+
 <dl class="finding">
 <dt>Finding</dt><dd>F5</dd>
 <dt>Severity</dt><dd><span class="sev sev-critical">Critical</span>Unauthenticated access to support tooling for every tenant</dd>

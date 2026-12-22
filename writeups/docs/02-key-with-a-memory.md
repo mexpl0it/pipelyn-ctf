@@ -2,6 +2,19 @@
 
 <!-- flag: FLAG_02 -->
 
+## Stuck?
+
+These are the challenge's hints from CTFd, smallest first. Open one, try again, and only then open the next: everything after this section gives the solution away.
+
+??? tip "Hint 1 (10 points in CTFd)"
+    Revoking a role is not revoking a key.
+
+??? tip "Hint 2 (25 points in CTFd)"
+    Read how the key filter decides permissions.
+
+??? tip "Hint 3 (50 points in CTFd)"
+    Use the old key on the public API.
+
 <dl class="finding">
 <dt>Finding</dt><dd>F7</dd>
 <dt>Severity</dt><dd><span class="sev sev-high">High</span>Removing someone from a workspace does not remove their access</dd>

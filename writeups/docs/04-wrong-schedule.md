@@ -2,6 +2,19 @@
 
 <!-- flag: FLAG_04 -->
 
+## Stuck?
+
+These are the challenge's hints from CTFd, smallest first. Open one, try again, and only then open the next: everything after this section gives the solution away.
+
+??? tip "Hint 1 (20 points in CTFd)"
+    A route with two ids sometimes checks only one.
+
+??? tip "Hint 2 (50 points in CTFd)"
+    Read the pause route.
+
+??? tip "Hint 3 (100 points in CTFd)"
+    Put your own pipeline in the path and HR's schedule after it.
+
 <dl class="finding">
 <dt>Finding</dt><dd>F6</dd>
 <dt>Severity</dt><dd><span class="sev sev-high">High</span>Any Builder can stop another department's jobs</dd>

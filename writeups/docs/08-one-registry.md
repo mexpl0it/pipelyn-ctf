@@ -2,6 +2,19 @@
 
 <!-- flag: FLAG_08 -->
 
+## Stuck?
+
+These are the challenge's hints from CTFd, smallest first. Open one, try again, and only then open the next: everything after this section gives the solution away.
+
+??? tip "Hint 1 (20 points in CTFd)"
+    What else can you pull?
+
+??? tip "Hint 2 (50 points in CTFd)"
+    Ask the registry for its catalog.
+
+??? tip "Hint 3 (100 points in CTFd)"
+    Unpack the layers of the cell's image.
+
 <dl class="finding">
 <dt>Finding</dt><dd>F11</dd>
 <dt>Severity</dt><dd><span class="sev sev-critical">Critical</span>A credential given to every customer leads to an Admin key</dd>

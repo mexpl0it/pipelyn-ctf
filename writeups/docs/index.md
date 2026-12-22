@@ -1,13 +1,14 @@
 # Pipelyn CTF writeups
 
 !!! warning "Spoilers"
-    Every page solves a challenge from start to flag. Try the challenge first; CTFd's hints are
-    cheaper than reading this.
+    Every page solves a challenge from start to flag. Try the challenge first. Each page opens with
+    the challenge's hints, one at a time, before anything gives the solution away.
 
 Each challenge is one finding from a pentest of a data platform, written the way you would report it:
 
 | Section | What it says |
 |---|---|
+| Stuck? | The challenge's hints from CTFd, one at a time, before any spoiler |
 | Finding card | Finding number, severity, CWE and OWASP category, with links |
 | Summary | What goes wrong, in a few lines |
 | Where to look | The code that decides, with file and line numbers |

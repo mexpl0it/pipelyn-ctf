@@ -59,7 +59,7 @@ code, kbd, pre { font-family: var(--font-mono); }
 .md-typeset a { text-decoration: none; }
 .md-typeset a:hover, .md-typeset a:focus { text-decoration: underline; }
 .md-typeset h3 { font-size: 1rem; font-weight: 600; margin-top: 1.8em; }
-.md-typeset code { font-size: .82em; }
+.md-typeset code { font-size: .82em; word-break: normal; overflow-wrap: break-word; }
 .md-header__title { font-family: var(--font-display); font-weight: 600; }
 .md-nav__title, .md-nav__item--section > .md-nav__link { color: var(--ink-3); }
 
@@ -145,6 +145,13 @@ code, kbd, pre { font-family: var(--font-mono); }
 .md-typeset .admonition.warning { border-color: var(--warn); box-shadow: none; }
 .md-typeset .warning > .admonition-title { background-color: var(--warn-bg); }
 .md-typeset .warning > .admonition-title::before { background-color: var(--warn); }
+
+/* Hints: quiet, collapsed, one under the other; the report starts after a clear gap. */
+.md-typeset details + .finding { margin-top: 2.4rem; }
+.md-typeset details.tip { border-color: var(--line); box-shadow: none; margin: .5rem 0; }
+.md-typeset .tip > summary { background-color: var(--steel-soft); font-weight: 500; }
+.md-typeset .tip > summary::before { background-color: var(--ink-3); }
+.md-typeset .tip > summary::after { color: var(--ink-3); }
 
 /* The chain on the Payday page. */
 .md-typeset ol.chain { list-style: none; margin-left: 0; padding: 0; counter-reset: step; }

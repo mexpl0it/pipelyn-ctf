@@ -2,6 +2,19 @@
 
 <!-- flag: FLAG_03 -->
 
+## Stuck?
+
+These are the challenge's hints from CTFd, smallest first. Open one, try again, and only then open the next: everything after this section gives the solution away.
+
+??? tip "Hint 1 (10 points in CTFd)"
+    A boundary that only lives in configuration is not a boundary.
+
+??? tip "Hint 2 (25 points in CTFd)"
+    Compare the SFTP path handling with Delta's.
+
+??? tip "Hint 3 (50 points in CTFd)"
+    Take the locator one directory up.
+
 <dl class="finding">
 <dt>Finding</dt><dd>F10</dd>
 <dt>Severity</dt><dd><span class="sev sev-high">High</span>A shared connection exposes the whole account behind it</dd>

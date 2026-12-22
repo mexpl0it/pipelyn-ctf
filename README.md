@@ -73,13 +73,15 @@ setup. If a tool cannot resolve it, use `127.0.0.1` instead.
 
 **CTFd** at <http://pipelyn.localhost:8000> holds the challenges, their hints (paid for with
 points) and the scoreboard. Players register their own account. Challenges open in order: each
-one after the challenge it builds on, and Payday after Tailored Spec. The texts and hints live
+one after the challenge it builds on, and Payday after Tailored Spec. The board follows the
+story, and a locked challenge shows which challenge opens it. The texts and hints live
 in `ctfd/challenges.yml`; every time CTFd starts it syncs them, with this instance's flags from
-`.env`. The admin account is `admin`, with `CTFD_ADMIN_PASSWORD` from `.env`.
+`.env`. The admin account is `admin`, with `CTFD_ADMIN_PASSWORD` from `.env` (change it there and
+restart CTFd to change it).
 
 The **writeups** are spoilers, for instructors and for after the game: run `make writeups` and
-open <http://pipelyn.localhost:8001>. Each page reads like a finding in a pentest report: a
-finding card with severity, CWE and OWASP category, the code that decides, the normal behaviour,
+open <http://pipelyn.localhost:8001>. Each page starts with the challenge's hints, one at a time,
+and then reads like a finding in a pentest report: a finding card with severity, CWE and OWASP category, the code that decides, the normal behaviour,
 every step of the exploit as commands with their responses, a fix as a diff, and references.
 The pages are in `writeups/docs/`, and `make test` runs every page's commands against a fresh
 lab, so they keep working when the code changes.

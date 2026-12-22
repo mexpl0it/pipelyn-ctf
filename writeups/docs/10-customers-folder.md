@@ -2,6 +2,22 @@
 
 <!-- flag: FLAG_10 -->
 
+!!! info "Builds on an earlier challenge"
+    This page uses [One Registry](08-one-registry.md): you need its Admin key.
+
+## Stuck?
+
+These are the challenge's hints from CTFd, smallest first. Open one, try again, and only then open the next: everything after this section gives the solution away.
+
+??? tip "Hint 1 (30 points in CTFd)"
+    See which fields the agent reads from the spec.
+
+??? tip "Hint 2 (75 points in CTFd)"
+    Read how the engine is started.
+
+??? tip "Hint 3 (150 points in CTFd)"
+    Combine `inputPath` with a REST sink.
+
 <dl class="finding">
 <dt>Finding</dt><dd>F3</dd>
 <dt>Severity</dt><dd><span class="sev sev-high">High</span>A job submitter reads files from the customer's server</dd>
@@ -9,9 +25,6 @@
 <dt>OWASP API</dt><dd><a href="https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/">API1:2023</a> Broken Object Level Authorization</dd>
 <dt>Challenge</dt><dd>10, Agent, 300 points</dd>
 </dl>
-
-!!! info "Builds on an earlier challenge"
-    This page uses [One Registry](08-one-registry.md): you need its Admin key.
 
 ## Summary
 

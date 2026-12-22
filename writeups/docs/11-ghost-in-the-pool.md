@@ -2,6 +2,22 @@
 
 <!-- flag: FLAG_11 -->
 
+!!! info "Builds on an earlier challenge"
+    This page uses [Tailored Spec](09-tailored-spec.md): you need the agent you enrolled there.
+
+## Stuck?
+
+These are the challenge's hints from CTFd, smallest first. Open one, try again, and only then open the next: everything after this section gives the solution away.
+
+??? tip "Hint 1 (30 points in CTFd)"
+    An error message names a check that doesn't have to be there.
+
+??? tip "Hint 2 (75 points in CTFd)"
+    Read the relay route for edits.
+
+??? tip "Hint 3 (150 points in CTFd)"
+    Pull the edits with your own agent.
+
 <dl class="finding">
 <dt>Finding</dt><dd>F8</dd>
 <dt>Severity</dt><dd><span class="sev sev-medium">Medium</span>One tenant's agent reads every other team's live queries</dd>
@@ -9,9 +25,6 @@
 <dt>OWASP API</dt><dd><a href="https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/">API1:2023</a> Broken Object Level Authorization</dd>
 <dt>Challenge</dt><dd>11, Agent, 300 points</dd>
 </dl>
-
-!!! info "Builds on an earlier challenge"
-    This page uses [Tailored Spec](09-tailored-spec.md): you need the agent you enrolled there.
 
 ## Summary
 

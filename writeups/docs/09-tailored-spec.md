@@ -2,6 +2,22 @@
 
 <!-- flag: FLAG_09 -->
 
+!!! info "Builds on an earlier challenge"
+    This page uses [One Registry](08-one-registry.md): you need its Admin key.
+
+## Stuck?
+
+These are the challenge's hints from CTFd, smallest first. Open one, try again, and only then open the next: everything after this section gives the solution away.
+
+??? tip "Hint 1 (30 points in CTFd)"
+    Who decides which secrets an agent gets?
+
+??? tip "Hint 2 (75 points in CTFd)"
+    Read the jobs route and how an agent fetches secrets.
+
+??? tip "Hint 3 (150 points in CTFd)"
+    Create your own pool and agent.
+
 <dl class="finding">
 <dt>Finding</dt><dd>F2</dd>
 <dt>Severity</dt><dd><span class="sev sev-high">High</span>Write-only secrets can be read by anyone who can submit a job</dd>
@@ -9,9 +25,6 @@
 <dt>OWASP API</dt><dd><a href="https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/">API3:2023</a> Broken Object Property Level Authorization</dd>
 <dt>Challenge</dt><dd>9, Authorization, 300 points</dd>
 </dl>
-
-!!! info "Builds on an earlier challenge"
-    This page uses [One Registry](08-one-registry.md): you need its Admin key.
 
 ## Summary
 

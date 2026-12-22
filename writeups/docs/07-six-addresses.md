@@ -2,6 +2,19 @@
 
 <!-- flag: FLAG_07 -->
 
+## Stuck?
+
+These are the challenge's hints from CTFd, smallest first. Open one, try again, and only then open the next: everything after this section gives the solution away.
+
+??? tip "Hint 1 (20 points in CTFd)"
+    Not every internal address is on the list.
+
+??? tip "Hint 2 (50 points in CTFd)"
+    Read the list of refused ranges and find what's missing.
+
+??? tip "Hint 3 (100 points in CTFd)"
+    Look at ranges reserved for benchmarks and tests.
+
 <dl class="finding">
 <dt>Finding</dt><dd>F9</dd>
 <dt>Severity</dt><dd><span class="sev sev-medium">Medium</span>Server-side requests reach internal services; 64 bytes per request</dd>
