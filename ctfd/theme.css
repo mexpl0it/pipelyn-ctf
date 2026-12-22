@@ -1,0 +1,43 @@
+/* CTFd in the lab's colours: the same tokens as the Pipelyn GUI and the writeups.
+   Injected through CTFd's theme_header by ctfd/import.py; CTFd's own theme stays untouched. */
+:root {
+  --pl-steel: #e6eae8; --pl-steel-soft: #f2f4f3; --pl-surface: #fff; --pl-ink: #18211f; --pl-ink-2: #4b5a56;
+  --pl-ink-3: #6f7d79; --pl-line: #c7d0cc; --pl-slate: #1d2927; --pl-on-slate: #dfe7e4; --pl-brand: #1f5c99;
+  --pl-brand-ink: #174a7d; --pl-ok: #2c7a4b; --pl-ok-bg: #e3f1e8;
+  --pl-ui: system-ui, -apple-system, "Segoe UI", Ubuntu, Cantarell, "Noto Sans", sans-serif;
+  --pl-display: Bahnschrift, "DIN Alternate", "D-DIN", "Roboto Condensed", "Arial Narrow", "Liberation Sans Narrow", sans-serif;
+  --pl-mono: ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", "Ubuntu Mono", "DejaVu Sans Mono", monospace;
+}
+body { font-family: var(--pl-ui); color: var(--pl-ink); background: var(--pl-steel-soft); }
+code, pre, kbd { font-family: var(--pl-mono); color: var(--pl-ink); }
+a { color: var(--pl-brand); }
+h1, h2, h3, h4, .navbar-brand { font-family: var(--pl-display); letter-spacing: 0; font-weight: 600; }
+.navbar.bg-dark, .bg-dark { background-color: var(--pl-slate) !important; }
+.navbar-dark .navbar-nav .nav-link { color: var(--pl-on-slate); opacity: .8; }
+.navbar-dark .navbar-nav .nav-link:hover { opacity: 1; }
+.jumbotron { background: var(--pl-slate); color: var(--pl-on-slate); padding: 2rem 1rem; border-radius: 0; }
+.jumbotron h1 { font-size: 2.2rem; }
+.category-header h3 { font-size: 1.15rem; color: var(--pl-ink-2); border-bottom: 1px solid var(--pl-line); padding-bottom: .4rem; }
+#challenges-board > div { padding-top: 1.8rem !important; }
+.challenge-button {
+  background: var(--pl-surface) !important; color: var(--pl-ink) !important; border: 1px solid var(--pl-line) !important;
+  border-left: 4px solid var(--pl-brand) !important; border-radius: 4px; box-shadow: none !important; text-align: left;
+  padding-left: 1rem !important;
+}
+.challenge-button p { font-weight: 600; margin-bottom: .2rem; letter-spacing: 0; font-family: var(--pl-ui); }
+.challenge-button span { color: var(--pl-ink-3); font-size: .9em; }
+.challenge-button:hover, .challenge-button:focus { border-color: var(--pl-brand) !important; background: #f7f9fb !important; }
+.challenge-button.solved-challenge { background: var(--pl-ok-bg) !important; border-left-color: var(--pl-ok) !important; }
+.challenge-button.solved-challenge::after { content: none; }
+.corner-button-check { color: var(--pl-ok); }
+LOCKED_ROW .challenge-button {
+  background: transparent !important; color: var(--pl-ink-3) !important; border-style: dashed !important;
+  border-left: 4px solid var(--pl-line) !important; cursor: default;
+}
+.modal-content { border: 0; border-radius: 6px; font-family: var(--pl-ui); }
+.modal-content h3 { font-size: 1.6rem; }
+/* CTFd's stylesheet loads after this one, so the overrides need !important. */
+.btn-info, .btn-primary { background: var(--pl-brand) !important; border-color: var(--pl-brand) !important; color: #fff !important; }
+.btn-info:hover, .btn-primary:hover { background: var(--pl-brand-ink) !important; border-color: var(--pl-brand-ink) !important; }
+.btn { letter-spacing: 0 !important; font-family: var(--pl-ui); }
+.table thead th { border-bottom-color: var(--pl-line); color: var(--pl-ink-2); }

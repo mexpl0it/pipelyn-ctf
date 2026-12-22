@@ -7,7 +7,7 @@ CTFD=${CTFD:-http://proxy:8000}
 
 # The player's run prints one line per check: description <TAB> got <TAB> want.
 results=$(python3 - "$CTFD" <<'PY'
-import os, re, secrets, sys
+import json, os, re, secrets, sys
 import httpx
 
 base = sys.argv[1]
@@ -54,6 +54,19 @@ def attempt(cid, flag):
 def hint_costs(cid):
     return [h["cost"] for h in c.get(f"/api/v1/challenges/{cid}").json()["data"]["hints"]]
 
+
+# The board: the theme header carries the story order and, for each locked tile, the challenge
+# that opens it (CTFd's core theme would put the locked tiles first and Welcome last).
+board = c.get("/challenges").text
+check("the board has Pipelyn's theme", 'id="pipelyn-theme"' in board, True)
+check("the board sorts challenges with the theme's hook", "window.BETA_sortChallenges" in board, True)
+cfg = re.search(r'<script id="pipelyn-board" type="application/json">(.*?)</script>', board, re.S)
+cfg = json.loads(cfg.group(1)) if cfg else {"order": [], "locked": {}}
+check("the board's order is the story order", cfg["order"], ORDER)
+hidden = [ch["id"] for ch in c.get("/api/v1/challenges").json()["data"] if ch.get("type") == "hidden"]
+check("every locked tile names the challenge that opens it", sorted(cfg["locked"].get(str(i), "?") for i in hidden),
+      sorted(["Behind the basePath", "Wrong Schedule", "Redirected", "Key with a Memory", "One Registry",
+              "Tailored Spec", "Tailored Spec", "Tailored Spec"]))
 
 opened = open_challenges()
 check("at the start Welcome and challenges 1-4 are open", ",".join(sorted(opened)),
