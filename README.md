@@ -18,7 +18,7 @@ behaviour from abnormal behaviour, and showing the difference.
 
 - Docker with Compose v2, **or** Podman 4+ with `docker-compose` and the Podman API socket
   (`systemctl --user start podman.socket`)
-- `make`, `sh` and `curl`
+- `make`, `sh` and `curl`; the writeups' commands also use `jq` and `tar`
 - About 1 GB of free memory
 
 Nothing in the stack talks to the internet once the images are built.
@@ -38,6 +38,8 @@ the CTF adds are appended to it. After updating to a newer version, press **Rese
 2. Read her notes in `player/generated/notes-mila.md`. Her password is there, and so is the
    flag of the Welcome challenge. Next to them is `cell-values.yaml`, an excerpt of the
    platform's Helm values, and `agent-bundle.md`, the installation bundle for Pipelyn's agent.
+3. Open the scoreboard at <http://pipelyn.localhost:8000>, register an account and submit the
+   Welcome flag. Its points pay for a first hint.
 
 | Command | What it does |
 |---|---|
@@ -45,7 +47,8 @@ the CTF adds are appended to it. After updating to a newer version, press **Rese
 | `make down` | Stop it, keep state |
 | `make reset` | Wipe all state and start fresh from the seed |
 | `make logs` | Follow the logs |
-| `make test` | Instructors: fresh stack, run every control test and solve script (about a minute) |
+| `make test` | Instructors: fresh stack, every control test, solve script and writeup, then a fresh lab again (about three minutes; wipes progress) |
+| `make writeups` | Instructors: serve the writeups on port 8001 (spoilers) |
 
 The **Lab** strip at the bottom of Pipelyn shows the lab clock and who you are signed in as.
 **Reset lab** puts the platform data back to its starting state without restarting anything.
@@ -66,7 +69,20 @@ setup. If a tool cannot resolve it, use `127.0.0.1` instead.
 | 8000 | CTFd scoreboard |
 | 8001 | Writeups (instructors, `make writeups`) |
 
-CTFd and the writeups are not built yet: see [Build status](#build-status).
+## Scoreboard and writeups
+
+**CTFd** at <http://pipelyn.localhost:8000> holds the challenges, their hints (paid for with
+points) and the scoreboard. Players register their own account. Challenges open in order: each
+one after the challenge it builds on, and Payday after Tailored Spec. The texts and hints live
+in `ctfd/challenges.yml`; every time CTFd starts it syncs them, with this instance's flags from
+`.env`. The admin account is `admin`, with `CTFD_ADMIN_PASSWORD` from `.env`.
+
+The **writeups** are spoilers, for instructors and for after the game: run `make writeups` and
+open <http://pipelyn.localhost:8001>. Each page reads like a finding in a pentest report: a
+finding card with severity, CWE and OWASP category, the code that decides, the normal behaviour,
+every step of the exploit as commands with their responses, a fix as a diff, and references.
+The pages are in `writeups/docs/`, and `make test` runs every page's commands against a fresh
+lab, so they keep working when the code changes.
 
 `pipelyn.localhost` is your own machine, so a full port scan of it also finds whatever else
 you run locally. Scan the lab's ports: `nmap -sV -p 8080,8443,5000,2222,9000 pipelyn.localhost`
@@ -119,7 +135,7 @@ you deliberately expose the lab on a closed classroom network.
 
 ## Build status
 
-The CTF is built in five phases.
+The CTF was built in five phases. All five are done.
 
 | Phase | Contents | State |
 |---|---|---|
@@ -127,4 +143,4 @@ The CTF is built in five phases.
 | 2 | Challenges 1–4: registry and scanner, public API, engine and SFTP, scheduler | done |
 | 3 | Challenges 5–7: CRM and REST connector, relay, webhook tests and egress filter, request catcher | done |
 | 4 | Challenges 8–11 and the final: old cell image, compute pools, agents and jobs, agent-hr, canvas sessions | done |
-| 5 | CTFd, writeups, solve scripts | next |
+| 5 | CTFd, writeups, solve scripts | done |

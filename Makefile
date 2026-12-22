@@ -13,7 +13,7 @@ help:
 	@echo "make up       start the CTF (creates .env with fresh flags on first run)"
 	@echo "make down     stop it, keep state"
 	@echo "make reset    stop it, wipe all state, start fresh from the seed"
-	@echo "make test     fresh stack + every control test, solve script and writeup"
+	@echo "make test     fresh stack + every test and writeup, then a fresh lab again"
 	@echo "make writeups serve the writeups on port 8001 (spoilers)"
 	@echo "make logs     follow the logs"
 	@echo "make ps       show containers"
@@ -47,6 +47,8 @@ test: test-host env
 	$(MAKE) up
 	$(COMPOSE) --profile test build tester
 	$(COMPOSE) --profile test run --rm tester
+	@echo "Tests passed. Leaving a fresh lab: the tests' players, pools and agents are wiped."
+	$(MAKE) reset
 
 writeups: env
 	$(COMPOSE) --profile writeups up -d --build writeups
