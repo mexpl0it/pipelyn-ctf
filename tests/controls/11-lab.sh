@@ -45,4 +45,10 @@ while IFS=$'\t' read -r slug title; do
 	check_absent ':{{catcher}}' "docs topic $slug uses {{catcher}} as a whole URL"
 done <<<"$topics"
 
+# The writeups name the lab the way its players reach it (writeups/serve.py): pasted
+# commands work on a lab with another name or PORT_OFFSET too.
+req GET http://proxy:8001/09-tailored-spec.html
+check_status 200 "the writeup site is served"
+check_contains "http://$LAB_HOST:$PORT_WEB" "the writeups name the lab's own address"
+
 summary

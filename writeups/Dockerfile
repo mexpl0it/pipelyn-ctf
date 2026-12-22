@@ -9,6 +9,8 @@ RUN cd /writeups && mkdocs build --strict --site-dir /site \
 
 FROM pipelyn/base:dev
 COPY --from=build /site /site
+COPY writeups/serve.py /srv/serve.py
 USER app
 EXPOSE 8001
-CMD ["python", "-m", "http.server", "8001", "--bind", "0.0.0.0", "--directory", "/site"]
+# Serves /site, or a copy with the lab's own name and ports (LAB_HOST, PORT_*).
+CMD ["python", "/srv/serve.py"]

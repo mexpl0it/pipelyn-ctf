@@ -309,6 +309,15 @@ services:
       dockerfile: writeups/Dockerfile
     image: pipelyn/writeups:dev
     restart: unless-stopped
+    environment:  # writeups/serve.py shows the lab's own name and ports in the pages
+      LAB_HOST: ${LAB_HOST:-pipelyn.localhost}
+      PORT_WEB: ${PORT_WEB:-8080}
+      PORT_RELAY: ${PORT_RELAY:-8443}
+      PORT_REGISTRY: ${PORT_REGISTRY:-5000}
+      PORT_SFTP: ${PORT_SFTP:-2222}
+      PORT_CATCHER: ${PORT_CATCHER:-9000}
+      PORT_CTFD: ${PORT_CTFD:-8000}
+      PORT_WRITEUPS: ${PORT_WRITEUPS:-8001}
     networks: [app]
 
   agentctl:
