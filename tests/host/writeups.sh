@@ -20,18 +20,30 @@ pages = {
 }
 # CTFd's hints per flag, read without YAML (instructors' machines need no PyYAML): each challenge
 # block has "flag: FLAG_NN", "value: N" and a "hints:" list of one-line items.
-hints = {}
+hints, walkthroughs = {}, {}
 for block in Path("ctfd/challenges.yml").read_text().split("\n  - name: ")[1:]:
     flag = re.search(r"^    flag: (\w+)$", block, re.M).group(1)
     value = int(re.search(r"^    value: (\d+)$", block, re.M).group(1))
     items = re.search(r"^    hints:\n((?:      - .+\n?)+)", block, re.M)
     texts = re.findall(r"^      - (.+)$", items.group(1), re.M) if items else []
     hints[flag] = [(n + 1, round(value * (10, 25, 50)[n] / 100), t) for n, t in enumerate(texts)]
+    # CTFd's last hint is the walkthrough: the page it links to (checked below).
+    page = re.search(r"^    writeup: (\S+)$", block, re.M)
+    walkthroughs[flag] = (block.splitlines()[0], page.group(1) if page else None)
 FINDING = ["Summary", "Where to look", "Normal behaviour", "Exploit", "Why it works", "Detect it", "Fix", "In real life"]
 fails = []
 
 def bad(msg):
     fails.append(msg)
+
+# Every challenge but Welcome has a walkthrough in CTFd, linking to the page with its flag.
+for flag, (name, page) in walkthroughs.items():
+    if flag == "FLAG_00":
+        continue
+    if page is None:
+        bad(f"challenges.yml: {name} names no writeup page")
+    elif pages.get(f"{page}.md") != flag:
+        bad(f"challenges.yml: {name} links to {page}, which is not the page of {flag}")
 
 for name in ["index.md", *pages]:
     if name not in nav:

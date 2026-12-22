@@ -2,6 +2,10 @@
 # Flags come from .env (the `flag` field names the variable). Placeholders in
 # descriptions: {web} {docs} {relay} {catcher} {registry} {sftp} {writeups}.
 # Hint costs are fixed values: 10, 25 and 50 % of the challenge's points.
+# After the hints comes the walkthrough: a last hint that links to the `writeup`
+# page and costs walkthrough_cost % of the points, as much as hints 2 and 3
+# together. CTFd only unlocks a hint the player can pay for from their score.
+walkthrough_cost: 75
 
 ctf:
   name: Pipelyn CTF
@@ -23,6 +27,9 @@ ctf:
     | SFTP | `{sftp}` |
 
     Start with **Welcome**: its flag is in Mila's notes, `player/generated/notes-mila.md`.
+    Stuck? Every challenge has three hints, and after them its walkthrough. A walkthrough
+    costs three quarters of the challenge's points, and the scoreboard shows how many each
+    player read.
     The source of the API, the engine and the agent is in the lab's folder. Reading it is part of
     the game.
 
@@ -47,6 +54,7 @@ challenges:
     level: Easy
     value: 100
     flag: FLAG_01
+    writeup: 01-silent-scanner
     description: |
       Security says every image is scanned every night, so the cell's API image `cell/api` must be
       clean. Pipelyn's CI page shows the scans.
@@ -64,6 +72,7 @@ challenges:
     level: Easy
     value: 100
     flag: FLAG_02
+    writeup: 02-key-with-a-memory
     description: |
       Mila moved from Finance to Marketing last month. Her Finance role is gone, so Finance's
       pipelines and runs are closed to her. Her notes still hold the API key she made for the
@@ -81,6 +90,7 @@ challenges:
     level: Easy
     value: 100
     flag: FLAG_03
+    writeup: 03-behind-the-basepath
     description: |
       HR shares its SFTP connection `hr-sftp` with Marketing, so Marketing can fetch the weekly
       report. The connection's base path is `/upload`; everything else on that server is HR's.
@@ -97,6 +107,7 @@ challenges:
     level: Medium
     value: 200
     flag: FLAG_04
+    writeup: 04-wrong-schedule
     description: |
       HR runs the pipeline `payroll` every night. Its schedule must not be paused during month
       close. Can Marketing stop it?
@@ -113,6 +124,7 @@ challenges:
     level: Medium
     value: 200
     flag: FLAG_05
+    writeup: 05-redirected
     description: |
       Finance shares the REST connection `crm-prod` with Marketing and HR. Mila may build steps on
       it, but its API key is never shown, not in the GUI and not in the API.
@@ -130,6 +142,7 @@ challenges:
     level: Medium
     value: 200
     flag: FLAG_06
+    writeup: 06-relay-backdoor
     description: |
       The relay runs on its own port, `{relay}`. The cell's Helm values in
       `player/generated/cell-values.yaml` say it is the same image as the API.
@@ -146,6 +159,7 @@ challenges:
     level: Medium
     value: 200
     flag: FLAG_07
+    writeup: 07-six-addresses
     description: |
       A webhook's **Send test** shows the response status and its first 64 bytes. Pipelyn refuses
       to send webhooks to internal addresses.
@@ -162,6 +176,7 @@ challenges:
     level: Medium
     value: 200
     flag: FLAG_08
+    writeup: 08-one-registry
     description: |
       The agent installation bundle, `player/generated/agent-bundle.md`, comes with a read-only
       credential to pull the agent image from `{registry}`.
@@ -178,6 +193,7 @@ challenges:
     level: Hard
     value: 300
     flag: FLAG_09
+    writeup: 09-tailored-spec
     description: |
       With the key from One Registry you are an Admin. But even an Admin cannot read a connection's
       secret back: Pipelyn only ever shows `has_secret`. Right?
@@ -195,6 +211,7 @@ challenges:
     level: Hard
     value: 300
     flag: FLAG_10
+    writeup: 10-customers-folder
     description: |
       HR's server runs a Pipelyn agent in pool `hr-onprem`. The same server keeps a customer's SSH
       key in `/srv/customer/.ssh/`. You cannot reach that server; it only talks to the relay.
@@ -211,6 +228,7 @@ challenges:
     level: Hard
     value: 300
     flag: FLAG_11
+    writeup: 11-ghost-in-the-pool
     description: |
       Ravi, an HR analyst, opens a canvas on pool `hr-onprem` every minute to check payroll. His
       queries never leave HR's pool, and HR's pool takes no new agents.
@@ -225,6 +243,7 @@ challenges:
     category: Chain
     value: 500
     flag: FLAG_FINAL
+    writeup: payday
     description: |
       Everything so far was a finding. Now chain them: from the agent bundle to the 2026 payroll.
 

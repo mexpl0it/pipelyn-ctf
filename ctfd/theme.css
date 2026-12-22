@@ -41,3 +41,7 @@ LOCKED_ROW .challenge-button {
 .btn-info:hover, .btn-primary:hover { background: var(--pl-brand-ink) !important; border-color: var(--pl-brand-ink) !important; }
 .btn { letter-spacing: 0 !important; font-family: var(--pl-ui); }
 .table thead th { border-bottom-color: var(--pl-line); color: var(--pl-ink-2); }
+/* The walkthrough: the last hint, dark so it reads as the expensive one. */
+.btn.pl-walkthrough { background: var(--pl-slate) !important; border-color: var(--pl-slate) !important; }
+.btn.pl-walkthrough:hover { background: var(--pl-ink) !important; }
+#scoreboard td.pl-walk { color: var(--pl-ink-2); }

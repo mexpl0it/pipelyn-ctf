@@ -301,9 +301,8 @@ services:
       - ctfd:/var/ctfd
     networks: [app]
 
-  # The writeups: `make writeups`, then http://pipelyn.localhost:8001.
+  # The writeups, http://pipelyn.localhost:8001: each page is a challenge's walkthrough in CTFd.
   writeups:
-    profiles: [writeups]
     build:
       context: .
       dockerfile: writeups/Dockerfile

@@ -1,7 +1,9 @@
 #!/bin/bash
 # The scoreboard: CTFd on port 8000 accepts this instance's flags with the
 # spec's points, hint costs and unlock order. A fresh player registers and
-# solves everything in order; the total is 2,750.
+# solves everything in order; the total is 2,750. Then the player unlocks a
+# walkthrough: it costs 75% of the challenge's points, links to the writeup page,
+# and the scoreboard can see it.
 . "$(dirname "$0")/../lib.sh"
 CTFD=${CTFD:-http://proxy:8000}
 
@@ -51,8 +53,12 @@ def attempt(cid, flag):
     return r.json()["data"]["status"]
 
 
+def hints(cid):
+    return c.get(f"/api/v1/challenges/{cid}").json()["data"]["hints"]
+
+
 def hint_costs(cid):
-    return [h["cost"] for h in c.get(f"/api/v1/challenges/{cid}").json()["data"]["hints"]]
+    return [h["cost"] for h in hints(cid)]
 
 
 # The board: the theme header carries the story order and, for each locked tile, the challenge
@@ -73,7 +79,9 @@ check("at the start Welcome and challenges 1-4 are open", ",".join(sorted(opened
       "Behind the basePath,Key with a Memory,Silent Scanner,Welcome,Wrong Schedule")
 check("Welcome is worth 50", opened["Welcome"]["value"], 50)
 check("an Easy challenge is worth 100", opened["Silent Scanner"]["value"], 100)
-check("Silent Scanner has three hints at 10, 25 and 50", hint_costs(opened["Silent Scanner"]["id"]), [10, 25, 50])
+check("Silent Scanner has hints at 10, 25 and 50, then its walkthrough at 75",
+      hint_costs(opened["Silent Scanner"]["id"]), [10, 25, 50, 75])
+check("Welcome has no hints and no walkthrough", hint_costs(opened["Welcome"]["id"]), [])
 check("a wrong flag is refused", attempt(opened["Silent Scanner"]["id"], "PIPE{nope_00000000}"), "incorrect")
 check("another challenge's flag is refused", attempt(opened["Silent Scanner"]["id"], FLAGS["Key with a Memory"]),
       "incorrect")
@@ -84,15 +92,40 @@ for title in ORDER:
         check(f"{title} is open when its turn comes", "locked", "open")
         continue
     if title == "Tailored Spec":
-        check("a Hard challenge is worth 300 with hints at 30, 75 and 150",
-              [opened[title]["value"], hint_costs(opened[title]["id"])], [300, [30, 75, 150]])
+        check("a Hard challenge is worth 300 with hints at 30, 75 and 150 and its walkthrough at 225",
+              [opened[title]["value"], hint_costs(opened[title]["id"])], [300, [30, 75, 150, 225]])
     if title == "Payday":
-        check("Payday is worth 500", opened[title]["value"], 500)
+        check("Payday is worth 500, with only its walkthrough, at 375",
+              [opened[title]["value"], hint_costs(opened[title]["id"])], [500, [375]])
     check(f"the flag of {title} is accepted", attempt(opened[title]["id"], FLAGS[title]), "correct")
     if title == "Behind the basePath":
         check("solving challenge 3 opens Redirected", "Redirected" in open_challenges(), True)
 
-check("all 13 challenges solved: 2,750 points", c.get("/api/v1/users/me").json()["data"]["score"], 2750)
+me = c.get("/api/v1/users/me").json()["data"]
+check("all 13 challenges solved: 2,750 points", me["score"], 2750)
+
+# Walkthroughs: the last hint of challenges 1-11 and Payday. The theme knows which hints they are.
+opened = open_challenges()
+last = {name: hints(ch["id"])[-1]["id"] for name, ch in opened.items() if hints(ch["id"])}
+walk = cfg.get("walkthroughs", {})
+check("every challenge but Welcome ends with its walkthrough",
+      sorted(name for name, hid in last.items() if str(hid) in walk), sorted(set(ORDER) - {"Welcome"}))
+hid = last["Silent Scanner"]
+r = c.post("/api/v1/unlocks", json={"target": hid, "type": "hints"}, headers={"CSRF-Token": csrf})
+check("unlocking a walkthrough works", r.status_code, 200)
+content = c.get(f"/api/v1/hints/{hid}").json()["data"].get("content", "")
+url = re.search(r"\((http://[^)]+)\)", content)
+check("the walkthrough links to its writeup page", url.group(1) if url else content,
+      "http://pipelyn.localhost:8001/01-silent-scanner.html")
+page = httpx.get(url.group(1).replace("pipelyn.localhost", "proxy"), timeout=30) if url else None
+check("the writeup page is up with the lab", [page.status_code, "Silent Scanner" in page.text] if page else None,
+      [200, True])
+check("a walkthrough costs points: 2,675 left", c.get("/api/v1/users/me").json()["data"]["score"], 2675)
+awards = httpx.get(f"{base}/api/v1/users/{me['id']}/awards", timeout=30).json()["data"]
+check("anyone can see the walkthrough on the player's record",
+      [(a["name"], a["value"]) for a in awards], [(f"Hint {hid}", -75)])
+scoreboard = httpx.get(f"{base}/scoreboard", timeout=30).text
+check("the scoreboard counts walkthroughs per player", "pipelynWalkthroughColumn" in scoreboard, True)
 PY
 )
 while IFS=$'\t' read -r desc got want; do

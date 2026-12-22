@@ -48,7 +48,7 @@ the CTF adds are appended to it. After updating to a newer version, press **Rese
 | `make reset` | Wipe all state and start fresh from the seed |
 | `make logs` | Follow the logs |
 | `make test` | Instructors: fresh stack, every control test, solve script and writeup, then a fresh lab again (about three minutes; wipes progress) |
-| `make writeups` | Instructors: serve the writeups on port 8001 (spoilers) |
+| `make writeups` | Rebuild the writeup site after editing `writeups/docs/` |
 
 The **Lab** strip at the bottom of Pipelyn shows the lab clock and who you are signed in as.
 **Reset lab** puts the platform data back to its starting state without restarting anything.
@@ -67,26 +67,31 @@ setup. If a tool cannot resolve it, use `127.0.0.1` instead.
 | 2222 | SFTP |
 | 9000 | Request catcher: see what reaches it at <http://pipelyn.localhost:9000> |
 | 8000 | CTFd scoreboard |
-| 8001 | Writeups (instructors, `make writeups`) |
+| 8001 | Writeups (spoilers: each page is a walkthrough in CTFd) |
 
 ## Scoreboard and writeups
 
 **CTFd** at <http://pipelyn.localhost:8000> holds the challenges, their hints (paid for with
 points) and the scoreboard. Players register their own account. Challenges open in order: each
 one after the challenge it builds on, and Payday after Tailored Spec. The board follows the
-story, and a locked challenge shows which challenge opens it. The texts and hints live
-in `ctfd/challenges.yml`; every time CTFd starts it syncs them, with this instance's flags from
-`.env`. The admin account is `admin`, with `CTFD_ADMIN_PASSWORD` from `.env` (change it there and
-restart CTFd to change it).
+story, and a locked challenge shows which challenge opens it. After a challenge's three hints
+comes its **walkthrough**: unlocking it costs three quarters of the challenge's points (as much
+as hints 2 and 3 together, `walkthrough_cost` in `ctfd/challenges.yml`) and gives the link to
+its writeup page, and the scoreboard has a column with each player's number of walkthroughs.
+CTFd only unlocks what a player can pay from their score, so the first walkthrough comes after a
+solved challenge or two. The texts and hints live in `ctfd/challenges.yml`; every time CTFd
+starts it syncs them, with this instance's flags from `.env`. The admin account is `admin`, with
+`CTFD_ADMIN_PASSWORD` from `.env` (change it there and restart CTFd to change it).
 
-The **writeups** are spoilers, for instructors and for after the game: run `make writeups` and
-open <http://pipelyn.localhost:8001>. Each page starts with the challenge's hints, one at a time,
-and then reads like a finding in a pentest report: a finding card with severity, CWE and OWASP
-category, the code that decides, the normal behaviour, every step of the exploit as commands
-with their responses, how a defender would spot the attack, a fix as a diff, and references.
-The pages are in `writeups/docs/`, and `make test` runs every page's commands against a fresh
-lab, so they keep working when the code changes; a defender's command must also find the attack
-the page just made.
+The **writeups** are spoilers. They run with the lab at <http://pipelyn.localhost:8001>, so the
+walkthroughs in CTFd always open; the site itself has no login (and the pages are in the repo),
+so the scoreboard only counts players who go through CTFd. Each page starts with the challenge's
+hints, one at a time, and then reads like a finding in a pentest report: a finding card with
+severity, CWE and OWASP category, the code that decides, the normal behaviour, every step of the
+exploit as commands with their responses, how a defender would spot the attack, a fix as a diff,
+and references. The pages are in `writeups/docs/` (`make writeups` rebuilds the site after an
+edit), and `make test` runs every page's commands against a fresh lab, so they keep working when
+the code changes; a defender's command must also find the attack the page just made.
 
 `pipelyn.localhost` is your own machine, so a full port scan of it also finds whatever else
 you run locally. Scan the lab's ports: `nmap -sV -p 8080,8443,5000,2222,9000 pipelyn.localhost`

@@ -76,9 +76,21 @@ def sync_admin() -> None:
         admin.password = password  # the model hashes it
 
 
-def sync_challenges(spec: dict, urls: dict) -> dict:
+def hint_list(item: dict, spec: dict, urls: dict) -> list[tuple[str, str, int]]:
+    """(title, content, cost) of a challenge's hints: three hints, then its walkthrough."""
+    value = item["value"]
+    out = [(f"Hint {n + 1}", text, round(value * (10, 25, 50)[n] / 100)) for n, text in enumerate(item.get("hints", []))]
+    if item.get("writeup"):
+        url = f"{urls['writeups']}/{item['writeup']}.html"
+        out.append(("Walkthrough", f"Every step from start to flag, as commands with their responses: [the walkthrough]({url})",
+                    round(value * spec["walkthrough_cost"] / 100)))
+    return out
+
+
+def sync_challenges(spec: dict, urls: dict) -> tuple[dict, dict]:
+    """Returns the challenges by name, and the walkthrough hints' ids with their challenge."""
     existing = {c.name: c for c in Challenges.query.all()}
-    by_name = {}
+    by_name, walkthroughs = {}, {}
     for item in spec["challenges"]:
         ch = existing.get(item["name"]) or Challenges(name=item["name"], type="standard")
         ch.description = fill(item["description"], urls)
@@ -95,16 +107,21 @@ def sync_challenges(spec: dict, urls: dict) -> dict:
             db.session.delete(extra)
 
         hints = Hints.query.filter_by(challenge_id=ch.id).order_by(Hints.id).all()
-        for n, text in enumerate(item.get("hints", [])):
+        wanted = hint_list(item, spec, urls)
+        for n, (title, content, cost) in enumerate(wanted):
             hint = hints[n] if n < len(hints) else Hints(challenge_id=ch.id)
-            hint.title, hint.type, hint.content = f"Hint {n + 1}", "standard", text
-            hint.cost = round(item["value"] * (10, 25, 50)[n] / 100)
+            hint.title, hint.type, hint.content, hint.cost = title, "standard", content, cost
             db.session.add(hint)
+            if title == "Walkthrough":
+                db.session.flush()
+                walkthroughs[str(hint.id)] = item["name"]
+        for extra in hints[len(wanted):]:
+            db.session.delete(extra)
 
     for name, ch in by_name.items():
         after = spec.get("after", {}).get(name)
         ch.requirements = {"prerequisites": [by_name[after].id], "anonymize": True} if after else None
-    return by_name
+    return by_name, walkthroughs
 
 
 def _hash_code(text: str) -> int:
@@ -151,18 +168,73 @@ window.BETA_sortChallenges = function (chals) {
 """
 
 
-def sync_theme(spec: dict, by_name: dict) -> None:
+# Walkthroughs are hints to CTFd. This names their buttons, and adds a column to the scoreboard
+# with each player's number of walkthroughs: CTFd records every unlock as a public award
+# "Hint <id>" with the cost as a negative value.
+WALKTHROUGHS = r"""
+(function () {
+  var cfg = function () { return JSON.parse(document.getElementById("pipelyn-board").textContent); };
+  var walk = function (id) { return Object.prototype.hasOwnProperty.call(cfg().walkthroughs, String(id)); };
+  function nameButtons(root) {
+    root.querySelectorAll(".load-hint[data-hint-id]").forEach(function (btn) {
+      if (btn.classList.contains("pl-walkthrough") || !walk(btn.getAttribute("data-hint-id"))) return;
+      btn.classList.add("pl-walkthrough");
+      var label = btn.querySelector("small") || btn;
+      label.textContent = label.textContent.replace("Unlock Hint", "Unlock the walkthrough").replace("View Hint", "View the walkthrough");
+    });
+  }
+  function pipelynWalkthroughColumn(table) {
+    var head = table.querySelector("thead tr");
+    if (head && !head.querySelector(".pl-walk")) {
+      var th = document.createElement("td");
+      th.className = "pl-walk";
+      th.innerHTML = "<b>Walkthroughs</b>";
+      head.appendChild(th);
+    }
+    table.querySelectorAll("tbody tr").forEach(function (row) {
+      if (row.querySelector(".pl-walk")) return;
+      var cell = document.createElement("td");
+      cell.className = "pl-walk";
+      row.appendChild(cell);
+      var link = row.querySelector("a[href*='/users/'], a[href*='/teams/']");
+      var id = link && link.getAttribute("href").match(/\/(?:users|teams)\/(\d+)/);
+      if (!id) return;
+      fetch("/api/v1/users/" + id[1] + "/awards", { credentials: "same-origin" })
+        .then(function (r) { return r.json(); })
+        .then(function (r) {
+          var read = (r.data || []).filter(function (a) { return /^Hint \d+$/.test(a.name) && walk(a.name.slice(5)); });
+          cell.textContent = read.length ? String(read.length) : "";
+          cell.title = read.map(function (a) { return cfg().walkthroughs[a.name.slice(5)]; }).join(", ");
+        });
+    });
+  }
+  document.addEventListener("DOMContentLoaded", function () {
+    nameButtons(document);
+    new MutationObserver(function () { nameButtons(document); }).observe(document.body, { childList: true, subtree: true });
+    var table = document.querySelector("#scoreboard table");
+    if (table) {
+      pipelynWalkthroughColumn(table);
+      new MutationObserver(function () { pipelynWalkthroughColumn(table); })
+        .observe(table.querySelector("tbody"), { childList: true });
+    }
+  });
+})();
+"""
+
+
+def sync_theme(spec: dict, by_name: dict, walkthroughs: dict) -> None:
     after = spec.get("after", {})
     board = {
         "order": [item["name"] for item in spec["challenges"]],
         "locked": {str(by_name[name].id): prereq for name, prereq in after.items()},
+        "walkthroughs": walkthroughs,
     }
     css = (Path(__file__).parent / "theme.css").read_text()
     css = css.replace("LOCKED_ROW", f'[id="{_hash_code("Locked")}-row"]')
     data = json.dumps(board).replace("</", "<\\/")
     set_config("theme_header", f'<style id="pipelyn-theme">{css}</style>\n'
                                f'<script id="pipelyn-board" type="application/json">{data}</script>\n'
-                               f"<script>{SORT_HOOK}</script>")
+                               f"<script>{SORT_HOOK}{WALKTHROUGHS}</script>")
 
 
 def main() -> None:
@@ -173,7 +245,7 @@ def main() -> None:
         setup(spec["ctf"], urls)
         sync_admin()
         sync_index(spec["ctf"], urls)
-        sync_theme(spec, sync_challenges(spec, urls))
+        sync_theme(spec, *sync_challenges(spec, urls))
         db.session.commit()
         cache.clear()
         print(f"pipelyn: {len(spec['challenges'])} challenges in sync")

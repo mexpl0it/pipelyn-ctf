@@ -2,7 +2,9 @@
 
 !!! warning "Spoilers"
     Every page solves a challenge from start to flag. Try the challenge first. Each page opens with
-    the challenge's hints, one at a time, before anything gives the solution away.
+    the challenge's hints, one at a time, before anything gives the solution away. Playing? Open a
+    page through its walkthrough in CTFd, the last hint of each challenge: it costs three quarters
+    of the challenge's points, and the scoreboard shows it.
 
 Each challenge is one finding from a pentest of a data platform, written the way you would report it:
 
