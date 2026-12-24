@@ -37,6 +37,12 @@ for page in "$PAGES"/[0-9][0-9]-*.md "$PAGES"/payday.md; do
 	else
 		_bad "$name: the writeup's commands end with its flag" "$(tail -n 15 <<<"$out")"
 	fi
+	wrong=$(python3 "$HERE/extract.py" examples "$page" <<<"$out")
+	if [ -z "$wrong" ]; then
+		_ok "$name: its example answers are what the lab answers"
+	else
+		_bad "$name: its example answers are what the lab answers" "not in the output: $wrong"
+	fi
 	# A defender's command proves itself too: it must find the attack the page just made.
 	while IFS= read -r needle; do
 		[ -n "$needle" ] || continue

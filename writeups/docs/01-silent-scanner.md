@@ -210,7 +210,7 @@ curl -s "$PIPELYN/api/v1/ci/runs?event=schedule" -H "Authorization: Bearer $MILA
 ```
 
 ```text
-last good nightly scan: 2026-11-29T03:00:00Z
+last good nightly scan: 2026-11-26T03:00:00Z
 ```
 
 <!-- detect: last good nightly scan: 20 -->
