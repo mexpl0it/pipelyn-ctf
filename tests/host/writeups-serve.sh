@@ -50,6 +50,15 @@ check("a lab with the default name and ports serves the built site", serve.prepa
 odd = serve.prepare(site, tmp / "out3", {"LAB_HOST": 'x"><script>alert(1)</script>', "PORT_WEB": "80;rm"})
 check("an odd LAB_HOST or port is ignored", odd == site)
 
+# In a class the pages would give every answer away: closed, until someone opens them.
+check("a lab of your own has its writeups open", serve.is_open({}) and serve.is_open({"BIND_ADDR": "127.0.0.1"}))
+check("a lab that plays for a class has them closed", not serve.is_open({"CLASS_TEAM": "team-01"}))
+check("so has a lab that is hosted for others", not serve.is_open({"BIND_ADDR": "10.8.3.1"}))
+check("WRITEUPS_SITE=open opens them", serve.is_open({"CLASS_TEAM": "team-01", "BIND_ADDR": "10.8.3.1", "WRITEUPS_SITE": "open"}))
+check("and WRITEUPS_SITE=closed closes them", not serve.is_open({"WRITEUPS_SITE": "closed"}))
+check("the closed page says how to open them, and holds no writeup",
+      "make writeups-open" in serve.CLOSED and "PIPELYN=" not in serve.CLOSED)
+
 print("  -- host writeups-serve checks passed" if not fails else "")
 sys.exit(1 if fails else 0)
 PY

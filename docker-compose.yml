@@ -309,14 +309,17 @@ services:
       - ctfd:/var/ctfd
     networks: [app]
 
-  # The writeups, http://pipelyn.localhost:8001: each page is a challenge's walkthrough in CTFd.
+  # The writeups, http://pipelyn.localhost:8001; CTFd plays them as walkthroughs.
   writeups:
     build:
       context: .
       dockerfile: writeups/Dockerfile
     image: pipelyn/writeups:dev
     restart: unless-stopped
-    environment:  # writeups/serve.py shows the lab's own name and ports in the pages
+    environment:  # writeups/serve.py shows the lab's own name and ports, and is closed in a class
+      WRITEUPS_SITE: ${WRITEUPS_SITE:-}
+      CLASS_TEAM: ${CLASS_TEAM:-}
+      BIND_ADDR: ${BIND_ADDR:-127.0.0.1}
       LAB_HOST: ${LAB_HOST:-pipelyn.localhost}
       PORT_WEB: ${PORT_WEB:-8080}
       PORT_RELAY: ${PORT_RELAY:-8443}

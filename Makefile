@@ -7,7 +7,7 @@ export COMPOSE_BAKE ?= false
 # service when compose creates containers in parallel. Costs a few seconds.
 export COMPOSE_PARALLEL_LIMIT ?= 1
 
-.PHONY: help env build up down reset test test-host test-classroom writeups logs ps \
+.PHONY: help env build up down reset test test-host test-classroom writeups writeups-open logs ps \
 	classroom classroom-up classroom-down classroom-copies join student-kit test-hosted
 
 help:
@@ -16,6 +16,7 @@ help:
 	@echo "make reset    stop it, wipe all state, start fresh from the seed"
 	@echo "make test     fresh stack + every test and writeup, then a fresh lab again"
 	@echo "make writeups rebuild the writeup site after editing writeups/docs/"
+	@echo "make writeups-open  open the writeup site of a class's lab, after the session"
 	@echo "make logs     follow the logs"
 	@echo "make ps       show containers"
 	@echo
@@ -66,6 +67,7 @@ test: test-host env
 	$(COMPOSE) --profile test run --rm tester
 	DOCKER="$(DOCKER)" sh tests/hosted/run.sh
 	COMPOSE="$(COMPOSE)" sh tests/classroom/run.sh
+	DOCKER="$(DOCKER)" sh tests/upgrade/run.sh
 	@echo "Tests passed. Leaving a fresh lab: the tests' players, pools and agents are wiped."
 	$(MAKE) reset
 
@@ -102,6 +104,11 @@ test-hosted: env
 writeups: env
 	$(COMPOSE) up -d --build writeups
 	@. ./.env && echo "Writeups: http://$${LAB_HOST:-pipelyn.localhost}:$${PORT_WRITEUPS:-8001}"
+
+# After a session: a class's lab keeps its writeups closed until then (writeups/serve.py).
+writeups-open: env
+	@rest=$$(grep -v '^WRITEUPS_SITE=' .env) && printf '%s\nWRITEUPS_SITE=open\n' "$$rest" > .env
+	$(MAKE) writeups
 
 logs: env
 	$(COMPOSE) logs -f --tail 50
