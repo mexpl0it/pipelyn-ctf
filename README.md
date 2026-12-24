@@ -1,9 +1,10 @@
 # Pipelyn CTF
 
-Pipelyn is a fictional SaaS data platform with a few leaks. You are **Mila de Vries**, a
-Builder in the Marketing workspace of the customer **Brouwerij Hoppa**. Starting from her
-account, an old API key in her notes and the source code of the platform, you work your way
-from small authorization slips to the salary data of another department.
+Pipelyn is a fictional SaaS data platform with a few leaks. Its customer **Brouwerij Hoppa** has an
+old pentest report that says all is well, and asks you to look again. Starting from the account of
+**Mila de Vries**, a Builder in the Marketing workspace, an old API key in her notes and the source
+code of the platform, you work your way from small authorization slips to the salary data of another
+department.
 
 It is a whitebox CTF for security students (roughly HTB Easy to Medium): eleven challenges,
 each based on a finding from a real penetration test, plus a final chain. Every challenge has
@@ -39,7 +40,8 @@ Then open the scoreboard at <http://pipelyn.localhost:8000>. Its start page is y
 walks you through the first steps, shows your next challenge, and links everything in the lab.
 In short:
 
-1. Sign up on the scoreboard.
+1. Sign up on the scoreboard and walk through the story: who asks for the pentest, the old report,
+   how Pipelyn works, where everything is, and your goal. It takes a few minutes.
 2. Open Pipelyn at <http://pipelyn.localhost:8080> and press **Sign in as Mila** (or use her
    password).
 3. Read her notes under **Files** (<http://pipelyn.localhost:8080/files>), or on disk in
@@ -56,6 +58,7 @@ In short:
 | `make logs` | Follow the logs |
 | `make test` | Instructors: fresh stack, every control test, solve script and writeup, then a fresh lab again (about three minutes; wipes progress) |
 | `make writeups` | Rebuild the writeup site after editing `writeups/docs/` |
+| `make writeups-open` | Open the writeup site on a lab that keeps it closed, after a class |
 | `make join TEAM=<file>` | Play this lab as a team of a class, with the team file from the instructor (resets the lab; see [INSTRUCTORS.md](INSTRUCTORS.md#classrooms)) |
 | `make classroom TEAMS=<n>` | Instructors: make a class, then `make classroom-up` (`TEAMS=open` for an open scoreboard; see [INSTRUCTORS.md](INSTRUCTORS.md)) |
 | `make student-kit` | Instructors: the kit for the team that plays on this lab from its own laptops (see [INSTRUCTORS.md](INSTRUCTORS.md#hosting-a-course)) |
@@ -77,14 +80,15 @@ setup. If a tool cannot resolve it, use `127.0.0.1` instead.
 | 2222 | SFTP |
 | 9000 | Request catcher: see what reaches it at <http://pipelyn.localhost:9000> |
 | 8000 | CTFd scoreboard |
-| 8001 | Writeups (spoilers: CTFd plays them as walkthroughs) |
+| 8001 | Writeups (spoilers: CTFd plays them as walkthroughs); closed while the lab plays for a class |
 
 ## Scoreboard and writeups
 
 **CTFd** at <http://pipelyn.localhost:8000> holds the challenges, their hints (paid for with
 points) and the scoreboard. Its start page walks a player from signing up to their next
 challenge, and its menu leads to the challenges, the scoreboard, the files and the lab guide.
-Players sign up with their own account. Challenges open in order: each one after the challenge it builds on,
+Players sign up with their own account. Before the challenges open, each player walks through a
+short story once (`story_first` in `ctfd/challenges.yml` switches it off). Challenges open in order: each one after the challenge it builds on,
 and Payday after Tailored Spec. The board follows the story, and a locked challenge shows which
 challenge opens it.
 
@@ -106,8 +110,9 @@ every player's progress, who is stuck, how to handle the usual requests during a
 walkthrough, and the instructors' guide.
 
 The **writeups** are spoilers. The walkthroughs are made from them: every `###` heading is a step.
-They also run as a site with the lab, at <http://pipelyn.localhost:8001>. It has no login (and the
-pages are in the repo), so the scoreboard only counts players who go through CTFd. Each page starts with the challenge's
+They also run as a site with the lab, at <http://pipelyn.localhost:8001>. It has no login, so it stays
+closed on a lab that plays for a class or is hosted for others, until `make writeups-open`. The pages
+are in the repo too, so the scoreboard only counts players who go through CTFd. Each page starts with the challenge's
 hints, one at a time, and then reads like a finding in a pentest report: a finding card with
 severity, CWE and OWASP category, the code that decides, the normal behaviour, every step of the
 exploit as commands with their responses, how a defender would spot the attack, a fix as a diff,

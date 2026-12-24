@@ -11,6 +11,10 @@ need only the [README](README.md) and, once it runs, the scoreboard's start page
   After that it shows their next challenge. The menu leads to the challenges, the scoreboard, the
   lab guide, and the lab's files: Mila's notes and the source code. Hints and walkthroughs open
   there too.
+- **A story comes first.** Before the challenges open, every player walks through six short screens:
+  the customer's request, an old pentest report that proves nothing, how Pipelyn works, Mila's
+  account, how to play and the goal. It is a good start for a class discussion: what is wrong with
+  that report? `story_first: false` in `ctfd/challenges.yml` skips it for a group that knows it.
 - **Every player or team has a lab of its own**: its own flags, its own Mila and its own request
   catcher, so nobody sees anyone else's work. One machine runs one lab.
 - **You are the facilitator.** Sign in to the scoreboard as `admin` and open **Facilitator** in
@@ -91,6 +95,9 @@ Players can also share one lab, with `BIND_ADDR` set on a closed classroom netwo
 share Mila's account and the flags, and the request catcher shows every player's exfiltrated
 data, flags included, to everyone.
 
+The writeups explain why every attack works, how to detect it and the fix. A lab that plays for a class
+keeps its writeup site closed. Have each team run `make writeups-open` in the lab's folder to open it.
+
 ## Hosting a course
 
 Your students play from their own laptops and nobody installs Docker: you host one lab per team
@@ -142,7 +149,7 @@ every team.
    - a README with the lab's addresses, the hosts line that points `pipelyn.lab` at `10.8.3.1`,
      and the team's name and password for the scoreboard.
 
-   Students run the writeups' commands from the kit's folder, with `./scanner` and `./agentctl`
+   Students run the walkthroughs' commands from the kit's folder, with `./scanner` and `./agentctl`
    in place of `docker compose run --rm scanner` and `agentctl`.
 
 **On the day**, give each team its kit and the scoreboard's address. The start page takes them
@@ -157,6 +164,9 @@ and the lab starts fresh. Add this cron line on each team's VM:
 
 With rootless Podman, put the `DOCKER_HOST` your shell uses at the top of the crontab: cron does
 not set it.
+
+The writeup site stays closed on a hosted lab. After the course, run `make writeups-open` on each
+team's VM to open it.
 
 Students never get the team file or a shell on the VM, so they cannot read their flags: they
 have to earn them. `make test` plays every writeup from a stand-in laptop with only a kit
@@ -221,6 +231,9 @@ A walkthrough opens with any score, so nobody stays stuck, and the next challeng
 scoreboard counts the walkthroughs each player or team opened before solving; after their own
 solve it costs nothing. To give a hint away, award its cost first: open the player or team in the
 admin and add an award.
+
+**A walkthrough opened by mistake**, or for a team you want to help: the Facilitator page lists every
+opened walkthrough with **Undo**. The challenge then counts in full again.
 
 **To demonstrate a challenge**, open its walkthrough from the Facilitator page and play it on the
 big screen, one step at a time. Opening it as admin costs nobody points.
