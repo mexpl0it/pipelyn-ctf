@@ -8,7 +8,7 @@
 CTFD=${CTFD:-http://proxy:8000}
 
 results=$(python3 - "$CTFD" <<'PY'
-import os, re, secrets, socket, sys, time
+import html, os, re, secrets, socket, sys, time
 import httpx
 
 base = sys.argv[1]
@@ -116,6 +116,17 @@ seen = admin.get(f"/admin/users/{uid}").text
 mine = socket.gethostbyname(socket.gethostname())
 check("the admin sees the player's own address", mine in seen, True)
 check("a player cannot pass off another address", "203.0.113.9" in seen, False)
+
+# The facilitator page (ctfd/plugin): the course, each team's progress, and the flag copies.
+desk = html.unescape(admin.get("/admin/pipelyn").text)
+check("the facilitator page names a hosted course of two teams on the labs' name",
+      "A hosted course of 2 teams" in desk and "pipelyn.lab" in desk, True)
+row = re.search(r"<tr[^>]*>\s*<td><a [^>]*>team-02</a>.*?</tr>", desk, re.S)
+cells = [re.sub(r"<[^>]+>", "", c).strip() for c in re.findall(r"<td[^>]*>(.*?)</td>", row.group(0), re.S)] if row else []
+check("it shows team-02's members, score, solves and walkthrough",
+      cells[1:4] + cells[7:8], ["1", "25", "1 of 13", "1"])
+check("it lists the flag team-01 took from team-02", "submitted team-02's flag for Welcome" in desk, True)
+check("the start page tells the facilitator where the page is", 'href="/admin/pipelyn"' in admin.get("/").text, True)
 PY
 )
 while IFS=$'\t' read -r desc got want; do

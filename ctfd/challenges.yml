@@ -10,31 +10,18 @@ walkthrough_cost: 75
 ctf:
   name: Pipelyn CTF
   description: A data platform with leaks. Eleven findings and one chain.
-  index: |
-    # Pipelyn CTF
-
+  # The start page (ctfd/plugin/templates/start.html) shows the story, the steps to begin, the
+  # lab's links, how hints work and these rules.
+  story: |
     Pipelyn moves data for small companies: connections to customer systems, pipelines,
     schedules, and agents that run close to the data. One of its customers, Brouwerij Hoppa,
-    asked for a pentest. You play **Mila de Vries**, a Builder in Hoppa's Marketing workspace.
-
-    | | |
-    |---|---|
-    | Pipelyn | [{web}]({web}) — press **Sign in as Mila** |
-    | Pipelyn docs | [{docs}]({docs}) |
-    | Request catcher | [{catcher}]({catcher}) |
-    | Relay | `{relay}` |
-    | Registry | `{registry}` |
-    | SFTP | `{sftp}` |
-
-    Start with **Welcome**: its flag is in Mila's notes, `player/generated/notes-mila.md`.
-    Stuck? Every challenge has three hints, and after them its walkthrough. A walkthrough
-    costs three quarters of the challenge's points, and the scoreboard shows how many each
-    player read.
-    The source of the API, the engine and the agent is in the lab's folder. Reading it is part of
-    the game.
-
-    Rules: only attack the Pipelyn stack, no denial of service. Flags look like `PIPE{...}` and
-    differ per instance.
+    asked for a pentest. You play **Mila de Vries**, a Builder in Hoppa's Marketing workspace,
+    with her account, an old API key in her notes, and the source of the API, the engine and
+    the agent. Reading the source is part of the game.
+  rules: |
+    - Only attack the Pipelyn stack, and no denial of service. If something breaks, press
+      **Reset lab** at the bottom of Pipelyn.
+    - Flags look like `PIPE{...}` and differ per lab, so someone else's flag will not work.
 
 challenges:
   - name: Welcome

@@ -1,47 +1,169 @@
 /* CTFd in the lab's colours: the same tokens as the Pipelyn GUI and the writeups.
-   Injected through CTFd's theme_header by ctfd/import.py; CTFd's own theme stays untouched. */
+   Injected through CTFd's theme_header by ctfd/import.py, after CTFd's own stylesheets. The start
+   page, menu and sign-in pages are the plugin's templates (ctfd/plugin/templates); the rest is
+   CTFd's core theme, restyled here. */
 :root {
   --pl-steel: #e6eae8; --pl-steel-soft: #f2f4f3; --pl-surface: #fff; --pl-ink: #18211f; --pl-ink-2: #4b5a56;
-  --pl-ink-3: #6f7d79; --pl-line: #c7d0cc; --pl-slate: #1d2927; --pl-on-slate: #dfe7e4; --pl-brand: #1f5c99;
-  --pl-brand-ink: #174a7d; --pl-ok: #2c7a4b; --pl-ok-bg: #e3f1e8;
+  --pl-ink-3: #6f7d79; --pl-line: #c7d0cc; --pl-slate: #1d2927; --pl-slate-2: #2b3a37; --pl-on-slate: #dfe7e4;
+  --pl-brand: #1f5c99; --pl-brand-ink: #174a7d; --pl-brand-soft: #e2ecf6; --pl-ok: #2c7a4b; --pl-ok-bg: #e3f1e8;
   --pl-ui: system-ui, -apple-system, "Segoe UI", Ubuntu, Cantarell, "Noto Sans", sans-serif;
   --pl-display: Bahnschrift, "DIN Alternate", "D-DIN", "Roboto Condensed", "Arial Narrow", "Liberation Sans Narrow", sans-serif;
   --pl-mono: ui-monospace, "SF Mono", "Cascadia Mono", "JetBrains Mono", "Ubuntu Mono", "DejaVu Sans Mono", monospace;
 }
-body { font-family: var(--pl-ui); color: var(--pl-ink); background: var(--pl-steel-soft); }
+
+/* --- base ------------------------------------------------------------------------------------ */
+body { font-family: var(--pl-ui); color: var(--pl-ink); background: var(--pl-steel-soft); line-height: 1.55; }
 code, pre, kbd { font-family: var(--pl-mono); color: var(--pl-ink); }
+code { font-size: .88em; }
 a { color: var(--pl-brand); }
+a:hover { color: var(--pl-brand-ink); }
+:focus-visible { outline: 2px solid var(--pl-brand); outline-offset: 2px; }
 h1, h2, h3, h4, .navbar-brand { font-family: var(--pl-display); letter-spacing: 0; font-weight: 600; }
+.footer { padding: 2rem 0 1.5rem; }
+
+/* --- menu ------------------------------------------------------------------------------------ */
 .navbar.bg-dark, .bg-dark { background-color: var(--pl-slate) !important; }
-.navbar-dark .navbar-nav .nav-link { color: var(--pl-on-slate); opacity: .8; }
-.navbar-dark .navbar-nav .nav-link:hover { opacity: 1; }
-.jumbotron { background: var(--pl-slate); color: var(--pl-on-slate); padding: 2rem 1rem; border-radius: 0; }
-.jumbotron h1 { font-size: 2.2rem; }
-.category-header h3 { font-size: 1.15rem; color: var(--pl-ink-2); border-bottom: 1px solid var(--pl-line); padding-bottom: .4rem; }
-#challenges-board > div { padding-top: 1.8rem !important; }
+.pl-nav .navbar-brand { font-size: 1.2rem; margin-right: 1.5rem; }
+.pl-nav .nav-link { color: var(--pl-on-slate) !important; opacity: .82; padding-left: .7rem !important; padding-right: .7rem !important; }
+.pl-nav .nav-link:hover, .pl-nav .nav-link.active { opacity: 1; color: #fff !important; }
+.pl-nav .nav-link.active { box-shadow: inset 0 -3px 0 #7fb0e0; }
+.pl-nav .nav-link:focus-visible { outline-color: #7fb0e0; }
+.pl-nav .pl-nav-cta { border: 1px solid rgba(223, 231, 228, .55); border-radius: 4px; opacity: 1; margin-left: .3rem; }
+.pl-nav .pl-nav-cta:hover { background: var(--pl-slate-2); }
+
+/* --- page titles: CTFd's 170 px band becomes a compact one ---------------------------------- */
+.jumbotron { background: var(--pl-slate); color: var(--pl-on-slate); padding: 1.4rem 0 1.3rem; margin-bottom: 1.75rem;
+  border-radius: 0; text-align: left; }
+.jumbotron h1 { font-size: 1.75rem; margin: 0; color: #fff; }
+.jumbotron .container { text-align: left !important; }
+
+/* --- start page ------------------------------------------------------------------------------ */
+.pl-start-head { background: var(--pl-slate); color: var(--pl-on-slate); padding: 2.25rem 0 2rem; margin-bottom: 2.25rem; }
+.pl-start-head h1 { font-size: 2.5rem; color: #fff; margin: 0 0 .6rem; line-height: 1.1; }
+.pl-story { max-width: 46rem; font-size: 1.05rem; line-height: 1.6; }
+.pl-story p { margin: 0; }
+.pl-story strong { color: #fff; }
+.pl-start-body { display: grid; grid-template-columns: minmax(0, 1fr) 21.5rem; gap: 2.5rem; align-items: start; }
+@media (max-width: 991px) { .pl-start-body { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; } }
+
+/* The way through: a pipe with a joint per step. Done segments run green, the current joint is
+   the brand blue, the rest is bare steel. */
+.pl-path { list-style: none; margin: 0; padding: 0; }
+.pl-step { position: relative; display: grid; grid-template-columns: 2.5rem minmax(0, 1fr); column-gap: 1rem; padding-bottom: 1.25rem; }
+.pl-step::before { content: ""; position: absolute; left: calc(1.25rem - 3px); top: 2.5rem; bottom: 0; width: 6px;
+  background: var(--pl-line); }
+.pl-step:last-child::before { display: none; }
+.pl-step.is-done::before { background: var(--pl-ok); }
+.pl-joint { position: relative; z-index: 1; width: 2.5rem; height: 2.5rem; border-radius: 50%; display: grid; place-items: center;
+  font-family: var(--pl-display); font-weight: 600; font-size: 1.05rem; background: var(--pl-surface);
+  border: 3px solid var(--pl-line); color: var(--pl-ink-3); }
+.is-done .pl-joint { background: var(--pl-ok); border-color: var(--pl-ok); color: #fff; }
+.is-current .pl-joint { background: var(--pl-brand); border-color: var(--pl-brand); color: #fff; box-shadow: 0 0 0 5px var(--pl-brand-soft); }
+.pl-step-body h2 { font-size: 1.2rem; margin: .5rem 0 .3rem; }
+.pl-step-body p { max-width: 40rem; margin-bottom: .55rem; }
+.is-done .pl-step-body h2 { font-family: var(--pl-ui); font-size: 1rem; font-weight: 500; color: var(--pl-ink-2); margin-top: .6rem; }
+.is-next .pl-step-body { color: var(--pl-ink-3); }
+.is-next .pl-step-body h2 { color: var(--pl-ink-2); }
+.is-current .pl-step-body { background: var(--pl-surface); border: 1px solid var(--pl-line); border-left: 4px solid var(--pl-brand);
+  border-radius: 6px; padding: .95rem 1.2rem 1.1rem; }
+.is-current .pl-step-body h2 { margin-top: 0; font-size: 1.35rem; }
+.pl-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .85rem 0 0 !important; }
+.pl-cmd { background: var(--pl-slate); border-radius: 4px; padding: .55rem .85rem; margin: .2rem 0 .6rem; max-width: 40rem; }
+.pl-cmd code { color: var(--pl-on-slate); font-size: .9rem; }
+.pl-finished { font-weight: 600; color: var(--pl-ok); margin-right: .5rem; }
+
+.pl-side { min-width: 0; }
+.pl-panel { background: var(--pl-surface); border: 1px solid var(--pl-line); border-radius: 6px; padding: 1rem 1.15rem 1.05rem; margin-bottom: 1rem; }
+.pl-panel h2 { font-size: 1.1rem; margin: 0 0 .55rem; }
+.pl-panel p { margin-bottom: .6rem; font-size: .95rem; }
+.pl-panel ul { padding-left: 1.1rem; margin: 0; font-size: .95rem; }
+.pl-panel li + li { margin-top: .35rem; }
+.pl-links { list-style: none; padding: 0 !important; margin: 0 0 .9rem !important; }
+.pl-links li { padding: .4rem 0; margin: 0 !important; border-bottom: 1px solid var(--pl-steel); }
+.pl-links a { font-weight: 600; }
+.pl-links span { display: block; color: var(--pl-ink-3); font-size: .85rem; line-height: 1.35; }
+.pl-addrs, .pl-ladder { width: 100%; font-size: .87rem; margin: 0; }
+.pl-addrs caption { caption-side: top; padding: 0 0 .3rem; color: var(--pl-ink-2); font-weight: 600; }
+.pl-addrs th { font-weight: 500; color: var(--pl-ink-2); padding: .2rem .75rem .2rem 0; white-space: nowrap; width: 1%; }
+.pl-addrs code { font-size: .82rem; word-break: break-all; }
+.pl-ladder { margin-bottom: .6rem; }
+.pl-ladder tr + tr { border-top: 1px solid var(--pl-steel); }
+.pl-ladder th { font-weight: 600; padding: .3rem .75rem .3rem 0; white-space: nowrap; }
+.pl-ladder td { padding: .3rem 0; color: var(--pl-ink-2); }
+.pl-ladder td:last-child { text-align: right; color: var(--pl-ink); font-variant-numeric: tabular-nums; padding-left: .5rem; }
+.pl-small { font-size: .85rem !important; color: var(--pl-ink-3); margin: 0 !important; }
+.pl-host { border-left: 4px solid var(--pl-slate); }
+.pl-foot { color: var(--pl-ink-3); font-size: .875rem; padding-top: 1rem; }
+
+/* --- sign up and sign in --------------------------------------------------------------------- */
+.pl-auth { max-width: 26rem; margin: 2.75rem auto 3rem; padding: 0 1rem; }
+.pl-auth h1 { font-size: 1.8rem; margin: 0 0 .45rem; }
+.pl-auth-lede { color: var(--pl-ink-2); margin-bottom: 1.6rem; }
+.pl-auth .form-group { margin-bottom: 1.1rem; }
+.pl-auth label { font-weight: 600; margin-bottom: .3rem; }
+.pl-auth .form-control { height: 2.6rem; background: var(--pl-surface); border: 1px solid var(--pl-line); border-radius: 4px; }
+.pl-auth .form-control:focus { border-color: var(--pl-brand); box-shadow: 0 0 0 3px var(--pl-brand-soft); }
+.pl-auth .form-text { color: var(--pl-ink-3); font-size: .82rem; margin-top: .3rem; }
+.pl-auth .btn-block { margin-top: 1.6rem; padding: .55rem; font-weight: 600; }
+.pl-auth-alt { font-size: .9rem; color: var(--pl-ink-2); margin: 1.1rem 0 0; }
+.pl-auth .alert { font-size: .9rem; }
+
+/* --- challenges: categories side by side instead of one tile per row ----------------------- */
+#challenges-board { display: grid; grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); column-gap: 1.5rem; }
+#challenges-board > div { padding-top: .5rem !important; margin-bottom: 1.25rem; }
+#challenges-board .category-header, #challenges-board .category-challenges, #challenges-board .challenges-row {
+  padding-left: 0 !important; padding-right: 0 !important; margin-bottom: 0 !important; }
+#challenges-board .challenges-row > div { width: 100%; max-width: 100%; padding: 0 !important; }
+.category-header h3 { font-size: 1rem; color: var(--pl-ink-2); border-bottom: 1px solid var(--pl-line); padding-bottom: .35rem; margin-bottom: .6rem; }
 .challenge-button {
   background: var(--pl-surface) !important; color: var(--pl-ink) !important; border: 1px solid var(--pl-line) !important;
   border-left: 4px solid var(--pl-brand) !important; border-radius: 4px; box-shadow: none !important; text-align: left;
-  padding-left: 1rem !important;
+  padding: .8rem 1rem !important; margin-bottom: .5rem !important;
 }
-.challenge-button p { font-weight: 600; margin-bottom: .2rem; letter-spacing: 0; font-family: var(--pl-ui); }
+.challenge-button p { font-weight: 600; margin-bottom: .1rem; letter-spacing: 0; font-family: var(--pl-ui); }
 .challenge-button span { color: var(--pl-ink-3); font-size: .9em; }
 .challenge-button:hover, .challenge-button:focus { border-color: var(--pl-brand) !important; background: #f7f9fb !important; }
 .challenge-button.solved-challenge { background: var(--pl-ok-bg) !important; border-left-color: var(--pl-ok) !important; }
 .challenge-button.solved-challenge::after { content: none; }
 .corner-button-check { color: var(--pl-ok); }
+LOCKED_ROW { grid-column: 1 / -1; }
+LOCKED_ROW .challenges-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); column-gap: 1.5rem; }
 LOCKED_ROW .challenge-button {
   background: transparent !important; color: var(--pl-ink-3) !important; border-style: dashed !important;
   border-left: 4px solid var(--pl-line) !important; cursor: default;
 }
+
+/* --- a challenge: hints as a ladder of quiet buttons, the walkthrough set apart ------------- */
 .modal-content { border: 0; border-radius: 6px; font-family: var(--pl-ui); }
 .modal-content h3 { font-size: 1.6rem; }
-/* CTFd's stylesheet loads after this one, so the overrides need !important. */
+.challenge-hints { margin-top: .5rem; }
+.challenge-hints .hint-button-wrapper { margin-bottom: .45rem !important; }
+.challenge-hints .btn.pl-hint { background: var(--pl-surface) !important; color: var(--pl-brand-ink) !important;
+  border: 1px solid var(--pl-line) !important; text-align: left; padding: .5rem .8rem; }
+.challenge-hints .btn.pl-hint small { font-size: .9rem; }
+.challenge-hints .btn.pl-hint:hover { border-color: var(--pl-brand) !important; background: #f7f9fb !important; }
+.challenge-hints .btn.pl-walkthrough { border: 1px solid var(--pl-slate) !important; color: var(--pl-slate) !important; font-weight: 600; }
+.challenge-hints .btn.pl-walkthrough:hover { background: var(--pl-slate) !important; color: #fff !important; }
+/* CTFd's own buttons: the brand blue. */
 .btn-info, .btn-primary { background: var(--pl-brand) !important; border-color: var(--pl-brand) !important; color: #fff !important; }
 .btn-info:hover, .btn-primary:hover { background: var(--pl-brand-ink) !important; border-color: var(--pl-brand-ink) !important; }
 .btn { letter-spacing: 0 !important; font-family: var(--pl-ui); }
-.table thead th { border-bottom-color: var(--pl-line); color: var(--pl-ink-2); }
-/* The walkthrough: the last hint, dark so it reads as the expensive one. */
-.btn.pl-walkthrough { background: var(--pl-slate) !important; border-color: var(--pl-slate) !important; }
-.btn.pl-walkthrough:hover { background: var(--pl-ink) !important; }
+.btn-outline-secondary { color: var(--pl-ink-2); border-color: var(--pl-line); background: var(--pl-surface); }
+.btn-outline-secondary:hover { color: var(--pl-ink); background: var(--pl-steel); border-color: var(--pl-ink-3); }
+
+/* --- scoreboard and lists -------------------------------------------------------------------- */
+.table thead th, .table thead td { border-bottom: 1px solid var(--pl-line); color: var(--pl-ink-2); font-weight: 600; }
+.table td, .table th { padding: .55rem .75rem; vertical-align: middle; }
 #scoreboard td.pl-walk { color: var(--pl-ink-2); }
+/* A player's or team's page: name, place and points on one left edge. */
+.jumbotron .text-center { text-align: left !important; }
+.jumbotron h2 { display: inline-block; font-size: 1.15rem; margin: .45rem 1.5rem 0 0; color: var(--pl-on-slate); }
+.jumbotron h2 small { font-size: 1rem; }
+
+/* --- forms everywhere: white fields with the lab's line and focus ring -------------------- */
+.form-control { background: var(--pl-surface); border: 1px solid var(--pl-line); border-radius: 4px; }
+.form-control:focus { background: var(--pl-surface); border-color: var(--pl-brand); box-shadow: 0 0 0 3px var(--pl-brand-soft); }
+.nav-pills .nav-link.active { background: var(--pl-brand); }
+/* Players sign up without an email address (ctfd/plugin, no_email_needed): Settings keeps the one
+   CTFd was given out of sight. It is still sent along when they save. */
+.form-group:has(input[name="email"]) { display: none; }

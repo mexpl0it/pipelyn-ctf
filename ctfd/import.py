@@ -26,32 +26,13 @@ from CTFd.utils.crypto import verify_password
 SPEC = Path(__file__).with_name("challenges.yml")
 CLASS_TEAMS = os.environ.get("CLASS_TEAMS", "").split()
 CLASS_OPEN = os.environ.get("CLASS_OPEN") == "1"
-CLASS_NOTE = """
-**This is your class's scoreboard.** Register, then join your team with the name and password
-from your team's file. Your lab runs on your own machine with your team's flags
-(`make join TEAM=<your team file>`), and the links below open it. A flag counts only for
-the team it belongs to.
-"""
-OPEN_NOTE = """
-**This is an open scoreboard.** Register, then make a team (or join one with the password its
-maker gave you). Your lab runs on your own machine: download [your team's file](/pipelyn/team-file)
-and run `make join TEAM=<that file>` in the lab, so it hands out your team's flags. A flag counts
-only for the team it belongs to. Nobody checks how you got a flag: play fair.
-"""
 ENV_EXAMPLE = Path("/opt/pipelyn-ctfd/env.example")
 
 
 def lab_urls() -> dict:
-    env, host = os.environ, os.environ.get("LAB_HOST", "pipelyn.localhost")
-    return {
-        "web": f"http://{host}:{env.get('PORT_WEB', '8080')}",
-        "docs": f"http://{host}:{env.get('PORT_WEB', '8080')}/docs",
-        "relay": f"http://{host}:{env.get('PORT_RELAY', '8443')}",
-        "catcher": f"http://{host}:{env.get('PORT_CATCHER', '9000')}",
-        "registry": f"{host}:{env.get('PORT_REGISTRY', '5000')}",
-        "sftp": f"sftp://hr@{host}:{env.get('PORT_SFTP', '2222')}",
-        "writeups": f"http://{host}:{env.get('PORT_WRITEUPS', '8001')}",
-    }
+    """The lab's addresses, as the start page shows them (ctfd/plugin/hub.py)."""
+    from CTFd.plugins.pipelyn.hub import lab_links
+    return lab_links(os.environ)
 
 
 def fill(text: str, urls: dict) -> str:
@@ -84,11 +65,10 @@ def setup(ctf: dict, urls: dict) -> None:
 
 
 def sync_index(ctf: dict, urls: dict) -> None:
+    """CTFd's index page. The plugin draws the start page in its place (ctfd/plugin/templates/
+    start.html); its text is what CTFd would show without the plugin."""
     page = Pages.query.filter_by(route="index").first() or Pages(route="index")
-    index = fill(ctf["index"], urls)
-    if CLASS_TEAMS or CLASS_OPEN:  # after the title
-        title, _, rest = index.partition("\n")
-        index = f"{title}\n{OPEN_NOTE if CLASS_OPEN else CLASS_NOTE}\n{rest}"
+    index = f"# {ctf['name']}\n\n{ctf['story']}\nPipelyn: [{urls['web']}]({urls['web']})\n\n{ctf['rules']}"
     page.title, page.content, page.format, page.draft = ctf["name"], index, "markdown", False
     db.session.add(page)
 
@@ -235,12 +215,23 @@ WALKTHROUGHS = r"""
 (function () {
   var cfg = function () { return JSON.parse(document.getElementById("pipelyn-board").textContent); };
   var walk = function (id) { return Object.prototype.hasOwnProperty.call(cfg().walkthroughs, String(id)); };
+  var GIVES = ["where to look", "what is wrong there", "the move"];
   function nameButtons(root) {
-    root.querySelectorAll(".load-hint[data-hint-id]").forEach(function (btn) {
-      if (btn.classList.contains("pl-walkthrough") || !walk(btn.getAttribute("data-hint-id"))) return;
-      btn.classList.add("pl-walkthrough");
-      var label = btn.querySelector("small") || btn;
-      label.textContent = label.textContent.replace("Unlock Hint", "Unlock the walkthrough").replace("View Hint", "View the walkthrough");
+    root.querySelectorAll(".challenge-hints").forEach(function (list) {
+      list.querySelectorAll(".load-hint[data-hint-id]").forEach(function (btn, i) {
+        if (btn.classList.contains("pl-hint")) return;
+        btn.classList.add("pl-hint");
+        var label = btn.querySelector("small") || btn;
+        var text = label.textContent.trim();
+        var cost = (text.match(/for (\d+) points/) || [])[1];
+        var open = /^View/.test(text);
+        if (walk(btn.getAttribute("data-hint-id"))) {
+          btn.classList.add("pl-walkthrough");
+          label.textContent = open ? "View the walkthrough" : "Walkthrough: every command, for " + cost + " points";
+        } else {
+          label.textContent = (open ? "View hint " + (i + 1) : "Hint " + (i + 1) + ": " + (GIVES[i] || "a hint") + ", for " + cost + " points");
+        }
+      });
     });
   }
   function pipelynWalkthroughColumn(table) {

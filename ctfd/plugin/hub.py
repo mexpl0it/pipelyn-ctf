@@ -1,0 +1,109 @@
+"""The logic behind the scoreboard's start page and the facilitator page, without CTFd.
+
+Plain Python, so tests/host/ctfd-hub.sh checks it on the host. The plugin (__init__.py)
+reads CTFd's database and hands the rows to these functions.
+"""
+from datetime import datetime
+
+DEFAULT_HOST = "pipelyn.localhost"
+STUCK_AFTER = 30 * 60  # seconds without a solve before the facilitator page says "stuck"
+
+
+def mode(env) -> str:
+    """lab: the lab's own scoreboard. class: a class whose teams run their labs themselves.
+    hosted: a class whose labs the facilitator hosts (they have a shared name of their own).
+    open: an open scoreboard, where players make their own teams."""
+    if env.get("CLASS_OPEN") == "1":
+        return "open"
+    if env.get("CLASS_TEAMS", "").split():
+        return "hosted" if env.get("LAB_HOST", DEFAULT_HOST) != DEFAULT_HOST else "class"
+    return "lab"
+
+
+def lab_links(env) -> dict:
+    host, port = env.get("LAB_HOST", DEFAULT_HOST), lambda name, default: env.get(f"PORT_{name}", default)
+    web = f"http://{host}:{port('WEB', '8080')}"
+    return {
+        "web": web,
+        "docs": f"{web}/docs",
+        "guide": f"{web}/docs/lab",
+        "relay": f"http://{host}:{port('RELAY', '8443')}",
+        "catcher": f"http://{host}:{port('CATCHER', '9000')}",
+        "registry": f"{host}:{port('REGISTRY', '5000')}",
+        "sftp": f"sftp://hr@{host}:{port('SFTP', '2222')}",
+        "writeups": f"http://{host}:{port('WRITEUPS', '8001')}",
+    }
+
+
+def start_steps(mode: str, signed_in: bool, in_team: bool, welcome_solved: bool) -> list[dict]:
+    """The start page's path. Solving Welcome proves the lab runs with the right flags, so it
+    also ticks off the steps between the team and Welcome."""
+    keys = ["account"]
+    if mode != "lab":
+        keys += ["team", "kit" if mode == "hosted" else "flags"]
+    keys += ["lab", "welcome", "board"]
+    done = {"account": signed_in, "team": in_team or welcome_solved}
+    for key in ("flags", "kit", "lab", "welcome"):
+        done[key] = welcome_solved
+    out, current = [], False
+    for key in keys:
+        if done.get(key) and not current:
+            state = "done"
+        elif not current:
+            state, current = "current", True
+        else:
+            state = "next"
+        out.append({"key": key, "state": state})
+    return out
+
+
+def ago(seconds: float) -> str:
+    minutes = int(seconds // 60)
+    if minutes < 1:
+        return "just now"
+    if minutes < 60:
+        return f"{minutes} min"
+    return f"{minutes // 60} h {minutes % 60} min"
+
+
+def progress(order, after, accounts, solves, unlocks, scores, now: datetime, stuck_after: int = STUCK_AFTER) -> dict:
+    """Rows for the facilitator page.
+
+    order: challenge names in story order; after: {challenge: the challenge that opens it}.
+    accounts: [{id, name, members (None in users mode), since}]; solves: [(account id, challenge,
+    when)]; unlocks: [(account id, challenge, is the walkthrough)]; scores: {account id: score}.
+    """
+    solved, last = {}, {}
+    for account, challenge, when in solves:
+        solved.setdefault(account, set()).add(challenge)
+        last[account] = max(last.get(account, when), when)
+    rows = []
+    for a in accounts:
+        mine = solved.get(a["id"], set())
+        working_on = next((c for c in order if c not in mine and (after.get(c) is None or after[c] in mine)), None)
+        taken = [walk for account, _, walk in unlocks if account == a["id"]]
+        idle = (now - last.get(a["id"], a["since"])).total_seconds()
+        if a["members"] == 0:
+            state = "not joined"
+        elif working_on is None:
+            state = "done"
+        elif idle >= stuck_after:
+            state = "stuck"
+        elif not mine:
+            state = "not started"
+        else:
+            state = "playing"
+        rows.append({
+            "id": a["id"], "name": a["name"], "members": a["members"], "score": scores.get(a["id"], 0),
+            "solved": len(mine), "total": len(order), "working_on": working_on, "state": state,
+            "idle": "" if state in ("not joined", "done") else ago(idle),
+            "hints": taken.count(False), "walkthroughs": taken.count(True),
+        })
+    rows.sort(key=lambda r: (-r["score"], r["name"]))
+    challenges = [{
+        "name": c,
+        "solves": sum(1 for _, name, _ in solves if name == c),
+        "hints": sum(1 for _, name, walk in unlocks if name == c and not walk),
+        "walkthroughs": sum(1 for _, name, walk in unlocks if name == c and walk),
+    } for c in order]
+    return {"accounts": rows, "challenges": challenges}

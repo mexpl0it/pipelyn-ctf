@@ -1,0 +1,29 @@
+{#- Pipelyn's sign-in page, in place of CTFd's login.html (same form and fields). The lab has no
+    mail, so a forgotten password goes to the facilitator. -#}
+{% extends "base.html" %}
+
+{% block content %}
+<div class="pl-auth">
+	<h1>Sign in to the scoreboard</h1>
+	<p class="pl-auth-lede">With your scoreboard account. Mila signs in inside the lab, with her own button.</p>
+	{% include "components/errors.html" %}
+	{% with form = Forms.auth.LoginForm() %}
+	<form method="post" accept-charset="utf-8" autocomplete="off">
+		<div class="form-group">
+			<label for="name">Name</label>
+			{{ form.name(class="form-control", value=name, autocomplete="username") }}
+		</div>
+		<div class="form-group">
+			<label for="password">Password</label>
+			{{ form.password(class="form-control", value=password, autocomplete="current-password") }}
+		</div>
+		{{ form.nonce() }}
+		{{ form.submit(class="btn btn-primary btn-block", value="Sign in") }}
+	</form>
+	{% endwith %}
+	<p class="pl-auth-alt">Forgot your password? Ask the facilitator: they can set a new one. Nothing is mailed in this lab.</p>
+	{% if registration_visible() %}
+	<p class="pl-auth-alt">No account yet? <a href="{{ url_for('auth.register') }}">Sign up</a></p>
+	{% endif %}
+</div>
+{% endblock %}

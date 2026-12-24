@@ -19,14 +19,14 @@ help:
 	@echo "make logs     follow the logs"
 	@echo "make ps       show containers"
 	@echo
-	@echo "Classrooms (see README.md):"
+	@echo "Classrooms (see INSTRUCTORS.md):"
 	@echo "make classroom TEAMS=12  instructor: a class of 12 teams in classroom/, one file per team"
 	@echo "make classroom TEAMS=open  an open scoreboard: players make their own teams"
 	@echo "make classroom-up        start the class scoreboard (classroom-down stops it)"
 	@echo "make classroom-copies    list who tried another team's flag"
 	@echo "make join TEAM=<file>    play this lab as a team of a class (resets the lab)"
 	@echo
-	@echo "Hosting a course (see README.md):"
+	@echo "Hosting a course (see INSTRUCTORS.md):"
 	@echo "make student-kit         the kit for the team that plays on this lab, in student-kit/"
 
 env:
@@ -56,6 +56,7 @@ test-host:
 	@sh tests/host/student-kit.sh
 	@sh tests/host/writeups-serve.sh
 	@sh tests/host/compose-up.sh
+	@sh tests/host/ctfd-hub.sh
 
 test: test-host env
 	$(COMPOSE) --profile '*' down -v --remove-orphans

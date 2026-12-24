@@ -1,0 +1,168 @@
+{#- The start page (/), rendered for the player who opens it (ctfd/plugin/__init__.py, start_page).
+    A path of steps: done, then the current one with its action, then the rest. Next to it the lab's
+    links, how hints work and the rules. -#}
+{% set team_word = "team" if mode != "lab" else "player" %}
+{% macro joint(step, n) -%}
+<span class="pl-joint" aria-hidden="true">{% if step.state == "done" %}&#10003;{% else %}{{ n }}{% endif %}</span>
+{%- endmacro %}
+<div class="pl-start">
+	<header class="pl-start-head">
+		<div class="container">
+			<h1>{{ Configs.ctf_name }}</h1>
+			<div class="pl-story">{{ story | safe }}</div>
+		</div>
+	</header>
+
+	<div class="container pl-start-body">
+		<ol class="pl-path" aria-label="Your way through the CTF">
+		{% for step in steps %}
+			{% set k, state = step.key, step.state %}
+			<li class="pl-step is-{{ state }}" data-step="{{ k }}" data-state="{{ state }}"{% if state == "current" %} aria-current="step"{% endif %}>
+				{{ joint(step, loop.index) }}
+				<div class="pl-step-body">
+				{% if k == "account" %}
+					{% if state == "done" %}
+					<h2>Signed in as {{ user.name }}</h2>
+					{% else %}
+					<h2>Sign up for the scoreboard</h2>
+					<p>Your account keeps your points, hints and walkthroughs. A name and a password are all it takes; the name must be your own.</p>
+					<p class="pl-actions">
+						<a class="btn btn-primary" href="{{ url_for('auth.register') }}">Sign up</a>
+						<a class="btn btn-outline-secondary" href="{{ url_for('auth.login') }}">Sign in</a>
+					</p>
+					{% endif %}
+
+				{% elif k == "team" %}
+					{% if state == "done" %}
+					<h2>In team {{ team.name if team else "" }}</h2>
+					{% elif mode == "open" %}
+					<h2>Make a team, or join one</h2>
+					<p>This is an open scoreboard: you make your own team, or join one with the password its maker gives you. A team of one is fine.</p>
+					{% if state == "current" %}
+					<p class="pl-actions">
+						<a class="btn btn-primary" href="{{ url_for('teams.new') }}">Make a team</a>
+						<a class="btn btn-outline-secondary" href="{{ url_for('teams.join') }}">Join a team</a>
+					</p>
+					{% endif %}
+					{% else %}
+					<h2>Join your team</h2>
+					<p>Your facilitator gave your team its name and password{% if mode == "hosted" %}, in your team's kit{% else %}, in its team file{% endif %}. Use them to join your team, so your flags count for it.</p>
+					{% if state == "current" %}
+					<p class="pl-actions"><a class="btn btn-primary" href="{{ url_for('teams.join') }}">Join your team</a></p>
+					{% endif %}
+					{% endif %}
+
+				{% elif k == "flags" %}
+					{% if state == "done" %}
+					<h2>Your team's flags are in your lab</h2>
+					{% else %}
+					<h2>Put your team's flags in your lab</h2>
+					{% if mode == "open" %}
+					<p>Download <a href="/pipelyn/team-file">your team's file</a>; every member gets the same one. Then, in the lab's folder:</p>
+					<pre class="pl-cmd"><code>make join TEAM=pipelyn-{{ team_file or "your-team" }}.env</code></pre>
+					{% else %}
+					<p>In the lab's folder, with the team file your facilitator gave you:</p>
+					<pre class="pl-cmd"><code>make join TEAM={{ team.name if team else "team-01" }}.env</code></pre>
+					{% endif %}
+					<p>This resets your lab with your team's flags. Solving Welcome shows it worked.</p>
+					{% endif %}
+
+				{% elif k == "kit" %}
+					{% if state == "done" %}
+					<h2>Your team's kit works</h2>
+					{% else %}
+					<h2>Set up your team's kit</h2>
+					<p>Your facilitator runs your team's lab. Unpack your team's kit and add the line from its README to your hosts file, so <code>{{ host }}</code> points at your team's lab. The kit has Mila's start files, the source and the tools.</p>
+					{% endif %}
+
+				{% elif k == "lab" %}
+					{% if state == "done" %}
+					<h2>Your lab is open</h2>
+					{% else %}
+					<h2>Open your lab and sign in as Mila</h2>
+					<p>You play Mila de Vries. Open Pipelyn and press <b>Sign in as Mila</b>. Her notes, with her password and an old API key, are in <code>player/generated/notes-mila.md</code>{% if mode == "hosted" %} in your kit{% else %} in the lab's folder{% endif %}.</p>
+					{% if state == "current" %}
+					<p class="pl-actions">
+						<a class="btn btn-primary" href="{{ links.web }}" target="_blank" rel="noopener">Open Pipelyn</a>
+						<a class="btn btn-outline-secondary" href="{{ links.guide }}" target="_blank" rel="noopener">Read the lab guide</a>
+					</p>
+					{% endif %}
+					{% endif %}
+
+				{% elif k == "welcome" %}
+					{% if state == "done" %}
+					<h2>Welcome solved</h2>
+					{% else %}
+					<h2>Solve Welcome</h2>
+					<p>Mila's notes end with her onboarding badge code. Submit it as the flag of Welcome; its 50 points pay for a first hint later.</p>
+					{% if state == "current" and welcome_id %}
+					<p class="pl-actions"><a class="btn btn-primary" href="{{ url_for('challenges.listing') }}#Welcome-{{ welcome_id }}">Open Welcome</a></p>
+					{% endif %}
+					{% endif %}
+
+				{% elif k == "board" %}
+					<h2>Work through the board</h2>
+					<p>Challenges open in order: each one after the challenge it builds on, Payday last.
+					{%- if user %} <strong>{{ solved }} of {{ total }} solved</strong> so far.{% endif %}</p>
+					{% if state == "current" %}
+					<p class="pl-actions">
+					{% if next_name %}
+						<a class="btn btn-primary" href="{{ url_for('challenges.listing') }}#{{ next_name }}-{{ next_id }}">Next: {{ next_name }}</a>
+					{% else %}
+						<span class="pl-finished">Every challenge solved, Payday included.</span>
+					{% endif %}
+						<a class="btn btn-outline-secondary" href="{{ url_for('scoreboard.listing') }}">Scoreboard</a>
+					</p>
+					{% endif %}
+				{% endif %}
+				</div>
+			</li>
+		{% endfor %}
+		</ol>
+
+		<aside class="pl-side">
+			<section class="pl-panel pl-lab" aria-labelledby="pl-lab-title">
+				<h2 id="pl-lab-title">Your lab</h2>
+				<ul class="pl-links">
+					<li><a href="{{ links.web }}" target="_blank" rel="noopener">Pipelyn</a> <span>Mila's workspace and the API</span></li>
+					<li><a href="{{ links.guide }}" target="_blank" rel="noopener">Lab guide</a> <span>addresses, tools and how the lab works</span></li>
+					<li><a href="{{ links.catcher }}" target="_blank" rel="noopener">Request catcher</a> <span>plays a server on the internet that you control</span></li>
+				</ul>
+				<table class="pl-addrs">
+					<caption>For your tools</caption>
+					<tr><th scope="row">Relay</th><td><code>{{ links.relay }}</code></td></tr>
+					<tr><th scope="row">Registry</th><td><code>{{ links.registry }}</code></td></tr>
+					<tr><th scope="row">SFTP</th><td><code>{{ links.sftp }}</code></td></tr>
+				</table>
+			</section>
+
+			<section class="pl-panel" aria-labelledby="pl-hints-title">
+				<h2 id="pl-hints-title">Stuck?</h2>
+				<p>Every challenge has three hints, then its walkthrough. Each costs part of the challenge's points, paid from your score.</p>
+				<table class="pl-ladder">
+					<tr><th scope="row">Hint 1</th><td>where to look</td><td>10%</td></tr>
+					<tr><th scope="row">Hint 2</th><td>what is wrong there</td><td>25%</td></tr>
+					<tr><th scope="row">Hint 3</th><td>the move</td><td>50%</td></tr>
+					<tr class="pl-ladder-walk"><th scope="row">Walkthrough</th><td>every command</td><td>75%</td></tr>
+				</table>
+				<p class="pl-small">The scoreboard shows how many walkthroughs each {{ team_word }} read.</p>
+			</section>
+
+			<section class="pl-panel" aria-labelledby="pl-rules-title">
+				<h2 id="pl-rules-title">Rules</h2>
+				{{ rules | safe }}
+			</section>
+
+			{% if is_admin() %}
+			<section class="pl-panel pl-host">
+				<h2>You run this session</h2>
+				<p>Progress per {{ team_word }}, who is stuck, and how to handle the usual requests.</p>
+				<p class="pl-actions"><a class="btn btn-primary" href="{{ url_for('pipelyn.facilitator') }}">Open the facilitator page</a></p>
+			</section>
+			{% endif %}
+		</aside>
+	</div>
+	{% if not is_admin() %}
+	<p class="container pl-foot">Running this session? Sign in as <code>admin</code> to open the facilitator page.</p>
+	{% endif %}
+</div>

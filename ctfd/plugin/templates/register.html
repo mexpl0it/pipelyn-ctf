@@ -1,0 +1,40 @@
+{#- Pipelyn's sign-up page, in place of CTFd's register.html (CTFd's form, without the email address:
+    the plugin fills one in, as nothing is mailed in the lab): one column that says what the account
+    is for. -#}
+{% extends "base.html" %}
+
+{% block content %}
+<div class="pl-auth">
+	<h1>Sign up for the scoreboard</h1>
+	<p class="pl-auth-lede">
+		This account keeps your points, hints and walkthroughs on the scoreboard. In the lab itself you
+		are Mila: there you press <b>Sign in as Mila</b>.
+	</p>
+	{% include "components/errors.html" %}
+	{% with form = Forms.auth.RegistrationForm() %}
+	{% from "macros/forms.html" import render_extra_fields %}
+	<form method="post" accept-charset="utf-8" autocomplete="off">
+		<div class="form-group">
+			<label for="name">Name</label>
+			{{ form.name(class="form-control", value=name, autocomplete="username", **{"aria-describedby": "name-help"}) }}
+			<small id="name-help" class="form-text">Shown on the scoreboard, and you sign in with it. Nobody else can have the same name.</small>
+		</div>
+		<div class="form-group">
+			<label for="password">Password</label>
+			{{ form.password(class="form-control", value=password, autocomplete="new-password", **{"aria-describedby": "password-help"}) }}
+			<small id="password-help" class="form-text">For this scoreboard only. If you forget it, the facilitator can set a new one.</small>
+		</div>
+		{{ form.nonce() }}
+		{{ render_extra_fields(form.extra) }}
+		{{ form.submit(class="btn btn-primary btn-block", value="Sign up") }}
+		{% if Configs.tos_or_privacy %}
+		<p class="pl-auth-alt">
+			By signing up you agree to the <a href="{{ Configs.privacy_link }}" rel="noopener" target="_blank">privacy policy</a>
+			and the <a href="{{ Configs.tos_link }}" rel="noopener" target="_blank">terms of service</a>.
+		</p>
+		{% endif %}
+	</form>
+	{% endwith %}
+	<p class="pl-auth-alt">Already signed up? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+</div>
+{% endblock %}

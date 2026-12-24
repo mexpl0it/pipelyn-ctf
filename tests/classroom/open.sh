@@ -1,5 +1,5 @@
 #!/bin/bash
-# An open scoreboard (README.md, An open scoreboard), from three players: they
+# An open scoreboard (INSTRUCTORS.md, An open scoreboard), from three players: they
 # make their own teams, download their team's file, and a flag counts only for
 # the team it belongs to. tests/classroom/scoreboard.sh runs this when the
 # scoreboard's settings say CLASS_OPEN=1.
@@ -80,6 +80,10 @@ a = player("a")
 r = a.get("/pipelyn/team-file")
 check("a player without a team is sent to make or join one", (r.url.path, "FLAG_" in r.text), ("/team", False))
 check("a player makes a team", make_team(a, "Rode Duivels!", "kettle-oak-1234"), "Rode Duivels!")
+start = a.get("/").text
+check("then the start page's current step is the team's file, with its make join line",
+      ['data-step="flags" data-state="current"' in start, "make join TEAM=pipelyn-Rode-Duivels.env" in start],
+      [True, True])
 r = a.get("/pipelyn/team-file")
 check("and downloads its file", (r.status_code, r.headers.get("content-disposition")),
       (200, 'attachment; filename="pipelyn-Rode-Duivels.env"'))
