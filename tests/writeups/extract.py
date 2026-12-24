@@ -4,7 +4,7 @@ The commands are the page's ```bash blocks, in order. They are written for a
 player's machine (in the lab's folder, default ports); `commands` maps them onto
 the tester's network, which reaches the lab the way a player's tools do, and
 `kit HOST` onto a hosted team's laptop: the student kit's ./scanner and
-./agentctl, and the lab under its name HOST (README.md, Hosting a course).
+./agentctl, and the lab under its name HOST (INSTRUCTORS.md, Hosting a course).
 """
 import re
 import sys

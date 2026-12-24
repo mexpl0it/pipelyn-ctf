@@ -1,7 +1,7 @@
 """Serve the writeup site with the lab's own addresses.
 
 The pages are written for pipelyn.localhost and the default ports. A lab with
-another name (a hosted course: README.md, Hosting a course) or PORT_OFFSET gets
+another name (a hosted course: INSTRUCTORS.md, Hosting a course) or PORT_OFFSET gets
 a copy of the site with its own name and ports, so its commands can be pasted.
 """
 import os

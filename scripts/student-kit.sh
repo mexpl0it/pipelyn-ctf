@@ -1,5 +1,5 @@
 #!/bin/sh
-# The student kit of a hosted lab (README.md, Hosting a course): what a team
+# The student kit of a hosted lab (INSTRUCTORS.md, Hosting a course): what a team
 # needs on its own laptops to play against this lab.
 #   - Mila's start kit, in player/generated/ where the writeups' commands read it;
 #   - the source of api, engine and agent;

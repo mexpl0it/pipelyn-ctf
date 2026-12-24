@@ -1,5 +1,5 @@
 #!/bin/sh
-# A hosted course end to end (README.md, Hosting a course): make a student kit of
+# A hosted course end to end (INSTRUCTORS.md, Hosting a course): make a student kit of
 # the running lab and play every writeup from a "laptop", a container on the
 # host's network instead of the lab's, with only the kit. make test runs this.
 set -u

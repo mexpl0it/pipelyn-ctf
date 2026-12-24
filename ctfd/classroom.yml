@@ -1,5 +1,5 @@
 # The class scoreboard: one CTFd for a class where every team plays on its own
-# lab (see README.md, Classrooms). Run it through scripts/classroom.sh, which
+# lab (see INSTRUCTORS.md, Classrooms). Run it through scripts/classroom.sh, which
 # passes the class's settings (CLASS_ENV): make classroom-up.
 #
 # As in the lab, CTFd sits on an internal network and the proxy is the only
