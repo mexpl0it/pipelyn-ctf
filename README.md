@@ -181,17 +181,6 @@ progress and who is stuck.
 - With `userns = "keep-id"` containers run as your own user by default. The stack is built
   for that: the one service that needs root (SFTP) asks for it.
 - Now and then rootless Podman gives a new container an ID mapping without its user, and it
-  cannot start ("doesn't map UID 1001"). `make up` and `make classroom-up` notice, create that
-  container again on its own, and carry on (`scripts/compose-up.sh`).
-
-## Build status
-
-The CTF was built in five phases. All five are done.
-
-| Phase | Contents | State |
-|---|---|---|
-| 1 | Platform: API, web app, seed data, control tests | done |
-| 2 | Challenges 1–4: registry and scanner, public API, engine and SFTP, scheduler | done |
-| 3 | Challenges 5–7: CRM and REST connector, relay, webhook tests and egress filter, request catcher | done |
-| 4 | Challenges 8–11 and the final: old cell image, compute pools, agents and jobs, agent-hr, canvas sessions | done |
-| 5 | CTFd, writeups, solve scripts | done |
+  cannot start ("doesn't map UID 1001", or "are all the IDs mapped in the user namespace?").
+  `make up` and `make classroom-up` notice, create that container again on its own, and carry on
+  (`scripts/compose-up.sh`).

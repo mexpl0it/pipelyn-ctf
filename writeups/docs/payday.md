@@ -19,14 +19,14 @@ payroll on HR's SFTP server.
 <li>The password reads all of <code>private/salaries_2026.csv</code> over SFTP.</li>
 </ol>
 
-Challenge 3 already showed the file, but a preview stops at 20 rows, and the sign-off is in the
+[Behind the basePath](03-behind-the-basepath.md) already showed the file, but a preview stops at 20 rows, and the sign-off is in the
 last row. With the connection's own password you read the whole file.
 
 ## Steps
 
 ### Take the Admin key
 
-From challenge 8 (F11). Take the Admin key from the old `cell/api:1.8` image, as in [One Registry](08-one-registry.md):
+Take the Admin key from the old `cell/api:1.8` image, as in [One Registry](08-one-registry.md) (F11):
 
 ```bash
 PIPELYN=http://pipelyn.localhost:8080
@@ -45,9 +45,8 @@ Admin key: pk_8d1...
 
 ### Get the password of `hr-sftp`
 
-From challenge 9 (F2). Reuse the agent you enrolled in challenge 9 and
-its pool. If you have not enrolled one yet, do the enrollment steps of
-[Tailored Spec](09-tailored-spec.md) first.
+This is [Tailored Spec](09-tailored-spec.md) (F2). Reuse the agent you enrolled there and
+its pool. If you have not enrolled one yet, do that page's enrollment steps first.
 
 ```bash
 POOL=$(docker compose run --rm agentctl whoami | jq -r .pool)

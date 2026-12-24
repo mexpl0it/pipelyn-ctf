@@ -100,7 +100,7 @@ curl -s -X POST "$PIPELYN/api/v1/compute/pools/hr-onprem/enrollment-tokens" -H "
 
 ### List your own agent's sessions
 
-Your agent from challenge 9 is in your own pool, and its session list is empty:
+Your agent from [Tailored Spec](09-tailored-spec.md) is in your own pool, and its session list is empty:
 
 ```bash
 docker compose run --rm agentctl whoami | jq -c '{name, pool}'

@@ -45,8 +45,8 @@ The notes hold everything the next challenges start from:
 
 - Mila's password: open <http://pipelyn.localhost:8080> and press **Sign in as Mila**, or sign in
   with the password.
-- An API key from her time in Finance (challenge 2).
-- The relay and the request catcher (challenges 5 to 7).
+- An API key from her time in Finance (Key with a Memory).
+- The relay and the request catcher (Redirected, Relay Backdoor and Six Addresses).
 
 Most pages below sign in as Mila from the command line first. This is how:
 
@@ -67,5 +67,5 @@ curl -s "$PIPELYN/api/v1/me" -H "Authorization: Bearer $MILA" | jq '{user: .user
 }
 ```
 
-The rest of `player/generated/` is for later: `cell-values.yaml` (challenge 6) and
-`agent-bundle.md` (challenge 8).
+The rest of `player/generated/` is for later: `cell-values.yaml` (Relay Backdoor and
+Six Addresses) and `agent-bundle.md` (One Registry).

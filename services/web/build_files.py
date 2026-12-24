@@ -17,7 +17,7 @@ from pathlib import Path
 
 GROUPS = [
     # (group, what it is, the paths in the repo: a file, or a folder with everything in it)
-    ("Start kit", "What Mila has, filled in for this lab.",
+    ("Start kit", "Mila's notes, two files about the platform and the old pentest report, filled in for this lab.",
      ["player/templates/notes-mila.md", "player/templates/cell-values.yaml", "player/templates/agent-bundle.md",
       "player/templates/old-pentest-report.md"]),
     ("About the lab", "How to run it, the ports, the tools and the rules.", ["README.md"]),

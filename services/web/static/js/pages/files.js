@@ -1,7 +1,7 @@
 import { copyButton, h, notice } from "../ui.js";
 import { wrap as bare } from "./docs.js";
 
-// The Files page: Mila's start kit, the README and the source a player gets. The server renders
+// The Files page: the start kit, the README and the source a player gets. The server renders
 // every file when its image is built (build_files.py), so a page here is a list and that HTML.
 // #L14 or #L14-L28 marks lines of a source file; hints and walkthroughs link that way.
 
@@ -43,7 +43,7 @@ function tree(all, current) {
 function index(all) {
   return h("article", { class: "docs-article files-all" },
     h("h1", {}, "Files"),
-    h("p", { class: "lead" }, "Everything you get to play with: Mila's notes and the rest of her start kit, and the source of the parts you may read. Reading it is part of the game."),
+    h("p", { class: "lead" }, "Everything you get for this test: your start kit, and the source of the parts you may read. Reading it is part of the game."),
     all.map((g) => [
       h("h2", {}, g.name),
       h("p", {}, g.about),
