@@ -10,13 +10,13 @@
 These are the challenge's hints from CTFd, smallest first. Open one, try again, and only then open the next: everything after this section gives the solution away.
 
 ??? tip "Hint 1 (30 points in CTFd)"
-    An error message names a check that doesn't have to be there.
+    HR's audit log (`/api/v1/workspaces/hr/audit`, with the Admin key) records `canvas.session.opened` with each session's id. An agent reads a session's edits from the relay; see `services/api/app/routes/agents.py`.
 
 ??? tip "Hint 2 (75 points in CTFd)"
-    Read the relay route for edits.
+    Listing sessions (`/relay/v1/sessions`) is limited to the agent's own pool, but `/relay/v1/sessions/<id>/edits` only checks that the session belongs to the agent's tenant. Try a session of another tenant and the error names that one check.
 
 ??? tip "Hint 3 (150 points in CTFd)"
-    Pull the edits with your own agent.
+    Use the agent you enrolled for Tailored Spec. Take the newest `canvas.session.opened` id from HR's audit log and run `agentctl edits <session id>`; Ravi's comment holds the flag.
 
 <dl class="finding">
 <dt>Finding</dt><dd>F8</dd>

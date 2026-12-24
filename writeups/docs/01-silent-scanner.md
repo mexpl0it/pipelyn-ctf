@@ -7,13 +7,13 @@
 These are the challenge's hints from CTFd, smallest first. Open one, try again, and only then open the next: everything after this section gives the solution away.
 
 ??? tip "Hint 1 (10 points in CTFd)"
-    Look at runs that were not triggered by a push.
+    In Pipelyn open **CI** and pick **Scheduled**. The nightly rescan of the published images fails every night; open one of those runs and read its scan step.
 
 ??? tip "Hint 2 (25 points in CTFd)"
-    Filter on event `schedule` and read the failing step.
+    The nightly job runs the scanner without `--cache-dir`, so it tries to create `/usr/share/pipescan`, which the non-root runner may not (`prepare_cache` in `services/scanner/pipescan.py`). The push pipeline passes a cache directory and works.
 
 ??? tip "Hint 3 (50 points in CTFd)"
-    Give the scanner a directory it can write to.
+    Scan the image the way the push pipeline does, with a cache directory it can write. Run `docker compose run --rm scanner image --cache-dir /tmp/pipescan registry:5000/cell/api:1.9`; the advisory id it reports is the flag.
 
 <dl class="finding">
 <dt>Finding</dt><dd>F1</dd>

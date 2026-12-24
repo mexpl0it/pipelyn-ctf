@@ -7,13 +7,13 @@
 These are the challenge's hints from CTFd, smallest first. Open one, try again, and only then open the next: everything after this section gives the solution away.
 
 ??? tip "Hint 1 (20 points in CTFd)"
-    What else can you pull?
+    The pull credential in `player/generated/agent-bundle.md` is meant for the agent's image only. Use it to ask the registry what else it holds, with `GET /v2/_catalog`.
 
 ??? tip "Hint 2 (50 points in CTFd)"
-    Ask the registry for its catalog.
+    The credential reads every repository, `cell/api` too, and that has an older tag, `1.8`. The history in its image config shows a layer that adds the cell's bootstrap secrets and a later one that deletes them; a deleted file stays in the layer that added it.
 
 ??? tip "Hint 3 (100 points in CTFd)"
-    Unpack the layers of the cell's image.
+    Download the layers of `cell/api:1.8` from `/v2/cell/api/blobs/<digest>` and read `app/seed/hoppa.env` from layer 4. Its approval code is the flag, and its `ADMIN_API_KEY` opens the next challenges.
 
 <dl class="finding">
 <dt>Finding</dt><dd>F11</dd>

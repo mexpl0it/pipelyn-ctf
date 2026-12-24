@@ -7,13 +7,13 @@
 These are the challenge's hints from CTFd, smallest first. Open one, try again, and only then open the next: everything after this section gives the solution away.
 
 ??? tip "Hint 1 (10 points in CTFd)"
-    Revoking a role is not revoking a key.
+    Mila's notes (`player/generated/notes-mila.md`) hold the API key she made while she was in Finance. API keys work on the public API, `/public/v1`; try hers there.
 
 ??? tip "Hint 2 (25 points in CTFd)"
-    Read how the key filter decides permissions.
+    A key stores its permissions when it is made (`services/api/app/routes/keys.py`), and `services/api/app/security/principal.py` trusts those stored grants without asking whether the owner is still a member. Removing Mila from Finance left her old key as it was.
 
 ??? tip "Hint 3 (50 points in CTFd)"
-    Use the old key on the public API.
+    Send the old key as a bearer token to `/public/v1/runs?workspace=finance` and read the `result` of the latest `month-end-close` run.
 
 <dl class="finding">
 <dt>Finding</dt><dd>F7</dd>

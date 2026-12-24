@@ -7,13 +7,13 @@
 These are the challenge's hints from CTFd, smallest first. Open one, try again, and only then open the next: everything after this section gives the solution away.
 
 ??? tip "Hint 1 (20 points in CTFd)"
-    Not every internal address is on the list.
+    The webhook filter's refused ranges are `BLOCKED` in `services/api/app/egress.py`. The cell's address range and its metadata service, `opsmeta`, are in `player/generated/cell-values.yaml`.
 
 ??? tip "Hint 2 (50 points in CTFd)"
-    Read the list of refused ranges and find what's missing.
+    The cell lives in `198.18.0.0/24`, a range reserved for benchmarking (RFC 2544). It is not in `BLOCKED`, so the filter lets the metadata service at `198.18.0.10` through.
 
 ??? tip "Hint 3 (100 points in CTFd)"
-    Look at ranges reserved for benchmarks and tests.
+    Make a webhook with the URL `http://198.18.0.10/latest/flag` and press **Send test**. The first 64 bytes of the answer hold the flag.
 
 <dl class="finding">
 <dt>Finding</dt><dd>F9</dd>

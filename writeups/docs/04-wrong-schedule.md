@@ -7,13 +7,13 @@
 These are the challenge's hints from CTFd, smallest first. Open one, try again, and only then open the next: everything after this section gives the solution away.
 
 ??? tip "Hint 1 (20 points in CTFd)"
-    A route with two ids sometimes checks only one.
+    The **Status page** (`/api/v1/status`) lists every schedule with its id, HR's `payroll` too. Marketing may pause the schedules of its own pipelines; read that pause route in `services/api/app/routes/schedules.py`.
 
 ??? tip "Hint 2 (50 points in CTFd)"
-    Read the pause route.
+    The pause route's `_set_status` checks the workspace and the pipeline in the URL, then loads the schedule by its id alone. Nothing checks that the schedule belongs to that pipeline.
 
 ??? tip "Hint 3 (100 points in CTFd)"
-    Put your own pipeline in the path and HR's schedule after it.
+    Sign in as Mila through `POST /api/v1/auth/login`, then POST to `/api/v1/workspaces/marketing/pipelines/<one of Marketing's pipelines>/schedules/<payroll's schedule id>/pause`. The answer shows the schedule's notes; resume it afterwards.
 
 <dl class="finding">
 <dt>Finding</dt><dd>F6</dd>

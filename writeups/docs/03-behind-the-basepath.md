@@ -7,13 +7,13 @@
 These are the challenge's hints from CTFd, smallest first. Open one, try again, and only then open the next: everything after this section gives the solution away.
 
 ??? tip "Hint 1 (10 points in CTFd)"
-    A boundary that only lives in configuration is not a boundary.
+    Marketing may preview the shared connection `hr-sftp` with a file name of its choice, the locator, through `POST /api/v1/workspaces/marketing/connections/<id>/preview`. Read how the SFTP connector turns that locator into a path.
 
 ??? tip "Hint 2 (25 points in CTFd)"
-    Compare the SFTP path handling with Delta's.
+    The SFTP connector's `remote_path` (`services/engine/engine/connectors/sftp.py`) glues the base path `/upload` and the locator together as text and never refuses `..`. The Delta connector's `resolve` shows the check that is missing.
 
 ??? tip "Hint 3 (50 points in CTFd)"
-    Take the locator one directory up.
+    Preview the locator `../` to list the folder above `/upload`, then `../private/`. The flag is in the last row of `../private/salaries_2025.csv`.
 
 <dl class="finding">
 <dt>Finding</dt><dd>F10</dd>

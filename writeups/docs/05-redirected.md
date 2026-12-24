@@ -7,13 +7,13 @@
 These are the challenge's hints from CTFd, smallest first. Open one, try again, and only then open the next: everything after this section gives the solution away.
 
 ??? tip "Hint 1 (20 points in CTFd)"
-    Where does the connector send the key when the API redirects?
+    Marketing may preview the REST connections `crm-sandbox` and `crm-prod`. Preview the locator `export` on one of them and read the CRM's answer, then read how `services/engine/engine/connectors/rest.py` sends the key.
 
 ??? tip "Hint 2 (50 points in CTFd)"
-    Look at `/export` of the CRM API and how the path is built.
+    The CRM's `/export?to=` answers with a redirect to wherever `to` points. The REST connector follows redirects, and `crm-prod` sends its key as a default `X-Api-Key` header, so the key goes along to the redirect's target.
 
 ??? tip "Hint 3 (100 points in CTFd)"
-    Make the connector end up at `catcher`.
+    Preview `export?to=http://catcher:9000/loot` on `crm-prod`, then read what the request catcher received (its page on port 9000, or `/_requests`). The `x-api-key` header is the flag.
 
 <dl class="finding">
 <dt>Finding</dt><dd>F4</dd>

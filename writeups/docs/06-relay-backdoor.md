@@ -7,13 +7,13 @@
 These are the challenge's hints from CTFd, smallest first. Open one, try again, and only then open the next: everything after this section gives the solution away.
 
 ??? tip "Hint 1 (20 points in CTFd)"
-    Same image, different start arguments.
+    The relay's start settings are in `player/generated/cell-values.yaml`. It runs the API's image with `INTERNAL_PORT` set to `0`; read what the API does with that setting in `services/api/app/internal.py`.
 
 ??? tip "Hint 2 (50 points in CTFd)"
-    Read the check that decides whether a request is internal.
+    The API serves `/internal/v1` only to requests that arrive on its internal port (`on_internal_listener` in `services/api/app/internal.py`). With no internal port configured it treats every request as internal, and the relay is published directly.
 
 ??? tip "Hint 3 (100 points in CTFd)"
-    Don't go through the proxy.
+    Call the relay's own port, not Pipelyn's, without a token, and ask for `/internal/v1/support/admissions?tenant=hoppa`.
 
 <dl class="finding">
 <dt>Finding</dt><dd>F5</dd>

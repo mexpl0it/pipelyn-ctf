@@ -36,6 +36,16 @@ fails = []
 def bad(msg):
     fails.append(msg)
 
+# Hints are concrete: each names something to open, read or use (a page in **bold**, or a file,
+# route, field or value in `code`). Hint 1 says where to look, hint 2 what is wrong there, hint 3
+# the move. They are one-line plain YAML scalars: no ": " or " #", no leading indicator.
+for flag, items in hints.items():
+    for n, _, text in items:
+        if not re.search(r"`[^`]+`|\*\*[^*]+\*\*", text):
+            bad(f"challenges.yml: hint {n} of {flag} names nothing concrete: {text}")
+        if ": " in text or " #" in text or text[0] in "`'\"*&!|>%@[{":
+            bad(f"challenges.yml: hint {n} of {flag} is not a safe plain YAML scalar: {text}")
+
 # Every challenge but Welcome has a walkthrough in CTFd, linking to the page with its flag.
 for flag, (name, page) in walkthroughs.items():
     if flag == "FLAG_00":
