@@ -12,7 +12,7 @@ ok() { echo "  ok    $1"; }
 bad() { echo "  FAIL  $1"; fail=1; }
 
 # The stand-in: every call is logged; `up` answers with the next line of $tmp/ups
-# (ok, uid or other), `ps` lists ctfd as created while the last up failed on it.
+# (ok, uid, gid or other), `ps` lists ctfd as created while the last up failed on it.
 cat > "$tmp/compose" <<'EOF'
 #!/bin/sh
 echo "$*" >> "$STATE/calls"
@@ -23,6 +23,8 @@ case $* in
 	case $(sed -n "${n}p" "$STATE/ups") in
 	ok) echo " Container x-ctfd-1  Started"; echo running > "$STATE/ctfd"; exit 0 ;;
 	uid) echo "Error response from daemon: container uses ID mappings ([]specs.LinuxIDMapping{specs.LinuxIDMapping{ContainerID:0x3e8, HostID:0x0, Size:0x1}}), but doesn't map UID 1001" >&2
+		echo created > "$STATE/ctfd"; exit 1 ;;
+	gid) echo "Error response from daemon: crun: write to \`/proc/sys/net/ipv4/ping_group_range\` (are all the IDs mapped in the user namespace?): Invalid argument: OCI runtime error" >&2
 		echo created > "$STATE/ctfd"; exit 1 ;;
 	*) echo "Error response from daemon: no space left on device" >&2; exit 1 ;;
 	esac ;;
@@ -50,6 +52,9 @@ else
 	bad "only that container is removed, then up runs again: $(tr '\n' '|' < "$tmp/once/calls" 2>/dev/null)"
 fi
 if grep -q "doesn't map UID" "$tmp/once/out" && grep -qi "podman" "$tmp/once/out"; then ok "it says what it does and why"; else bad "it says what it does and why"; fi
+
+play later gid ok; rc=$?
+if [ $rc -eq 0 ] && grep -q "rm -f -s ctfd" "$tmp/later/calls"; then ok "also when crun is the one that trips over the ID mapping"; else bad "also when crun is the one that trips over the ID mapping"; fi
 
 play other other; rc=$?
 if [ $rc -ne 0 ] && [ "$(wc -l < "$tmp/other/calls")" -eq 1 ]; then ok "any other failure is passed on, untouched"; else bad "any other failure is passed on, untouched"; fi

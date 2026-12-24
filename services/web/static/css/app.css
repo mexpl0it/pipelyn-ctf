@@ -400,3 +400,37 @@ main.bare { padding: 32px; }
   .docs-toc a.active { text-decoration: underline; }
 }
 .docs-article table.addresses code { white-space: nowrap; }
+
+/* --- files ------------------------------------------------------------------ */
+.files { grid-template-columns: 250px minmax(0, 1fr); gap: 32px; }
+.files-toc { max-height: calc(100vh - var(--lab-h) - 48px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.files-toc summary { padding: 8px 0 3px 14px; font-weight: 600; color: var(--ink); cursor: pointer; }
+.files-toc details a { display: block; padding-left: 26px; margin-left: 0; font-size: 13px; overflow-wrap: anywhere; }
+.files-index { list-style: none; padding: 0; columns: 2; column-gap: 32px; }
+.files-index li { break-inside: avoid; }
+.files-index .muted { white-space: nowrap; }
+.files-all { max-width: 86ch; }
+.file { min-width: 0; padding-bottom: 48px; }
+.file-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 12px; }
+.file-actions { display: flex; align-items: center; gap: 4px; }
+.file-page { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 24px 28px 12px; max-width: 86ch; }
+.file-page h1 { font-size: 26px; }
+.file-source { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; overflow-x: auto; }
+.source { margin: 0; padding: 12px 0; font: 12.5px/1.6 var(--font-mono); min-width: max-content; }
+.source .ln { display: flex; scroll-margin-top: 40px; }
+.source .ln > a { flex: 0 0 56px; padding-right: 14px; text-align: right; color: var(--ink-3); text-decoration: none; user-select: none; }
+.source .ln > a:hover { color: var(--brand); }
+.source .ln > span { white-space: pre; padding-right: 20px; }
+.source .marked { background: var(--warn-bg); box-shadow: inset 3px 0 0 var(--warn); }
+/* Code in the lab's own colours: names stay ink, the rest steps back or forward a little. */
+.source .k, .source .kn, .source .kc, .source .kd, .source .kr, .source .nt, .source .ow { color: var(--brand-ink); font-weight: 600; }
+.source .s, .source .s1, .source .s2, .source .sa, .source .sd, .source .se, .source .si, .source .sx { color: #2c6b45; }
+.source .c, .source .c1, .source .cm, .source .ch { color: var(--ink-3); font-style: italic; }
+.source .nf, .source .nc, .source .fm { color: #7a4a00; font-weight: 600; }
+.source .mi, .source .mf, .source .mh, .source .nd { color: #6b4fa0; }
+@media (max-width: 860px) {
+  .files { grid-template-columns: minmax(0, 1fr); }
+  .files-toc { max-height: none; }
+  .files-toc details { display: none; } /* "All files" leads to the same list */
+  .files-index { columns: 1; }
+}

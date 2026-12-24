@@ -39,7 +39,7 @@ if grep -q "^NEW_REF=$(sed -n 's/^FLAG_04=//p' "$tmp/.env")\$" "$tmp/.env"; then
 if [ "$(grep -v '^NEW_' "$tmp/.env")" = "$before" ]; then ok "appending keeps existing values"; else bad "appending keeps existing values"; fi
 
 # The lab listens on loopback, or for a hosted course on a private or VPN address; never
-# on every interface or a public address (README.md, Hosting a course).
+# on every interface or a public address (INSTRUCTORS.md, Hosting a course).
 bind() {
 	sed -i.bak -e "s/^BIND_ADDR=.*/BIND_ADDR=$1/" -e "s/^BIND_ADDR6=.*/BIND_ADDR6=$2/" "$tmp/.env"
 	sh "$tmp/scripts/init-env.sh" >"$tmp/bind.out" 2>&1

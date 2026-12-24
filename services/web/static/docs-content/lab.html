@@ -11,13 +11,15 @@
     <tr><td>SFTP</td><td><code>sftp://{{host}}:{{port.sftp}}</code></td><td></td></tr>
     <tr><td>Request catcher</td><td><a href="{{catcher}}">{{catcher}}</a></td><td><code>http://catcher:9000</code></td></tr>
     <tr><td>Scoreboard (CTFd)</td><td><a href="{{scoreboard}}">{{scoreboard}}</a></td><td></td></tr>
-    <tr><td>Writeups (spoilers)</td><td><code>http://{{host}}:{{port.writeups}}</code></td><td>open a page through its walkthrough in CTFd</td></tr>
+    <tr><td>Writeups (spoilers)</td><td><code>http://{{host}}:{{port.writeups}}</code></td><td>the scoreboard plays them step by step, as walkthroughs; closed while the lab plays for a class</td></tr>
+    <tr><td>Files</td><td><a href="/files">{{web}}/files</a></td><td></td></tr>
   </tbody>
 </table>
 <p>Pipelyn's own components reach the catcher as <code>http://catcher:9000</code>: use that name in webhooks and connections. Use the addresses in the middle column from your browser and the tools on your machine. The scoreboard and the writeups are not part of the game: leave them alone. When your lab has joined a class (<code>make join</code>), the scoreboard here and in the strip at the bottom is your class's.</p>
 
 <h2 id="start">Your start kit</h2>
-<p>You play Mila, a Builder in Marketing: <strong>Sign in as Mila</strong> on the login page signs you in as her. Her notes are in <code>player/generated/notes-mila.md</code> in the lab's folder (on a lab hosted for a course, in your team's kit), with her password. Next to them is <code>cell-values.yaml</code>, an excerpt of the cell's Helm values, and <code>agent-bundle.md</code>, the installation bundle for Pipelyn's agent. You also get the source of the API, the engine and the agent: reading it is part of the game.</p>
+<p>You work from the account of Mila, a Builder in Marketing: <strong>Sign in as Mila</strong> on the login page signs you in as her. <a href="/files/player/generated/notes-mila.md">Her notes</a> hold her password. Next to them are <a href="/files/player/generated/cell-values.yaml">an excerpt of the cell's Helm values</a>, <a href="/files/player/generated/agent-bundle.md">the installation bundle for Pipelyn's agent</a>, and <a href="/files/player/generated/old-pentest-report.md">an old pentest report</a> that proves nothing. You also get the source of the API, the engine, the agent and the scanner: reading it is part of the game. Everything is under <a href="/files">Files</a>.</p>
+<p>The same files are in the lab's folder (on a lab hosted for a course, in your team's kit): the start kit in <code>player/generated/</code>, where the walkthroughs' commands read it.</p>
 
 <h2 id="catcher">The request catcher</h2>
 <p>The catcher stands in for a server on the internet that you control. It logs every request it gets, with headers and body; open it in a browser to see the log, or read it as JSON at <code>{{catcher}}/_requests</code>. <code>/_redirect?to=&lt;url&gt;</code> answers with a redirect to that URL.</p>

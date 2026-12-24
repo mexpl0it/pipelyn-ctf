@@ -7,13 +7,13 @@
 These are the challenge's hints from CTFd, smallest first. Open one, try again, and only then open the next: everything after this section gives the solution away.
 
 ??? tip "Hint 1 (10 points in CTFd)"
-    Look at runs that were not triggered by a push.
+    In Pipelyn open **CI** and pick **Scheduled**. The nightly rescan of the published images fails every night; open one of those runs and read its scan step.
 
 ??? tip "Hint 2 (25 points in CTFd)"
-    Filter on event `schedule` and read the failing step.
+    The nightly job runs the scanner without `--cache-dir`, so it tries to create `/usr/share/pipescan`, which the non-root runner may not (`prepare_cache` in `services/scanner/pipescan.py`). The push pipeline passes a cache directory and works.
 
 ??? tip "Hint 3 (50 points in CTFd)"
-    Give the scanner a directory it can write to.
+    Scan the image the way the push pipeline does, with a cache directory it can write. Run `docker compose run --rm scanner image --cache-dir /tmp/pipescan registry:5000/cell/api:1.9`; the advisory id it reports is the flag.
 
 <dl class="finding">
 <dt>Finding</dt><dd>F1</dd>
@@ -75,16 +75,28 @@ def _nightly_log(at: str, nonroot: bool) -> str:
 
 ## Normal behaviour
 
-Sign in as Mila (see [Welcome](00-welcome.md)):
+### Sign in as Mila
+
+Take Mila's password from her notes ([Welcome](00-welcome.md)) and trade it for a session token.
+The next commands send that token along:
 
 ```bash
 PIPELYN=http://pipelyn.localhost:8080
 MILA_PASSWORD=$(sed -n 's/^- Password: //p' player/generated/notes-mila.md)
 MILA=$(curl -s "$PIPELYN/api/v1/auth/login" -H 'Content-Type: application/json' \
   -d "{\"email\": \"mila@hoppa.ctf\", \"password\": \"$MILA_PASSWORD\"}" | jq -r .token)
+echo "token: ${MILA:0:16}..."
 ```
 
-Every push scan is green, so nobody had a reason to look:
+```text
+token: eyJhbGciOiJIUzI1...
+```
+
+If it says `null`, the password did not arrive: run the commands in the lab's folder.
+
+### Look at the push scans
+
+The CI scans every image that is pushed. Those scans are green, so nobody had a reason to look:
 
 ```bash
 curl -s "$PIPELYN/api/v1/ci/runs?event=push" -H "Authorization: Bearer $MILA" \
@@ -97,7 +109,9 @@ curl -s "$PIPELYN/api/v1/ci/runs?event=push" -H "Authorization: Bearer $MILA" \
 2026-12-06  build-scan-publish  succeeded
 ```
 
-The nightly rescans tell a different story:
+### Look at the nightly rescans
+
+The same images are scanned again every night. Those runs tell a different story:
 
 ```bash
 curl -s "$PIPELYN/api/v1/ci/runs?event=schedule" -H "Authorization: Bearer $MILA" \
@@ -109,7 +123,11 @@ failed: 21 runs, last on 2026-12-17
 succeeded: 14 runs, last on 2026-11-26
 ```
 
-The latest nightly log says why:
+They have failed every night for three weeks.
+
+### Read the latest nightly log
+
+Take the newest nightly run and read its log, which says why:
 
 ```bash
 RUN=$(curl -s "$PIPELYN/api/v1/ci/runs?event=schedule" -H "Authorization: Bearer $MILA" \
@@ -127,7 +145,11 @@ curl -s "$PIPELYN/api/v1/ci/runs/$RUN" -H "Authorization: Bearer $MILA" | jq -r 
 2026-12-17T03:00:00Z [notify] skipped (notifications are only sent for push events)
 ```
 
+The scanner could not make its cache directory, so it stopped before it scanned anything.
+
 ## Exploit
+
+### Run the scan like the nightly job
 
 The lab's `scanner` tool is the CI's scanner, with the CI's scanner account, running as uid 1001 like
 the runner. Run it the way the nightly job does:
@@ -144,8 +166,11 @@ FATAL failed to prepare cache: mkdir /usr/share/pipescan: permission denied
 exit code 1
 ```
 
-Same failure as the nightly job. Now give it a cache directory it can write, as the push pipeline
-does:
+Same failure as the nightly job.
+
+### Give it a cache directory it can write
+
+The push pipeline passes `--cache-dir` with a directory of its own. Do the same:
 
 ```bash
 docker compose run --rm scanner image --cache-dir /tmp/pipescan registry:5000/cell/api:1.9
@@ -185,7 +210,7 @@ curl -s "$PIPELYN/api/v1/ci/runs?event=schedule" -H "Authorization: Bearer $MILA
 ```
 
 ```text
-last good nightly scan: 2026-11-29T03:00:00Z
+last good nightly scan: 2026-11-26T03:00:00Z
 ```
 
 <!-- detect: last good nightly scan: 20 -->

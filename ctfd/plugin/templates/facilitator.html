@@ -1,0 +1,181 @@
+{#- The facilitator page (/admin/pipelyn): what players need, who is where, who is stuck, and how to
+    handle the usual requests during a session. Rendered by ctfd/plugin/__init__.py (facilitator). -#}
+{% extends "admin/base.html" %}
+
+{% block stylesheets %}
+<meta http-equiv="refresh" content="60">
+<style>
+	.pl-desk { max-width: 1180px; }
+	.pl-desk h1 { font-size: 1.9rem; margin: 0 0 .35rem; }
+	.pl-desk h2 { font-size: 1.25rem; margin: 2.2rem 0 .3rem; }
+	.pl-desk .lede { color: #4b5a56; max-width: 62rem; margin-bottom: .2rem; }
+	.pl-desk .note { color: #6f7d79; font-size: .875rem; margin-bottom: .75rem; }
+	.pl-desk table { font-size: .9rem; }
+	.pl-desk td, .pl-desk th { vertical-align: middle; }
+	.pl-desk .num { text-align: right; font-variant-numeric: tabular-nums; }
+	.pl-desk tr.is-stuck { background: #fbefd2; }
+	.pl-desk tr.is-done { background: #e3f1e8; }
+	.pl-desk tr.is-not-joined td { color: #6f7d79; }
+	.pl-desk .state { display: inline-block; padding: .05rem .5rem; border-radius: 3px; font-size: .8rem; background: #e6eae8; color: #18211f; }
+	.pl-desk .state-stuck { background: #8f5b00; color: #fff; }
+	.pl-desk .state-done { background: #2c7a4b; color: #fff; }
+	.pl-desk .state-playing { background: #1f5c99; color: #fff; }
+	.pl-desk dl.tasks { display: grid; grid-template-columns: minmax(12rem, 18rem) 1fr; gap: .55rem 1.5rem; max-width: 62rem; }
+	.pl-desk dl.tasks dt { font-weight: 600; }
+	.pl-desk dl.tasks dd { margin: 0; color: #24302d; }
+	.pl-desk pre { background: #f2f4f3; border: 1px solid #c7d0cc; border-radius: 4px; padding: .5rem .75rem; font-size: .85rem; margin: .3rem 0 0; }
+	@media (max-width: 720px) { .pl-desk dl.tasks { grid-template-columns: 1fr; } .pl-desk dl.tasks dd { margin-bottom: .6rem; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container pl-desk py-4">
+	<h1>Facilitator</h1>
+	<p class="lede">
+	{% if mode == "lab" %}
+		The scoreboard of one lab. Players open <a href="{{ url }}">{{ url }}</a>, sign up, and play on this lab.
+	{% elif mode == "class" %}
+		A class of {{ rows | length }} teams. Players open <a href="{{ url }}">{{ url }}</a>, sign up and join their
+		team with the name and password from its team file. Each team runs <code>make join TEAM=&lt;its file&gt;</code>
+		on its own lab first.
+	{% elif mode == "hosted" %}
+		A hosted course of {{ rows | length }} teams, on labs named <code>{{ host }}</code>. Players open
+		<a href="{{ url }}">{{ url }}</a>, sign up and join their team with the name and password from its kit's README.
+	{% else %}
+		An open scoreboard. Players open <a href="{{ url }}">{{ url }}</a>, sign up, make or join a team, download
+		its file from the start page and run <code>make join</code> on their own lab.
+	{% endif %}
+	</p>
+	<p class="note">{{ counts }} This page refreshes every minute. Setting a session up: <a href="{{ url_for('pipelyn.guide') }}">the instructors' guide</a>.</p>
+
+	<h2>Progress</h2>
+	<p class="note">Stuck means no solve for {{ stuck_minutes }} minutes. A stuck {{ word }} usually needs a pointer to the next hint.</p>
+	<div class="table-responsive">
+	<table class="table table-sm">
+		<thead><tr>
+			<th scope="col">{{ word | capitalize }}</th>
+			{% if teams %}<th scope="col" class="num">Members</th>{% endif %}
+			<th scope="col" class="num">Score</th>
+			<th scope="col" class="num">Solved</th>
+			<th scope="col">Working on</th>
+			<th scope="col">Since last solve</th>
+			<th scope="col" class="num">Hints</th>
+			<th scope="col" class="num">Walkthroughs</th>
+			<th scope="col">State</th>
+		</tr></thead>
+		<tbody>
+		{% for r in rows %}
+		<tr class="is-{{ r.state | replace(' ', '-') }}">
+			<td><a href="{{ url_for(admin_view, **{id_arg: r.id}) }}">{{ r.name }}</a></td>
+			{% if teams %}<td class="num">{{ r.members }}</td>{% endif %}
+			<td class="num">{{ r.score }}</td>
+			<td class="num">{{ r.solved }} of {{ r.total }}</td>
+			<td>{{ r.working_on or "" }}</td>
+			<td>{{ r.idle }}</td>
+			<td class="num">{{ r.hints or "" }}</td>
+			<td class="num">{{ r.walkthroughs or "" }}</td>
+			<td><span class="state state-{{ r.state | replace(' ', '-') }}">{{ r.state }}</span></td>
+		</tr>
+		{% else %}
+		<tr><td colspan="9">Nobody has signed up yet. Players start at <a href="{{ url }}">{{ url }}</a>.</td></tr>
+		{% endfor %}
+		</tbody>
+	</table>
+	</div>
+
+	<h2>Challenges</h2>
+	<p class="note">In the order they open. Many walkthroughs on one challenge is a good moment to explain it to everyone: open its walkthrough here and play it on the big screen. Opening it as admin costs nobody points.</p>
+	<div class="table-responsive">
+	<table class="table table-sm">
+		<thead><tr>
+			<th scope="col">Challenge</th><th scope="col">Finding</th><th scope="col">Opens after</th>
+			<th scope="col" class="num">Solved by</th><th scope="col" class="num">Hints</th><th scope="col" class="num">Walkthroughs</th>
+		</tr></thead>
+		<tbody>
+		{% for c in challenges %}
+		<tr>
+			<td>{% if c.name in walks %}<a href="{{ url_for('pipelyn.play_walkthrough', challenge_id=walks[c.name]) }}">{{ c.name }}</a>{% else %}{{ c.name }}{% endif %}</td><td>{{ findings.get(c.name, "") }}</td><td>{{ after.get(c.name, "") }}</td>
+			<td class="num">{{ c.solves }}</td><td class="num">{{ c.hints or "" }}</td><td class="num">{{ c.walkthroughs or "" }}</td>
+		</tr>
+		{% endfor %}
+		</tbody>
+	</table>
+	</div>
+
+	{% if opened %}
+	<h2 id="opened">Opened walkthroughs</h2>
+	<p class="note">Opened before the challenge was solved. <b>Undo</b> makes the challenge count in full again, for example after a wrong click, or when you played it for everyone.</p>
+	<div class="table-responsive">
+	<table class="table table-sm">
+		<thead><tr><th scope="col">{{ word | capitalize }}</th><th scope="col">Challenge</th><th scope="col">Opened (UTC)</th><th scope="col">Solved</th><th scope="col"></th></tr></thead>
+		<tbody>
+		{% for o in opened %}
+		<tr data-opened="{{ o.challenge }}">
+			<td>{{ o.name }}</td><td>{{ o.title }}</td><td>{{ o.at.strftime("%d %b %H:%M") if o.at }}</td><td>{{ "yes" if o.solved else "not yet" }}</td>
+			<td class="num"><form method="POST" action="{{ url_for('pipelyn.undo_walkthrough') }}">
+				<input type="hidden" name="nonce" value="{{ Session.nonce }}">
+				<input type="hidden" name="account" value="{{ o.account }}">
+				<input type="hidden" name="challenge" value="{{ o.challenge }}">
+				<button class="btn btn-sm btn-outline-secondary" type="submit" aria-label="Undo {{ o.title }} for {{ o.name }}">Undo</button>
+			</form></td>
+		</tr>
+		{% endfor %}
+		</tbody>
+	</table>
+	</div>
+	{% endif %}
+
+	{% if mode != "lab" %}
+	<h2>Flag copies</h2>
+	<p class="note">A flag counts only for its own team. These are refused submissions of another team's flag.</p>
+	{% if copies %}
+	<ul>{% for c in copies %}<li>{{ c }}</li>{% endfor %}</ul>
+	{% else %}
+	<p>No team has tried another team's flag.</p>
+	{% endif %}
+	{% endif %}
+
+	<h2>During the session</h2>
+	<dl class="tasks">
+		<dt>A player forgot their password</dt>
+		<dd>Open the player on the admin's <a href="{{ url_for('admin.users_listing') }}">Users</a> page, press <b>Edit</b> and set a new password. Nothing is mailed in the lab.</dd>
+		{% if teams %}
+		<dt>A player joined the wrong team</dt>
+		<dd>Open the team on the admin's <a href="{{ url_for('admin.teams_listing') }}">Teams</a> page and remove the player. They then join the right team from <b>Team</b>.</dd>
+		{% endif %}
+		<dt>Tell everyone something</dt>
+		<dd>Send a <a href="{{ url_for('admin.notifications') }}">notification</a>. It pops up on every player's screen.</dd>
+		<dt>Stop at a set time</dt>
+		<dd>Set an end time in the admin's <a href="{{ url_for('admin.config') }}">Config</a>, under <b>Start and End Time</b>. After it the scoreboard takes no flags. <b>Pause CTF</b>, on the same page, stops it for now.</dd>
+		<dt>A {{ word }} is stuck</dt>
+		<dd>Point them at their next hint: hint 1 says where to look, hint 2 what is wrong there, hint 3 the move. The walkthrough plays every step, but the challenge then counts for {{ "no points" if keep == 0 else keep ~ "% of its points" }}. To give a hint for free, award its cost to the {{ word }} first: open it under Admin and add an award.</dd>
+		<dt>A lab is broken or full of junk</dt>
+		<dd>
+			{% if mode == "hosted" %}On that team's VM, in the repo folder:{% else %}The lab's <b>Reset lab</b> button (bottom bar of Pipelyn), or on that machine:{% endif %}
+			<pre>make reset</pre>
+			Points stay on the scoreboard{% if mode in ("class", "hosted", "open") %}, and the team's flags stay in the lab{% endif %}.
+		</dd>
+	</dl>
+
+	<h2>Afterwards</h2>
+	<dl class="tasks">
+		{% if mode != "lab" %}
+		<dt>Open the writeups</dt>
+		<dd>They stay closed on the labs of a class. In the lab's folder{{ ", on each team's VM" if mode == "hosted" }}:<pre>make writeups-open</pre></dd>
+		{% endif %}
+		<dt>Keep the results</dt>
+		<dd>In the admin's <a href="{{ url_for('admin.config') }}">Config</a>, under <b>Backup</b>: <b>Export</b> saves the whole scoreboard, and the CSV export the scores alone.</dd>
+		{% if mode == "lab" %}
+		<dt>Stop</dt>
+		<dd><pre>make down</pre></dd>
+		{% else %}
+		<dt>Stop the scoreboard</dt>
+		<dd>On the scoreboard's machine: <pre>make classroom-down</pre></dd>
+		<dt>Start a new class</dt>
+		<dd>Wipe the scoreboard's state and the team files, then make the new class:
+			<pre>sh scripts/classroom.sh compose down -v
+rm -r classroom</pre></dd>
+		{% endif %}
+	</dl>
+</div>
+{% endblock %}

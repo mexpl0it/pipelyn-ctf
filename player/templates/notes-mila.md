@@ -11,7 +11,7 @@ Things I keep forgetting. Do NOT share this file.
 
 ## Old Finance stuff
 
-Moved from Finance to Marketing last month. Jasper removed me from the Finance
+Moved from Finance to Marketing in November. Jasper removed me from the Finance
 workspace on 14 November. I still have the API key I made for the quarterly
 reporting script (created 2 September):
 

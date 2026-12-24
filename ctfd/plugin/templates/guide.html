@@ -1,0 +1,25 @@
+{#- INSTRUCTORS.md on the scoreboard, for the facilitator (/admin/pipelyn/guide). -#}
+{% extends "admin/base.html" %}
+
+{% block stylesheets %}
+<style>
+	.pl-guide { max-width: 54rem; }
+	.pl-guide h1 { font-size: 1.9rem; margin: 0 0 .6rem; }
+	.pl-guide h2 { font-size: 1.4rem; margin: 2.4rem 0 .6rem; padding-top: 1rem; border-top: 1px solid #c7d0cc; }
+	.pl-guide h3 { font-size: 1.1rem; margin: 1.6rem 0 .4rem; }
+	.pl-guide h2, .pl-guide h3 { scroll-margin-top: 4.5rem; }
+	.pl-guide pre { background: #1d2927; border-radius: 4px; padding: .7rem .9rem; }
+	.pl-guide pre code { color: #dfe7e4; }
+	.pl-guide code { color: #18211f; font-size: .88em; }
+	.pl-guide table { width: 100%; margin: 0 0 1rem; font-size: .92rem; }
+	.pl-guide th, .pl-guide td { border: 1px solid #c7d0cc; padding: .4rem .6rem; vertical-align: top; }
+	.pl-guide th { background: #f2f4f3; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container pl-guide py-4">
+	<p><a href="{{ url_for('pipelyn.facilitator') }}">Back to the facilitator page</a></p>
+	{{ page }}
+</div>
+{% endblock %}

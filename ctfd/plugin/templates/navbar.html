@@ -1,0 +1,58 @@
+{#- Pipelyn's menu, in place of CTFd's (components/navbar.html of the core theme): the start page,
+    the challenges, the scoreboard, and the lab's files and guide. The users and teams listings stay reachable
+    from the scoreboard. -#}
+{% set here = request.path %}
+{% set lab = pipelyn_links() %}
+{% macro item(href, label, active=False, external=False) -%}
+<li class="nav-item">
+	<a class="nav-link{% if active %} active{% endif %}" href="{{ href }}"{% if active %} aria-current="page"{% endif %}
+	   {%- if external %} target="_blank" rel="noopener"{% endif %}>{{ label }}</a>
+</li>
+{%- endmacro %}
+<nav class="navbar navbar-expand-md navbar-dark bg-dark fixed-top pl-nav" aria-label="Main">
+	<div class="container">
+		<a href="{{ url_for('views.static_html', route='/') }}" class="navbar-brand">{{ Configs.ctf_name }}</a>
+		<button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#base-navbars"
+		        aria-controls="base-navbars" aria-expanded="false" aria-label="Menu">
+			<span class="navbar-toggler-icon"></span>
+		</button>
+		<div class="collapse navbar-collapse" id="base-navbars">
+			<ul class="navbar-nav mr-auto">
+				{{ item(url_for('views.static_html', route='/'), "Start", here == "/") }}
+				{{ item(url_for('challenges.listing'), "Challenges", here.startswith("/challenges")) }}
+				{% if Configs.score_visibility != 'admins' %}
+				{{ item(url_for('scoreboard.listing'), "Scoreboard", here.startswith("/scoreboard")) }}
+				{% endif %}
+				{{ item(lab.files, "Files", external=True) }}
+				{{ item(lab.guide, "Lab guide", external=True) }}
+				{% for page in Plugins.user_menu_pages %}
+				{{ item(page.route, page.title, here == page.route) }}
+				{% endfor %}
+			</ul>
+			<ul class="navbar-nav ml-md-auto">
+				{% if authed() %}
+					{% if is_admin() %}
+					{{ item(url_for('pipelyn.facilitator'), "Facilitator", here.startswith("/admin/pipelyn")) }}
+					{{ item(url_for('admin.view'), "Admin") }}
+					{% endif %}
+					<li class="nav-item">
+						<a class="nav-link{% if here == '/notifications' %} active{% endif %}" href="{{ url_for('views.notifications') }}">
+							Notifications <span class="badge badge-pill badge-danger badge-notification"></span>
+						</a>
+					</li>
+					{% if Configs.user_mode == "teams" %}
+					{{ item(url_for('teams.private'), "Team", here == "/team") }}
+					{% endif %}
+					{{ item(url_for('users.private'), "Profile", here == "/user") }}
+					{{ item(url_for('views.settings'), "Settings", here == "/settings") }}
+					{{ item(url_for('auth.logout'), "Sign out") }}
+				{% else %}
+					{{ item(url_for('auth.login'), "Sign in", here == "/login") }}
+					{% if registration_visible() %}
+					<li class="nav-item"><a class="nav-link pl-nav-cta{% if here == '/register' %} active{% endif %}" href="{{ url_for('auth.register') }}">Sign up</a></li>
+					{% endif %}
+				{% endif %}
+			</ul>
+		</div>
+	</div>
+</nav>

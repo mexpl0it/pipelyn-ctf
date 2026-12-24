@@ -1,0 +1,13 @@
+{#- CTFd's page.html, with the start page in place of the index page's text: the plugin renders it
+    for the signed-in player (pipelyn_start). Other pages are CTFd's. -#}
+{% extends "base.html" %}
+
+{% block content %}
+{% if request.path == "/" %}
+	{{ pipelyn_start() }}
+{% else %}
+	<div class="container">
+	{{ content | safe }}
+	</div>
+{% endif %}
+{% endblock %}

@@ -1,9 +1,9 @@
-// History-API router: patterns like /w/:ws/pipelines/:id.
+// History-API router: patterns like /w/:ws/pipelines/:id; :path+ takes the rest of the address.
 const routes = [];
 let renderFn = () => {};
 
 export function route(pattern, handler, opts = {}) {
-  const re = new RegExp("^" + pattern.replace(/:(\w+)/g, "(?<$1>[^/]+)") + "/?$");
+  const re = new RegExp("^" + pattern.replace(/:(\w+)(\+?)/g, (_, name, rest) => `(?<${name}>${rest ? ".+" : "[^/]+"})`) + "/?$");
   routes.push({ re, handler, opts });
 }
 

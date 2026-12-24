@@ -15,7 +15,7 @@ val() { sed -n "s/^$2=//p" "$1"; }
 lab=$tmp/lab
 mkdir -p "$lab/scripts" "$lab/player" "$lab/services/scanner" "$lab/services/agent" "$lab/services/base"
 cp "$root/scripts/init-env.sh" "$root/scripts/student-kit.sh" "$root/scripts/classroom.sh" "$root/scripts/join.sh" "$lab/scripts/"
-cp "$root/.env.example" "$lab/"
+cp "$root/.env.example" "$root/LICENSE" "$lab/"
 cp -R "$root/player/templates" "$lab/player/"
 cp "$root/services/scanner/pipescan.py" "$lab/services/scanner/"
 cp -R "$root/services/agent/agent" "$lab/services/agent/"
@@ -41,6 +41,7 @@ check "it holds the player tools" \
 check "it holds the source a player gets: api, engine and agent" \
 	'[ -f "$kit/source/api/Dockerfile" ] && [ -d "$kit/source/engine" ] && [ -f "$kit/source/agent/agent/ctl.py" ] &&
 	 [ "$(ls "$kit/source" | tr "\n" " ")" = "agent api engine " ]'
+check "with the licence, as every copy of the source needs it" 'grep -q "^MIT License" "$kit/LICENSE" 2>/dev/null && cmp -s "$kit/LICENSE" "$root/LICENSE"'
 check "but not the files of the customer's HR server (a target)" '[ -f "$kit/source/agent/Dockerfile" ] && [ ! -e "$kit/source/agent/hr" ]'
 check "without build leftovers" '[ -z "$(find "$kit" -name __pycache__ -o -name "*.pyc")" ]'
 check "the tools need the lab's versions of httpx and cryptography" \

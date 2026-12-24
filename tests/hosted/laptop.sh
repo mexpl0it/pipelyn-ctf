@@ -1,5 +1,5 @@
 #!/bin/bash
-# A hosted team's laptop (README.md, Hosting a course): outside the lab's
+# A hosted team's laptop (INSTRUCTORS.md, Hosting a course): outside the lab's
 # networks, with nothing but the student kit. Runs every writeup's commands from
 # the kit's folder, with the kit's ./scanner and ./agentctl where the page says
 # `docker compose run --rm ...`, against the lab's published ports.

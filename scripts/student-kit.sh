@@ -1,8 +1,8 @@
 #!/bin/sh
-# The student kit of a hosted lab (README.md, Hosting a course): what a team
+# The student kit of a hosted lab (INSTRUCTORS.md, Hosting a course): what a team
 # needs on its own laptops to play against this lab.
 #   - Mila's start kit, in player/generated/ where the writeups' commands read it;
-#   - the source of api, engine and agent;
+#   - the source of api, engine and agent, and the licence;
 #   - the player tools as ./scanner and ./agentctl, pointed at this lab;
 #   - a README with the lab's addresses and, after `make join`, the class
 #     scoreboard, the team and its password.
@@ -34,6 +34,7 @@ cp player/generated/* "$kit/player/generated/"
 # files of the customer's HR server the agent is installed on.
 mkdir -p "$kit/source"
 tar -cf - --exclude=__pycache__ --exclude='*.pyc' --exclude=agent/hr -C services api engine agent | tar -xf - -C "$kit/source"
+cp LICENSE "$kit/"
 cp services/scanner/pipescan.py "$kit/tools/"
 cp services/agent/agent/*.py "$kit/tools/agent/"
 grep -E '^(httpx|cryptography)==' services/base/requirements.txt > "$kit/requirements.txt"
@@ -77,8 +78,8 @@ chmod 0755 "$kit/scanner" "$kit/agentctl"
 {
 	echo "# Pipelyn: your team's kit"
 	echo
-	echo "Your team's lab runs at <$web>. You play Mila de Vries, a Builder in the Marketing"
-	echo "workspace of Brouwerij Hoppa: press **Sign in as Mila** there."
+	echo "Your team's lab runs at <$web>. You work from the account of Mila de Vries, a Builder in the"
+	echo "Marketing workspace of Brouwerij Hoppa: press **Sign in as Mila** there."
 	echo
 	echo "| What | Address |"
 	echo "|---|---|"
@@ -124,9 +125,12 @@ chmod 0755 "$kit/scanner" "$kit/agentctl"
 	echo "1. Read \`player/generated/notes-mila.md\`: Mila's password, an old API key, and the flag of"
 	echo "   **Welcome**."
 	echo "2. \`player/generated/cell-values.yaml\` is an excerpt of the platform's Helm values;"
-	echo "   \`player/generated/agent-bundle.md\` is the installation bundle for Pipelyn's agent."
+	echo "   \`player/generated/agent-bundle.md\` is the installation bundle for Pipelyn's agent, and"
+	echo "   \`player/generated/old-pentest-report.md\` a report that proves nothing."
 	echo "3. \`source/\` holds the source of the API, the engine and the agent. Reading it is part of"
 	echo "   the game."
+	echo
+	echo "You can also read all of it in the browser: <http://$host:$(value PORT_WEB)/files>."
 	echo
 	echo "## Tools"
 	echo
@@ -145,10 +149,12 @@ chmod 0755 "$kit/scanner" "$kit/agentctl"
 	echo "\`registry:5000\` is the registry's name inside the lab: \`./scanner\` turns it into \`$registry\`."
 	echo "To pull images yourself you need podman or docker; see \`player/generated/agent-bundle.md\`."
 	echo
-	echo "## Writeups"
+	echo "## Walkthroughs and writeups"
 	echo
-	echo "The writeups are at <http://$host:$(value PORT_WRITEUPS)>: read one once you have solved its"
-	echo "challenge, or unlocked its walkthrough on the scoreboard. Its commands are written for a"
+	echo "Stuck? A challenge's walkthrough on the scoreboard plays it step by step, with commands for"
+	echo "this folder; the challenge then counts for 0 points."
+	echo
+	echo "The writeups open after the course, at <http://$host:$(value PORT_WRITEUPS)>. Their commands are written for a"
 	echo "player on the lab's own machine: run them in this folder, with \`./scanner\` and \`./agentctl\`"
 	echo "where they say \`docker compose run --rm scanner\` and \`docker compose run --rm agentctl\`."
 	echo "They also need \`curl\` and \`jq\`."

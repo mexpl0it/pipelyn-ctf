@@ -1,5 +1,5 @@
 #!/bin/sh
-# Plays this lab as a team of a class (see README.md, Classrooms): copies the
+# Plays this lab as a team of a class (see INSTRUCTORS.md, Classrooms): copies the
 # team's flags and class settings from the file the instructor handed out into
 # .env. `make join TEAM=<file>` runs this, then resets the lab so every service
 # starts again with the team's flags.

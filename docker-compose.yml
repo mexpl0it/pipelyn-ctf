@@ -87,7 +87,9 @@ services:
         aliases: [registry]
 
   web:
-    build: services/web
+    build:
+      context: .
+      dockerfile: services/web/Dockerfile
     image: pipelyn/web:dev
     init: true
     restart: unless-stopped
@@ -101,6 +103,11 @@ services:
       PORT_CTFD: ${PORT_CTFD:-8000}
       PORT_WRITEUPS: ${PORT_WRITEUPS:-8001}
       CLASS_SCOREBOARD: ${CLASS_SCOREBOARD:-}  # set by make join: the lab strip links there
+      # What Mila's start kit holds, for the Files page: the same as in player/generated/.
+      MILA_PASSWORD: ${MILA_PASSWORD:?run make up}
+      MILA_OLD_KEY: ${MILA_OLD_KEY:?run make up}
+      REGISTRY_PULL_PASSWORD: ${REGISTRY_PULL_PASSWORD:?run make up}
+      FLAG_00: ${FLAG_00:?run make up}
     networks: [app]
 
   api:
@@ -302,14 +309,17 @@ services:
       - ctfd:/var/ctfd
     networks: [app]
 
-  # The writeups, http://pipelyn.localhost:8001: each page is a challenge's walkthrough in CTFd.
+  # The writeups, http://pipelyn.localhost:8001; CTFd plays them as walkthroughs.
   writeups:
     build:
       context: .
       dockerfile: writeups/Dockerfile
     image: pipelyn/writeups:dev
     restart: unless-stopped
-    environment:  # writeups/serve.py shows the lab's own name and ports in the pages
+    environment:  # writeups/serve.py shows the lab's own name and ports, and is closed in a class
+      WRITEUPS_SITE: ${WRITEUPS_SITE:-}
+      CLASS_TEAM: ${CLASS_TEAM:-}
+      BIND_ADDR: ${BIND_ADDR:-127.0.0.1}
       LAB_HOST: ${LAB_HOST:-pipelyn.localhost}
       PORT_WEB: ${PORT_WEB:-8080}
       PORT_RELAY: ${PORT_RELAY:-8443}

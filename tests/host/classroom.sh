@@ -62,7 +62,7 @@ check "on a classroom address the teams get that address" \
 	'[ "$(val "$tmp/lan/team-02.env" CLASS_SCOREBOARD 2>/dev/null)" = http://192.168.56.10:8100 ]'
 check "the scoreboard's challenges point at pipelyn.localhost, each team's own lab" '[ "$(val "$sb" LAB_HOST)" = pipelyn.localhost ]'
 CLASS_DIR=$tmp/hosted CLASS_LAB_HOST=pipelyn.lab sh "$lab/scripts/classroom.sh" new 2 >/dev/null 2>&1
-check "a hosted course names the labs' name instead (README.md, Hosting a course)" \
+check "a hosted course names the labs' name instead (INSTRUCTORS.md, Hosting a course)" \
 	'[ "$(val "$tmp/hosted/scoreboard.env" LAB_HOST 2>/dev/null)" = pipelyn.lab ]'
 CLASS_DIR=$tmp/odd CLASS_LAB_HOST='pipelyn.lab/x"><script>' sh "$lab/scripts/classroom.sh" new 2 >/dev/null 2>&1; rc=$?
 check "the labs' name must be a host name" '[ $rc -ne 0 ] && [ ! -e "$tmp/odd/scoreboard.env" ]'
@@ -113,7 +113,7 @@ sed 's/^CLASS_TEAM=.*/CLASS_TEAM=/' "$t1" > "$tmp/noteam.env"
 sh "$lab/scripts/join.sh" "$tmp/noteam.env" >/dev/null 2>&1; rc=$?
 check "only the team password may be empty" '[ $rc -ne 0 ] && cmp -s "$lab/.env" "$tmp/joined.env"'
 
-# An open class (README.md, An open scoreboard): no premade teams, players make their own
+# An open class (INSTRUCTORS.md, An open scoreboard): no premade teams, players make their own
 # and download its file from the scoreboard (ctfd/plugin/teamfile.py renders it).
 CLASS_DIR=$tmp/open sh "$lab/scripts/classroom.sh" new open >/dev/null 2>&1; rc=$?
 osb=$tmp/open/scoreboard.env

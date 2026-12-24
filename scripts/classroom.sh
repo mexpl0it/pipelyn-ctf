@@ -1,10 +1,10 @@
 #!/bin/sh
 # Classroom mode: one scoreboard for a class where every team plays on its own
-# lab, on its own machine (see README.md, Classrooms).
+# lab, on its own machine (see INSTRUCTORS.md, Classrooms).
 #
 #   classroom.sh new TEAMS   make classroom/: a file per team, and scoreboard.env
 #   classroom.sh new open    an open class: players make their own teams and download
-#                            their team file from the scoreboard (README.md, An open scoreboard)
+#                            their team file from the scoreboard (INSTRUCTORS.md, An open scoreboard)
 #   classroom.sh up          start the class scoreboard
 #   classroom.sh down        stop it, keep its state
 #   classroom.sh copies      list submissions of another team's flag

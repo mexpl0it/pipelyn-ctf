@@ -19,39 +19,31 @@ import yaml
 
 from CTFd import create_app
 from CTFd.cache import cache
-from CTFd.models import Admins, Challenges, Flags, Hints, Pages, Teams, db
+from CTFd.models import Admins, Awards, Challenges, Flags, Hints, Pages, Solves, Teams, Unlocks, db
 from CTFd.utils import get_config, set_config
 from CTFd.utils.crypto import verify_password
 
 SPEC = Path(__file__).with_name("challenges.yml")
 CLASS_TEAMS = os.environ.get("CLASS_TEAMS", "").split()
 CLASS_OPEN = os.environ.get("CLASS_OPEN") == "1"
-CLASS_NOTE = """
-**This is your class's scoreboard.** Register, then join your team with the name and password
-from your team's file. Your lab runs on your own machine with your team's flags
-(`make join TEAM=<your team file>`), and the links below open it. A flag counts only for
-the team it belongs to.
-"""
-OPEN_NOTE = """
-**This is an open scoreboard.** Register, then make a team (or join one with the password its
-maker gave you). Your lab runs on your own machine: download [your team's file](/pipelyn/team-file)
-and run `make join TEAM=<that file>` in the lab, so it hands out your team's flags. A flag counts
-only for the team it belongs to. Nobody checks how you got a flag: play fair.
-"""
 ENV_EXAMPLE = Path("/opt/pipelyn-ctfd/env.example")
+OLD_REPORT = Path(__file__).with_name("old-pentest-report.md")
+
+
+def keep_readers(hint: Hints, ch: Challenges) -> None:
+    """Until 2026-12 a walkthrough was a last hint for 75% of the points. Whoever unlocked it keeps it
+    open; those who have not solved the challenge get their points back, as the solve now gives none."""
+    for unlock in Unlocks.query.filter_by(type="hints", target=hint.id).all():
+        if Solves.query.filter_by(challenge_id=ch.id, account_id=unlock.account_id).first() is None:
+            Awards.query.filter_by(name=hint.name, account_id=unlock.account_id).delete(synchronize_session=False)
+    Unlocks.query.filter_by(type="hints", target=hint.id).update(
+        {"type": "walkthroughs", "target": ch.id}, synchronize_session=False)
 
 
 def lab_urls() -> dict:
-    env, host = os.environ, os.environ.get("LAB_HOST", "pipelyn.localhost")
-    return {
-        "web": f"http://{host}:{env.get('PORT_WEB', '8080')}",
-        "docs": f"http://{host}:{env.get('PORT_WEB', '8080')}/docs",
-        "relay": f"http://{host}:{env.get('PORT_RELAY', '8443')}",
-        "catcher": f"http://{host}:{env.get('PORT_CATCHER', '9000')}",
-        "registry": f"{host}:{env.get('PORT_REGISTRY', '5000')}",
-        "sftp": f"sftp://hr@{host}:{env.get('PORT_SFTP', '2222')}",
-        "writeups": f"http://{host}:{env.get('PORT_WRITEUPS', '8001')}",
-    }
+    """The lab's addresses, as the start page shows them (ctfd/plugin/hub.py)."""
+    from CTFd.plugins.pipelyn.hub import lab_links
+    return lab_links(os.environ)
 
 
 def fill(text: str, urls: dict) -> str:
@@ -84,11 +76,10 @@ def setup(ctf: dict, urls: dict) -> None:
 
 
 def sync_index(ctf: dict, urls: dict) -> None:
+    """CTFd's index page. The plugin draws the start page in its place (ctfd/plugin/templates/
+    start.html); its text is what CTFd would show without the plugin."""
     page = Pages.query.filter_by(route="index").first() or Pages(route="index")
-    index = fill(ctf["index"], urls)
-    if CLASS_TEAMS or CLASS_OPEN:  # after the title
-        title, _, rest = index.partition("\n")
-        index = f"{title}\n{OPEN_NOTE if CLASS_OPEN else CLASS_NOTE}\n{rest}"
+    index = f"# {ctf['name']}\n\n{ctf['story']}\nPipelyn: [{urls['web']}]({urls['web']})\n\n{ctf['rules']}"
     page.title, page.content, page.format, page.draft = ctf["name"], index, "markdown", False
     db.session.add(page)
 
@@ -134,24 +125,34 @@ def flag_list(item: dict, teams: dict) -> list[tuple[str, str, str]]:
     return [("pipelyn_team", os.environ[team_prefix(name) + item["flag"]], str(team.id)) for name, team in teams.items()]
 
 
-def hint_list(item: dict, spec: dict, urls: dict) -> list[tuple[str, str, int]]:
-    """(title, content, cost) of a challenge's hints: three hints, then its walkthrough."""
-    value = item["value"]
-    out = [(f"Hint {n + 1}", text, round(value * (10, 25, 50)[n] / 100)) for n, text in enumerate(item.get("hints", []))]
-    if item.get("writeup"):
-        url = f"{urls['writeups']}/{item['writeup']}.html"
-        out.append(("Walkthrough", f"Every step from start to flag, as commands with their responses: [the walkthrough]({url})",
-                    round(value * spec["walkthrough_cost"] / 100)))
-    return out
+def with_files(text: str, urls: dict) -> str:
+    """The text with the files it names linked to the lab's Files page."""
+    from CTFd.plugins.pipelyn.hub import link_files
+    return link_files(text, urls["files"])
+
+
+def description(item: dict, urls: dict) -> str:
+    """A challenge's text, under the line of the old pentest report that it tests."""
+    from CTFd.plugins.pipelyn.hub import report_line, report_results
+    text = with_files(fill(item["description"], urls), urls)
+    if not item.get("report"):
+        return text
+    return report_line(report_results(OLD_REPORT.read_text()), item["report"], urls["files"]) + "\n\n" + text
+
+
+def hint_list(item: dict, urls: dict) -> list[tuple[str, str, int]]:
+    """(title, content, cost) of a challenge's hints: at most three."""
+    return [(f"Hint {n + 1}", with_files(text, urls), round(item["value"] * (10, 25, 50)[n] / 100))
+            for n, text in enumerate(item.get("hints", []))]
 
 
 def sync_challenges(spec: dict, urls: dict, teams: dict) -> tuple[dict, dict]:
-    """Returns the challenges by name, and the walkthrough hints' ids with their challenge."""
+    """Returns the challenges by name, and those with a walkthrough by id (ctfd/plugin plays them)."""
     existing = {c.name: c for c in Challenges.query.all()}
     by_name, walkthroughs = {}, {}
     for item in spec["challenges"]:
         ch = existing.get(item["name"]) or Challenges(name=item["name"], type="standard")
-        ch.description = fill(item["description"], urls)
+        ch.description = description(item, urls)
         ch.category, ch.value, ch.state, ch.max_attempts = item["category"], item["value"], "visible", 0
         db.session.add(ch)
         db.session.flush()
@@ -167,16 +168,17 @@ def sync_challenges(spec: dict, urls: dict, teams: dict) -> tuple[dict, dict]:
             db.session.delete(extra)
 
         hints = Hints.query.filter_by(challenge_id=ch.id).order_by(Hints.id).all()
-        wanted = hint_list(item, spec, urls)
+        wanted = hint_list(item, urls)
         for n, (title, content, cost) in enumerate(wanted):
             hint = hints[n] if n < len(hints) else Hints(challenge_id=ch.id)
             hint.title, hint.type, hint.content, hint.cost = title, "standard", content, cost
             db.session.add(hint)
-            if title == "Walkthrough":
-                db.session.flush()
-                walkthroughs[str(hint.id)] = item["name"]
         for extra in hints[len(wanted):]:
+            if extra.title == "Walkthrough":
+                keep_readers(extra, ch)
             db.session.delete(extra)
+        if item.get("writeup"):
+            walkthroughs[str(ch.id)] = item["name"]
 
     for name, ch in by_name.items():
         after = spec.get("after", {}).get(name)
@@ -228,20 +230,38 @@ window.BETA_sortChallenges = function (chals) {
 """
 
 
-# Walkthroughs are hints to CTFd. This names their buttons, and adds a column to the scoreboard
-# with each player's (or, on a class scoreboard, each team's) number of walkthroughs: CTFd
-# records every unlock as a public award "Hint <id>" with the cost as a negative value.
+# Names the hint buttons, adds a button to the challenge's walkthrough (ctfd/plugin plays it), and
+# adds a column to the scoreboard with each player's (or, on a class scoreboard, each team's) number
+# of walkthroughs. Links out of the scoreboard, to the lab, open in a tab of their own.
 WALKTHROUGHS = r"""
 (function () {
   var cfg = function () { return JSON.parse(document.getElementById("pipelyn-board").textContent); };
-  var walk = function (id) { return Object.prototype.hasOwnProperty.call(cfg().walkthroughs, String(id)); };
+  var GIVES = ["where to look", "what is wrong there", "the move"];
   function nameButtons(root) {
-    root.querySelectorAll(".load-hint[data-hint-id]").forEach(function (btn) {
-      if (btn.classList.contains("pl-walkthrough") || !walk(btn.getAttribute("data-hint-id"))) return;
-      btn.classList.add("pl-walkthrough");
-      var label = btn.querySelector("small") || btn;
-      label.textContent = label.textContent.replace("Unlock Hint", "Unlock the walkthrough").replace("View Hint", "View the walkthrough");
+    root.querySelectorAll(".challenge-hints").forEach(function (list) {
+      list.querySelectorAll(".load-hint[data-hint-id]").forEach(function (btn, i) {
+        if (btn.classList.contains("pl-hint")) return;
+        btn.classList.add("pl-hint");
+        var label = btn.querySelector("small") || btn;
+        var text = label.textContent.trim();
+        var cost = (text.match(/for (\d+) points/) || [])[1];
+        var open = /^View/.test(text);
+        label.textContent = (open ? "View hint " + (i + 1) : "Hint " + (i + 1) + ": " + (GIVES[i] || "a hint") + ", for " + cost + " points");
+      });
     });
+    var field = root.querySelector("#challenge-id"), row = root.querySelector(".challenge-hints");
+    if (!field || !row || row.querySelector(".pl-walkthrough") || !cfg().walkthroughs[field.value]) return;
+    var tile = document.querySelector('.challenge-button[value="' + field.value + '"]');
+    var left = Math.round((Number((root.querySelector(".challenge-value") || {}).textContent) || 0) * cfg().keep / 100);
+    var link = document.createElement("a"), label = document.createElement("small"), wrap = document.createElement("div");
+    wrap.className = "col-md-12 hint-button-wrapper text-center mb-3";
+    link.className = "btn btn-block pl-hint pl-walkthrough";
+    link.href = "/pipelyn/walkthrough/" + field.value;
+    label.textContent = "Walkthrough: every step" + (cfg().keep >= 100 || tile && tile.classList.contains("solved-challenge") ? ", with example answers"
+      : left ? ", but then this counts for only " + left + " points" : ", but then this gives no points");
+    link.appendChild(label);
+    wrap.appendChild(link);
+    row.appendChild(wrap);
   }
   function pipelynWalkthroughColumn(table) {
     var head = table.querySelector("thead tr");
@@ -259,15 +279,19 @@ WALKTHROUGHS = r"""
       var link = row.querySelector("a[href*='/users/'], a[href*='/teams/']");
       var id = link && link.getAttribute("href").match(/\/(users|teams)\/(\d+)/);
       if (!id) return;
-      fetch("/api/v1/" + id[1] + "/" + id[2] + "/awards", { credentials: "same-origin" })
-        .then(function (r) { return r.json(); })
-        .then(function (r) {
-          var read = (r.data || []).filter(function (a) { return /^Hint \d+$/.test(a.name) && walk(a.name.slice(5)); });
-          cell.textContent = read.length ? String(read.length) : "";
-          cell.title = read.map(function (a) { return cfg().walkthroughs[a.name.slice(5)]; }).join(", ");
-        });
+      readers = readers || fetch("/pipelyn/walkthroughs", { credentials: "same-origin" }).then(function (r) { return r.json(); });
+      readers.then(function (all) {
+        var read = all[id[2]] || [];
+        cell.textContent = read.length ? String(read.length) : "";
+        cell.title = read.join(", ");
+      });
     });
   }
+  var readers = null;
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[href^='http']");
+    if (a && a.origin !== location.origin) { a.target = "_blank"; a.rel = "noopener"; }
+  }, true);
   document.addEventListener("DOMContentLoaded", function () {
     nameButtons(document);
     new MutationObserver(function () { nameButtons(document); }).observe(document.body, { childList: true, subtree: true });
@@ -288,6 +312,7 @@ def sync_theme(spec: dict, by_name: dict, walkthroughs: dict) -> None:
         "order": [item["name"] for item in spec["challenges"]],
         "locked": {str(by_name[name].id): prereq for name, prereq in after.items()},
         "walkthroughs": walkthroughs,
+        "keep": spec.get("walkthrough_points", 0),
     }
     css = (Path(__file__).parent / "theme.css").read_text()
     css = css.replace("LOCKED_ROW", f'[id="{_hash_code("Locked")}-row"]')
@@ -299,9 +324,9 @@ def sync_theme(spec: dict, by_name: dict, walkthroughs: dict) -> None:
 
 def main() -> None:
     spec = yaml.safe_load(SPEC.read_text())
-    urls = lab_urls()
     app = create_app()
     with app.app_context():
+        urls = lab_urls()
         setup(spec["ctf"], urls)
         sync_admin()
         sync_index(spec["ctf"], urls)

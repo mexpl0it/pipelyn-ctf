@@ -1,13 +1,17 @@
 """Serve the writeup site with the lab's own addresses.
 
 The pages are written for pipelyn.localhost and the default ports. A lab with
-another name (a hosted course: README.md, Hosting a course) or PORT_OFFSET gets
+another name (a hosted course: INSTRUCTORS.md, Hosting a course) or PORT_OFFSET gets
 a copy of the site with its own name and ports, so its commands can be pasted.
+
+The site has no login, and every page gives a challenge away. So on a lab that plays for a class,
+or that is hosted for others, it stays closed until someone opens it (make writeups-open).
 """
 import os
 import re
 import shutil
 import sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 HOST = "pipelyn.localhost"
@@ -48,7 +52,43 @@ def prepare(site: Path, out: Path, env) -> Path:
     return out
 
 
+CLOSED = """<!DOCTYPE html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Writeups</title>
+<style>body { font: 1.05rem/1.6 system-ui, sans-serif; color: #18211f; background: #f2f4f3; margin: 0; }
+main { max-width: 38rem; margin: 12vh auto; padding: 0 1.25rem; } code { font-size: .92em; }</style>
+<main><h1>The writeups open after the session</h1>
+<p>They give every answer away, and this lab plays for a class. Stuck? Use the hints on the scoreboard,
+or a challenge's walkthrough: it plays every step.</p>
+<p>For whoever runs this lab: <code>make writeups-open</code> in its folder opens them.</p></main></html>
+"""
+
+
+def is_open(env) -> bool:
+    """WRITEUPS_SITE (open or closed) decides; without it, only a lab of one's own is open."""
+    if env.get("WRITEUPS_SITE") in ("open", "closed"):
+        return env["WRITEUPS_SITE"] == "open"
+    return not env.get("CLASS_TEAM") and env.get("BIND_ADDR", "127.0.0.1").startswith("127.")
+
+
+class Closed(BaseHTTPRequestHandler):
+    """Every page of a closed site."""
+
+    def do_GET(self) -> None:
+        body = CLOSED.encode()
+        self.send_response(403)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        if self.command == "GET":
+            self.wfile.write(body)
+
+    do_HEAD = do_GET
+
+
 if __name__ == "__main__":
+    if not is_open(os.environ):
+        ThreadingHTTPServer(("0.0.0.0", 8001), Closed).serve_forever()
     served = prepare(Path("/site"), Path("/tmp/site"), os.environ)
     sys.stdout.flush()
     os.execvp(sys.executable, [sys.executable, "-m", "http.server", "8001", "--bind", "0.0.0.0",

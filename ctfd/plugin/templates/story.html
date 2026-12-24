@@ -1,0 +1,190 @@
+{#- The story a player walks through before they start (/pipelyn/story): six screens, on a pipe of their own.
+    The script shows the one the address names (#report); without it they stand under each other. The old
+    report is the start kit's file (player/templates/old-pentest-report.md). -#}
+{% extends "base.html" %}
+{% set SCENES = [("request", "The request"), ("report", "The old report"), ("platform", "How Pipelyn works"),
+                 ("mila", "Your way in"), ("playing", "How you play"), ("goal", "Your goal")] %}
+{% macro turn(i) -%}
+<p class="pl-actions pl-turn">
+	<a class="btn btn-primary" href="#{{ SCENES[i + 1][0] }}">Next: {{ SCENES[i + 1][1] }}</a>
+	{% if i %}<a class="btn btn-outline-secondary" href="#{{ SCENES[i - 1][0] }}">Back</a>{% endif %}
+</p>
+{%- endmacro %}
+{% macro out(href, label) -%}<a href="{{ href }}" target="_blank" rel="noopener">{{ label }}</a>{%- endmacro %}
+
+{% block content %}
+<div class="jumbotron">
+	<div class="container"><h1>Before you start</h1></div>
+</div>
+<div class="container pl-tale">
+	<ol class="pl-tale-line" aria-label="The story">
+		{% for id, name in SCENES %}
+		<li><a href="#{{ id }}"><span class="pl-joint" aria-hidden="true">{{ loop.index }}</span> <span class="pl-tale-name">{{ name }}</span></a></li>
+		{% endfor %}
+	</ol>
+
+	<section class="pl-scene" id="request">
+		<h2 tabindex="-1">Brouwerij Hoppa asks for a pentest</h2>
+		<p>You are a pentester. This mail is waiting for you on Monday morning.</p>
+		<div class="pl-mail">
+			<dl>
+				<dt>From</dt><dd>Jasper Kuipers, Brouwerij Hoppa</dd>
+				<dt>Subject</dt><dd>Can you look at Pipelyn for us?</dd>
+				<dt>Attachment</dt><dd>old-pentest-report.md</dd>
+			</dl>
+			<p>Hi,</p>
+			<p>All our data goes through Pipelyn: campaigns, the month-end close, payroll. They tell us that nobody
+			sees what isn't theirs.</p>
+			<p>We had it tested once. The report says everything is fine, but it doesn't say how they know. I've
+			attached it.</p>
+			<p>Our 2026 salaries are in there now. I want to know what someone with an ordinary account can really
+			reach, before somebody else finds out.</p>
+			<p>Pipelyn's makers agree to a new test. They sent their source code along, so you can look further than
+			the last tester did.</p>
+			<p>Jasper</p>
+		</div>
+		{{ turn(0) }}
+	</section>
+
+	<section class="pl-scene" id="report">
+		<h2 tabindex="-1">The report they already have</h2>
+		<p>This is Jasper's attachment. Read it like a tester: ask of every line how they know.</p>
+		<div class="pl-paper">{{ report }}</div>
+		<h3>What it is worth</h3>
+		<ul>
+			<li>It repeats what people said. Nobody tried anything.</li>
+			<li>You cannot repeat it: there is no command, no request and no answer.</li>
+			<li>What was not tested got a pass as well.</li>
+		</ul>
+		<p>So take none of it as a fact. Every challenge tests one line of its results. A flag is your evidence: you only
+		get it by showing that something works. The start page keeps the list, and shows which lines you proved wrong.</p>
+		{{ turn(1) }}
+	</section>
+
+	<section class="pl-scene" id="platform">
+		<h2 tabindex="-1">How Pipelyn works</h2>
+		<p>Pipelyn fetches data from the systems a company already has, and brings it where it is needed, on a schedule.</p>
+		<div class="pl-map">
+			<div class="pl-map-col">
+				<h3>Hoppa's people</h3>
+				<ul><li><b>Marketing</b> Mila works here</li><li><b>Finance</b> the month-end close</li><li><b>HR</b> payroll</li></ul>
+				<p>Every team has a workspace of its own.</p>
+			</div>
+			<div class="pl-map-pipe"><span>web app and API</span></div>
+			<div class="pl-map-col pl-map-cell">
+				<h3>Pipelyn</h3>
+				<ul><li><b>API</b> checks what you may do</li><li><b>Scheduler</b> starts pipelines on time</li><li><b>Engine</b> reads and writes the data</li><li><b>Relay</b> hands out work to agents</li></ul>
+				<p>Together they are Hoppa's cell.</p>
+			</div>
+			<div class="pl-map-pipe"><span>connections and agents</span></div>
+			<div class="pl-map-col">
+				<h3>Hoppa's data</h3>
+				<ul><li><b>Customer system</b> over HTTP</li><li><b>HR's file server</b> over SFTP</li><li><b>Data lake</b> files per team</li><li><b>Agent</b> on a server in the brewery</li></ul>
+				<p>An agent calls the relay; nobody calls an agent.</p>
+			</div>
+		</div>
+		<h3>Words you will meet</h3>
+		<dl class="pl-words">
+			<dt>Role</dt><dd>What you may do in one workspace: Viewer, Builder, Admin or Owner.</dd>
+			<dt>Pipeline</dt><dd>Steps that move data, started by hand or by a schedule.</dd>
+			<dt>Connection</dt><dd>The address and login of one system. A workspace can share it with another, without showing the login.</dd>
+			<dt>Agent</dt><dd>A small program on the customer's own server that fetches its work from the relay.</dd>
+			<dt>Webhook</dt><dd>A message Pipelyn sends to an address you choose when something happens.</dd>
+		</dl>
+		<p>{{ out(links.docs, "Pipelyn's own docs") }} say more about each of these.</p>
+		{{ turn(2) }}
+	</section>
+
+	<section class="pl-scene" id="mila">
+		<h2 tabindex="-1">Mila lends you her account</h2>
+		<p>You test from the inside, as an ordinary user. Jasper asked a colleague to help you.</p>
+		<div class="pl-mail">
+			<dl>
+				<dt>From</dt><dd>Mila de Vries, Marketing</dd>
+				<dt>Subject</dt><dd>Re: my account</dd>
+			</dl>
+			<p>Hi! Jasper asked me to lend you my account. I'm a Builder in Marketing, so I can make pipelines there, and
+			that's about it.</p>
+			<p>I was in Finance until November. Jasper took me out, so I don't think I can see anything there any more.</p>
+			<p>Everything I know is in my notes. They have my password in them, so please keep them to yourself.</p>
+			<p>Mila</p>
+		</div>
+		<p>From now on you work as Mila. And you have what she never sees: the source code of the API, the engine, the
+		agent and the scanner.</p>
+		{{ turn(3) }}
+	</section>
+
+	<section class="pl-scene" id="playing">
+		<h2 tabindex="-1">How you play</h2>
+		<ol class="pl-how">
+			<li>Pick a challenge on the scoreboard. It says which line of the old report you test, and where the flag is.</li>
+			<li>First see how it behaves when you use it as intended. Then find the case where it does not.</li>
+			<li>Submit the flag you find there.</li>
+			<li>That opens the challenges that build on it.</li>
+		</ol>
+		<h3>Where to go</h3>
+		<table class="pl-where">
+			<tr><th scope="row">{{ out(links.web, "Pipelyn") }}</th><td>The platform you test. Press <b>Sign in as Mila</b>.</td></tr>
+			<tr><th scope="row">{{ out(links.files, "Files") }}</th><td>Mila's notes, the old report and the source code.</td></tr>
+			<tr><th scope="row">{{ out(links.guide, "Lab guide") }}</th><td>Every address, and the tools that come with the lab.</td></tr>
+			<tr><th scope="row">{{ out(links.catcher, "Request catcher") }}</th><td>Your own server "on the internet". It shows every request that reaches it.</td></tr>
+			<tr><th scope="row"><a href="{{ url_for('views.static_html', route='/') }}">Start page</a></th><td>Your next step, always. Come back here when you are lost.</td></tr>
+		</table>
+		<h3>When you are stuck</h3>
+		<p>Most challenges have three hints: where to look (10% of the points), what is wrong there (25%) and the move (50%). A
+		walkthrough plays every step with example answers{% if keep < 100 %}, but the challenge then counts for
+		{{ "0 points" if keep == 0 else keep ~ "% of its points" }}{% endif %}.</p>
+		<h3>Rules</h3>
+		{{ rules | safe }}
+		{{ turn(4) }}
+	</section>
+
+	<section class="pl-scene" id="goal">
+		<h2 tabindex="-1">Your goal: the 2026 payroll</h2>
+		<p>Jasper's question is what an ordinary account can reach. The real answer is a file on HR's server,
+		<code>private/salaries_2026.csv</code>. Nobody in Marketing should ever see it.</p>
+		<p>You don't get there in one jump. {{ findings }} smaller findings come first, and the last challenge, Payday, chains
+		what they taught you.</p>
+		<p><b>Your first task:</b> sign in to Pipelyn as Mila, read her notes, and find the code of her onboarding badge. It
+		is your first flag.</p>
+		{% if state == "new" %}
+		<form method="POST">
+			<input type="hidden" name="nonce" value="{{ Session.nonce }}">
+			<p class="pl-actions pl-turn">
+				<button class="btn btn-primary" type="submit">Start</button>
+				<a class="btn btn-outline-secondary" href="#playing">Back</a>
+			</p>
+		</form>
+		{% else %}
+		<p class="pl-actions pl-turn">
+			{% if state == "visitor" %}<a class="btn btn-primary" href="{{ url_for('auth.register') }}">Sign up to start</a>
+			{% else %}<a class="btn btn-primary" href="{{ url_for('views.static_html', route='/') }}">To the start page</a>{% endif %}
+			<a class="btn btn-outline-secondary" href="#playing">Back</a>
+		</p>
+		{% endif %}
+	</section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+	var tale = document.querySelector(".pl-tale"), scenes = [].slice.call(tale.querySelectorAll(".pl-scene"));
+	var line = [].slice.call(tale.querySelectorAll(".pl-tale-line li"));
+	function show(moved) {
+		var at = Math.max(0, scenes.map(function (s) { return "#" + s.id; }).indexOf(location.hash));
+		scenes.forEach(function (s, i) { s.hidden = i !== at; });
+		line.forEach(function (li, i) {
+			li.className = i < at ? "is-done" : i === at ? "is-current" : "";
+			if (i === at) li.firstElementChild.setAttribute("aria-current", "step");
+			else li.firstElementChild.removeAttribute("aria-current");
+		});
+		if (!moved) return;
+		window.scrollTo(0, 0);
+		scenes[at].querySelector("h2").focus({ preventScroll: true });
+	}
+	window.addEventListener("hashchange", function () { show(true); });
+	show(false);
+})();
+</script>
+{% endblock %}

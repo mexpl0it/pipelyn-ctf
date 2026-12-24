@@ -1,5 +1,5 @@
 """The flags and the team file of a team that made itself, in an open class
-(README.md, An open scoreboard).
+(INSTRUCTORS.md, An open scoreboard).
 
 A team's flag is derived from the class's secret and the team's id, so it is the
 same every time and never stored; nobody can work out another team's flags
