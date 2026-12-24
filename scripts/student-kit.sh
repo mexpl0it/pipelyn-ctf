@@ -2,7 +2,7 @@
 # The student kit of a hosted lab (INSTRUCTORS.md, Hosting a course): what a team
 # needs on its own laptops to play against this lab.
 #   - Mila's start kit, in player/generated/ where the writeups' commands read it;
-#   - the source of api, engine and agent;
+#   - the source of api, engine and agent, and the licence;
 #   - the player tools as ./scanner and ./agentctl, pointed at this lab;
 #   - a README with the lab's addresses and, after `make join`, the class
 #     scoreboard, the team and its password.
@@ -34,6 +34,7 @@ cp player/generated/* "$kit/player/generated/"
 # files of the customer's HR server the agent is installed on.
 mkdir -p "$kit/source"
 tar -cf - --exclude=__pycache__ --exclude='*.pyc' --exclude=agent/hr -C services api engine agent | tar -xf - -C "$kit/source"
+cp LICENSE "$kit/"
 cp services/scanner/pipescan.py "$kit/tools/"
 cp services/agent/agent/*.py "$kit/tools/agent/"
 grep -E '^(httpx|cryptography)==' services/base/requirements.txt > "$kit/requirements.txt"

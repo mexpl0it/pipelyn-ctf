@@ -184,3 +184,12 @@ progress and who is stuck.
   cannot start ("doesn't map UID 1001", or "are all the IDs mapped in the user namespace?").
   `make up` and `make classroom-up` notice, create that container again on its own, and carry on
   (`scripts/compose-up.sh`).
+
+## License
+
+[MIT](LICENSE): use it, teach with it and change it, as long as the license text stays with it. It
+comes without any warranty, and it is vulnerable on purpose: the top of this page says where to run it.
+
+The images are built on other projects, which keep their own licenses. The scoreboard is
+[CTFd](https://github.com/CTFd/CTFd) (Apache License 2.0); the sign-in, sign-up and page templates in
+`ctfd/plugin/templates/` replace its own and take their forms from it.
