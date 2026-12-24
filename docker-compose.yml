@@ -87,7 +87,9 @@ services:
         aliases: [registry]
 
   web:
-    build: services/web
+    build:
+      context: .
+      dockerfile: services/web/Dockerfile
     image: pipelyn/web:dev
     init: true
     restart: unless-stopped
@@ -101,6 +103,11 @@ services:
       PORT_CTFD: ${PORT_CTFD:-8000}
       PORT_WRITEUPS: ${PORT_WRITEUPS:-8001}
       CLASS_SCOREBOARD: ${CLASS_SCOREBOARD:-}  # set by make join: the lab strip links there
+      # What Mila's start kit holds, for the Files page: the same as in player/generated/.
+      MILA_PASSWORD: ${MILA_PASSWORD:?run make up}
+      MILA_OLD_KEY: ${MILA_OLD_KEY:?run make up}
+      REGISTRY_PULL_PASSWORD: ${REGISTRY_PULL_PASSWORD:?run make up}
+      FLAG_00: ${FLAG_00:?run make up}
     networks: [app]
 
   api:

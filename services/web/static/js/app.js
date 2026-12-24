@@ -14,6 +14,7 @@ import { keysPage } from "./pages/keys.js";
 import { ciPage } from "./pages/ci.js";
 import { statusPage } from "./pages/status.js";
 import { docsPage } from "./pages/docs.js";
+import { filesPage } from "./pages/files.js";
 
 export const state = { me: null, ws: localStorage.getItem("pipelyn.ws") };
 
@@ -103,14 +104,15 @@ function labStrip() {
     navigate("/login");
   };
   // Quick links out of the game: the scoreboard (the class's after `make join`) and the
-  // catcher open in a tab of their own. The writeups are left out on purpose: through the
-  // scoreboard they cost points and show on it.
+  // catcher open in a tab of their own. The writeups are left out on purpose: the
+  // scoreboard's walkthroughs, made from them, cost the challenge's points and show on it.
   const links = h("nav", { class: "lab-links", "aria-label": "Lab links" });
   fetch("/lab.json", { cache: "no-cache" }).then((r) => r.json()).then((lab) => {
     const out = (href, label) => h("a", { href, target: "_blank", rel: "noopener" }, label);
     links.replaceChildren(
       out(lab.scoreboard, "Scoreboard"),
       out(`http://${lab.host}:${lab.ports.catcher}`, "Request catcher"),
+      h("a", { href: "/files" }, "Files"),
       h("a", { href: "/docs/lab" }, "Lab guide"));
   }).catch(() => links.replaceChildren(h("a", { href: "/docs/lab" }, "Lab guide")));
   return h("footer", { class: "lab", "aria-label": "Lab controls" },
@@ -143,6 +145,8 @@ route("/keys", keysPage, { nav: "keys" });
 route("/ci", ciPage, { nav: "ci" });
 route("/docs", docsPage, { nav: "docs", public: true });
 route("/docs/:topic", docsPage, { nav: "docs", public: true });
+route("/files", filesPage, { nav: "files", public: true });
+route("/files/:path+", filesPage, { nav: "files", public: true });
 
 let renderSeq = 0;
 

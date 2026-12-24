@@ -74,12 +74,12 @@ export async function docsPage({ topic }) {
   return wrap(h("div", { class: "docs" }, toc(topics, current), body));
 }
 
-// Signed out, the docs get a bare page with their own header.
-function wrap(content) {
+// Signed out, the docs (and the Files page) get a bare page with their own header.
+export function wrap(content, title = "Pipelyn docs", home = "/docs") {
   if (state.me) return content;
   return h("div", { class: "docs-bare" },
     h("header", { class: "docs-bar" },
-      h("a", { href: "/docs", class: "brand" }, h("img", { src: "/img/favicon.svg", alt: "" }), h("span", {}, "Pipelyn docs")),
+      h("a", { href: home, class: "brand" }, h("img", { src: "/img/favicon.svg", alt: "" }), h("span", {}, title)),
       h("a", { href: "/login", class: "btn btn-small" }, "Sign in")),
     h("main", { class: "docs-main", id: "main" }, content));
 }
