@@ -7,6 +7,7 @@ cd "$(dirname "$0")/../.." || exit 1
 python3 - <<'PY'
 import importlib.util, sys
 from datetime import datetime, timedelta
+from pathlib import Path
 
 spec = importlib.util.spec_from_file_location("hub", "ctfd/plugin/hub.py")
 hub = importlib.util.module_from_spec(spec)
@@ -60,6 +61,20 @@ check("an open scoreboard has the class's steps", [k for k, _ in steps("open", F
       ["account", "team", "flags", "lab", "welcome", "board"])
 check("Welcome solved in a class: the team's flags are in, the board is current",
       [s for _, s in steps("class", True, True, True)], ["done"] * 5 + ["current"])
+
+# The story comes before the lab, once per person; None means it is switched off.
+check("a new player reads the story before opening the lab", steps("lab", True, False, False, False),
+      [("account", "done"), ("story", "current"), ("lab", "next"), ("welcome", "next"), ("board", "next")])
+check("then the lab is next", steps("lab", True, False, False, True)[1:3], [("story", "done"), ("lab", "current")])
+check("in a class it comes after the team", [k for k, _ in steps("class", True, True, False, False)],
+      ["account", "team", "story", "flags", "lab", "welcome", "board"])
+check("a player who joins a team that is under way reads it too", steps("class", True, True, True, False)[1:3],
+      [("team", "done"), ("story", "current")])
+
+# The old report is a prop: no hints, nothing to fill in, and no company's name on it.
+report = Path("player/templates/old-pentest-report.md").read_text()
+check("the old report holds no flag and nothing to fill in", ["PIPE{" in report, "@@" in report], [False, False])
+check("nobody signed it", "| Prepared by | [COMPANY NAME] |" in report, True)
 
 # The facilitator's progress table.
 now = datetime(2026, 12, 22, 14, 0)

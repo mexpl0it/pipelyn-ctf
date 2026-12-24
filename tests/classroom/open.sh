@@ -80,6 +80,9 @@ a = player("a")
 r = a.get("/pipelyn/team-file")
 check("a player without a team is sent to make or join one", (r.url.path, "FLAG_" in r.text), ("/team", False))
 check("a player makes a team", make_team(a, "Rode Duivels!", "kettle-oak-1234"), "Rode Duivels!")
+story = a.get("/challenges")
+check("with a team, the challenges begin with the story", story.url.path, "/pipelyn/story")
+a.post("/pipelyn/story", data={"nonce": nonce(story.text)})
 start = a.get("/").text
 check("then the start page's current step is the team's file, with its make join line",
       ['data-step="flags" data-state="current"' in start, "make join TEAM=pipelyn-Rode-Duivels.env" in start],

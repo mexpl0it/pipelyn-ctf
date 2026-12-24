@@ -94,6 +94,7 @@ check("on a hosted course it uses the labs' name and the kit's tools",
       ["PIPELYN=http://pipelyn.lab:8080" in page, "./scanner image --cache-dir" in page, "docker compose run" in page], [True, True, False])
 c2 = player("b2")
 join(c2, "team-02", env["TEAM_02_PASSWORD"])
+check("every member reads the story, also in a team that is under way", c2.get("/challenges").url.path, "/pipelyn/story")
 check("it is open for the whole team", "./scanner image --cache-dir" in c2.get(walk).text, True)
 check("and not for another team", "./scanner image --cache-dir" in a.get(walk).text, False)
 check("the other team's own flag is accepted", attempt(b, scanner, env["TEAM_02_FLAG_01"]), "correct")

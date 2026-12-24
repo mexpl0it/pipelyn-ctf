@@ -5,7 +5,7 @@ Plain Python, so tests/host/walkthroughs.sh checks every page on the host. The p
 
 "Where to look" is the first step. In the other parts every ### heading is a step: why, the command
 (```bash; ```shell is another way to do the same), an example answer (```text) and what that says.
-The rest of the page (why it works, how to detect it, the fix) stays with the writeup.
+The sections after them (why it works, how to detect it, the fix) are for after the flag.
 """
 import re
 
@@ -40,8 +40,8 @@ def _blocks(text: str) -> list[dict]:
 
 
 def parse(markdown: str) -> dict:
-    """{title, summary, steps: [{part, title, blocks, flag}]}. A step whose title is None is text
-    that a writeup put before its part's first ### heading."""
+    """{title, summary, steps: [{part, title, blocks, flag}], after: [(title, text)]}. A step whose
+    title is None is text that a writeup put before its part's first ### heading."""
     title = re.search(r"^# (?:\d+ )?(.+)$", markdown, re.M)
     sections = {m[1].strip(): m[2] for m in re.finditer(r"^## ([^\n]+)\n(.*?)(?=^## |\Z)", markdown, re.M | re.S)}
     steps = []
@@ -53,4 +53,8 @@ def parse(markdown: str) -> dict:
             if blocks:
                 steps.append({"part": part, "title": name, "blocks": blocks,
                               "flag": any(b["kind"] == "answer" and FLAG.search(b["text"]) for b in blocks)})
-    return {"title": title[1].strip() if title else "", "summary": sections.get("Summary", "").strip(), "steps": steps}
+    names = list(sections)
+    last = max((names.index(part) for part in PARTS if part in sections), default=len(names))
+    after = [(name, re.sub(r"<!--.*?-->\n*", "", sections[name], flags=re.S).strip()) for name in names[last + 1:]]
+    return {"title": title[1].strip() if title else "", "summary": sections.get("Summary", "").strip(),
+            "steps": steps, "after": after}

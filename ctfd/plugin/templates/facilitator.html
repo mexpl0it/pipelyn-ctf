@@ -102,6 +102,29 @@
 	</table>
 	</div>
 
+	{% if opened %}
+	<h2 id="opened">Opened walkthroughs</h2>
+	<p class="note">Opened before the challenge was solved. <b>Undo</b> makes the challenge count in full again, for example after a wrong click, or when you played it for everyone.</p>
+	<div class="table-responsive">
+	<table class="table table-sm">
+		<thead><tr><th scope="col">{{ word | capitalize }}</th><th scope="col">Challenge</th><th scope="col">Opened (UTC)</th><th scope="col">Solved</th><th scope="col"></th></tr></thead>
+		<tbody>
+		{% for o in opened %}
+		<tr data-opened="{{ o.challenge }}">
+			<td>{{ o.name }}</td><td>{{ o.title }}</td><td>{{ o.at.strftime("%d %b %H:%M") if o.at }}</td><td>{{ "yes" if o.solved else "not yet" }}</td>
+			<td class="num"><form method="POST" action="{{ url_for('pipelyn.undo_walkthrough') }}">
+				<input type="hidden" name="nonce" value="{{ Session.nonce }}">
+				<input type="hidden" name="account" value="{{ o.account }}">
+				<input type="hidden" name="challenge" value="{{ o.challenge }}">
+				<button class="btn btn-sm btn-outline-secondary" type="submit" aria-label="Undo {{ o.title }} for {{ o.name }}">Undo</button>
+			</form></td>
+		</tr>
+		{% endfor %}
+		</tbody>
+	</table>
+	</div>
+	{% endif %}
+
 	{% if mode != "lab" %}
 	<h2>Flag copies</h2>
 	<p class="note">A flag counts only for its own team. These are refused submissions of another team's flag.</p>
@@ -136,6 +159,10 @@
 
 	<h2>Afterwards</h2>
 	<dl class="tasks">
+		{% if mode != "lab" %}
+		<dt>Open the writeups</dt>
+		<dd>They stay closed on the labs of a class. In the lab's folder{{ ", on each team's VM" if mode == "hosted" }}:<pre>make writeups-open</pre></dd>
+		{% endif %}
 		<dt>Keep the results</dt>
 		<dd>In the admin's <a href="{{ url_for('admin.config') }}">Config</a>, under <b>Backup</b>: <b>Export</b> saves the whole scoreboard, and the CSV export the scores alone.</dd>
 		{% if mode == "lab" %}

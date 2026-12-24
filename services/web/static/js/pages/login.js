@@ -35,7 +35,7 @@ export async function loginPage() {
     navigate("/");
   });
   const shortcut = h("div", { class: "login-shortcut" },
-    h("p", {}, "In this lab you play Mila de Vries, a Builder in Marketing."), asPlayer);
+    h("p", {}, "In this lab you work from the account of Mila de Vries, a Builder in Marketing."), asPlayer);
   return h("main", { class: "login" },
     h("div", { class: "login-art", "aria-hidden": "true" }, pipeArt()),
     h("div", { class: "login-panel" },

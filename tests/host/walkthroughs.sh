@@ -109,7 +109,7 @@ check("a command or an existing link stays as it is",
 # The Files page: the start kit, the README and the source a player gets, nothing that solves the game.
 listed = {f["path"]: f for f in files.listing(Path("."))}
 check("Files has the start kit", sorted(p for p in listed if p.startswith("player/")),
-      ["player/generated/agent-bundle.md", "player/generated/cell-values.yaml", "player/generated/notes-mila.md"])
+      [f"player/generated/{name}" for name in ("agent-bundle.md", "cell-values.yaml", "notes-mila.md", "old-pentest-report.md")])
 check("the README", "README.md" in listed, True)
 check("and the source of the API, the engine, the agent and the scanner",
       [p in listed for p in ("services/api/app/main.py", "services/engine/engine/job.py", "services/agent/agent/run.py",
@@ -147,6 +147,10 @@ for path in sorted(Path("writeups/docs").glob("*.md")):
         if kinds.count("command") > kinds.count("answer") and "print nothing" not in prose:
             problems.append(f"'{s['title']}' has a command without an example answer")
         named |= {p for b in s["blocks"] if b["kind"] == "text" for p in re.findall(r"`((?:services|player/generated)/[\w./-]+)`", b["text"])}
+    # What a player reads after the flag; the writeup site may be closed (writeups/serve.py).
+    after = [title for title, text in got["after"] if text.strip()]
+    if path.name != "payday.md" and after != ["Why it works", "Detect it", "Fix", "In real life"] or not after:
+        problems.append(f"after the flag it only has {after}")
     if not any(s["flag"] for s in got["steps"]):
         problems.append("no step shows the flag")
     check(f"{path.name} plays as steps", problems, [])

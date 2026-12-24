@@ -6,7 +6,7 @@
 req GET /files.json
 check_jq 'type' array "the list of files is served as JSON"
 paths=$(jq -r '.[].path' <<<"$BODY")
-check_eq "$(grep -c '^player/generated/' <<<"$paths")" 3 "it has the three files of the start kit"
+check_eq "$(grep -c '^player/generated/' <<<"$paths")" 4 "it has the four files of the start kit"
 
 req GET /files/services/api/app/internal.py
 check_status 200 "a file's page opens the app"
@@ -14,7 +14,7 @@ check_contains '<div id="app">' "it is the app shell"
 
 # The start kit is the one on the player's machine: the same templates, filled in from .env.
 kit() { python3 -c 'import os, re, sys; print(re.sub(r"@@([A-Z0-9_]+)@@", lambda m: os.environ.get(m.group(1), ""), open(sys.argv[1]).read()), end="")' "/opt/pipelyn/player-templates/$1"; }
-for name in notes-mila.md cell-values.yaml agent-bundle.md; do
+for name in notes-mila.md cell-values.yaml agent-bundle.md old-pentest-report.md; do
 	req GET "/files-raw/player/generated/$name"
 	check_eq "$BODY" "$(kit "$name")" "$name is the player's own, filled in for this lab"
 done

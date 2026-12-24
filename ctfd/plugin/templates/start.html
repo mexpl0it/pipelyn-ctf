@@ -52,6 +52,15 @@
 					{% endif %}
 					{% endif %}
 
+				{% elif k == "story" %}
+					{% if state == "done" %}
+					<h2>Story read <a class="pl-again" href="{{ url_for('pipelyn.story') }}">read it again</a></h2>
+					{% else %}
+					<h2>Read the story</h2>
+					<p>Who asked you to test Pipelyn, what they already know, how the platform works and where everything is. Six short screens.</p>
+					<p class="pl-actions"><a class="btn {{ "btn-primary" if state == "current" else "btn-outline-secondary" }}" href="{{ url_for('pipelyn.story') }}">Read the story</a></p>
+					{% endif %}
+
 				{% elif k == "flags" %}
 					{% if state == "done" %}
 					<h2>Your team's flags are in your lab</h2>
@@ -80,7 +89,7 @@
 					<h2>Your lab is open</h2>
 					{% else %}
 					<h2>Open your lab and sign in as Mila</h2>
-					<p>You play Mila de Vries. Open Pipelyn and press <b>Sign in as Mila</b>. Read <a href="{{ links.files }}/player/generated/notes-mila.md" target="_blank" rel="noopener">her notes</a>: they hold her password and an old API key. On disk they are <code>player/generated/notes-mila.md</code>{% if mode == "hosted" %} in your kit{% else %} in the lab's folder{% endif %}.</p>
+					<p>You work from Mila's account. Open Pipelyn and press <b>Sign in as Mila</b>. Read <a href="{{ links.files }}/player/generated/notes-mila.md" target="_blank" rel="noopener">her notes</a>: they hold her password and an old API key. On disk they are <code>player/generated/notes-mila.md</code>{% if mode == "hosted" %} in your kit{% else %} in the lab's folder{% endif %}.</p>
 					{% if state == "current" %}
 					<p class="pl-actions">
 						<a class="btn btn-primary" href="{{ links.web }}" target="_blank" rel="noopener">Open Pipelyn</a>
@@ -109,7 +118,7 @@
 					{% if next_name %}
 						<a class="btn btn-primary" href="{{ url_for('challenges.listing') }}#{{ next_name }}-{{ next_id }}">Next: {{ next_name }}</a>
 					{% else %}
-						<span class="pl-finished">Every challenge solved, Payday included.</span>
+						<span class="pl-finished">Every challenge solved, Payday included. Jasper has his answer: that old report was wrong on every line.</span>
 					{% endif %}
 						<a class="btn btn-outline-secondary" href="{{ url_for('scoreboard.listing') }}">Scoreboard</a>
 					</p>

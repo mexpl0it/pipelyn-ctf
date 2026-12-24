@@ -96,9 +96,16 @@
 		<p>The flag in the examples ends in &hellip;: every lab has its own ending. Run the steps to get yours, then submit it.</p>
 		<p class="pl-actions">
 			<a class="btn btn-primary" href="{{ back }}">Go to {{ challenge.name }}</a>
-			<a class="btn btn-outline-secondary" href="{{ writeup }}" target="_blank" rel="noopener">Why it works, how to detect it and the fix</a>
 		</p>
 	</div>
+	<section class="pl-after" {% if not walk.after %}hidden{% endif %}>
+		<h2>After the flag</h2>
+		<p>What you would write in the report.</p>
+		{% for title, text in walk.after %}
+		<h3>{{ title }}</h3>
+		{{ text }}
+		{% endfor %}
+	</section>
 {% endif %}
 </div>
 {% endblock %}
@@ -142,7 +149,7 @@
 			step.classList.toggle("is-current", i === shown - 1);
 		});
 		walk.querySelectorAll(".pl-part").forEach(function (part) { part.hidden = !part.querySelector(".pl-step:not([hidden])"); });
-		walk.querySelector(".pl-play-end").hidden = shown < steps.length;
+		walk.querySelectorAll(".pl-play-end, .pl-after").forEach(function (el) { el.hidden = shown < steps.length; });
 		walk.querySelector(".pl-play-count").textContent = "Step " + shown + " of " + steps.length;
 	}
 	walk.querySelector("[data-all]").addEventListener("click", function () {

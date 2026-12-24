@@ -9,6 +9,8 @@ COPY ctfd/import.py ctfd/copies.py ctfd/challenges.yml ctfd/theme.css ctfd/start
 # is the facilitator's guide (/admin/pipelyn/guide).
 COPY writeups/docs/*.md /opt/pipelyn-ctfd/writeups/
 COPY writeups/serve.py INSTRUCTORS.md /opt/pipelyn-ctfd/
+# The story shows the old report from the start kit.
+COPY player/templates/old-pentest-report.md /opt/pipelyn-ctfd/
 # The flags' names, for an open scoreboard's team files (tokens only, no values).
 COPY .env.example /opt/pipelyn-ctfd/env.example
 # The team flag types of the class scoreboard, and the open scoreboard's team files.

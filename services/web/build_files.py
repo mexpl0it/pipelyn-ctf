@@ -18,7 +18,8 @@ from pathlib import Path
 GROUPS = [
     # (group, what it is, the paths in the repo: a file, or a folder with everything in it)
     ("Start kit", "What Mila has, filled in for this lab.",
-     ["player/templates/notes-mila.md", "player/templates/cell-values.yaml", "player/templates/agent-bundle.md"]),
+     ["player/templates/notes-mila.md", "player/templates/cell-values.yaml", "player/templates/agent-bundle.md",
+      "player/templates/old-pentest-report.md"]),
     ("About the lab", "How to run it, the ports, the tools and the rules.", ["README.md"]),
     ("API", "The API and the relay: one program, started twice.", ["services/api"]),
     ("Engine", "Reads and writes the connections.", ["services/engine"]),
@@ -28,7 +29,7 @@ GROUPS = [
 # The files of the customer's HR server are for the player to find, not to read here.
 LEFT_OUT = re.compile(r"(^|/)(__pycache__|hr)(/|$)|\.pyc$")
 TITLES = {"notes-mila.md": "Mila's notes", "cell-values.yaml": "The cell's Helm values",
-          "agent-bundle.md": "The agent's installation bundle", "README.md": "README"}
+          "agent-bundle.md": "The agent's installation bundle", "old-pentest-report.md": "The old pentest report", "README.md": "README"}
 
 
 def listing(repo: Path) -> list[dict]:

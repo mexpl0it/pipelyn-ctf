@@ -61,6 +61,8 @@ check("with the commands", "docker compose run --rm scanner image --cache-dir /t
 check("on the lab's own address", f"PIPELYN=http://{env['LAB_HOST']}:{env['PORT_WEB']}" in page, True)
 check("and example answers, up to the flag's", [page.count("Example answer") >= 6, "PIPE{silent_scanner_…}" in page], [True, True])
 check("but not this lab's flag", env["FLAG_01"] in page, False)
+check("after the flag: why it works, how to detect it and the fix", [f">{t}</h3>" in page for t in ("Why it works", "Detect it", "Fix")],
+      [True, True, True])
 files = f"http://{env['LAB_HOST']}:{env['PORT_WEB']}/files/services/scanner/pipescan.py#L84-L95"
 check("the code in it leads to the lab's Files page", files in page, True)
 check("it opens again without asking", "docker compose run" in player.get(walk(scanner)).text, True)
@@ -92,6 +94,19 @@ check("the facilitator sees the hint and the walkthrough", cells[5:7], ["1", "1"
 links = dict((n, i) for i, n in re.findall(r'<a href="/pipelyn/walkthrough/(\d+)">([^<]+)</a>', desk))
 check("and can read every walkthrough", len(links), 12)
 check("Payday's too, without solving anything", "salaries_2026.csv" in admin.get(walk(links.get("Payday", 0))).text, True)
+# A walkthrough opened by accident, or for the whole class: the facilitator takes it back.
+opened = re.findall(r"<tr data-opened[^>]*>.*?</tr>", desk, re.S)
+mine = next((r for r in opened if name in r and "Silent Scanner" in r), "")
+check("the facilitator sees which walkthrough a player opened", bool(mine), True)
+fields = dict(re.findall(r'<input type="hidden" name="(\w+)" value="([^"]*)"', mine))
+undo = "/admin/pipelyn/walkthrough/undo"
+check("a player cannot take it back", player.post(undo, data={**fields, "nonce": csrf}).url.path, "/login")
+check("and nothing changed", score(), 150)
+admin.post(undo, data=fields)
+check("Undo gives the player their points back, minus the hint", score(), 240)
+check("the scoreboard no longer counts it", str(me) in httpx.get(f"{base}/pipelyn/walkthroughs", timeout=30).json(), False)
+check("the award is gone from the record", [a["name"] for a in httpx.get(f"{base}/api/v1/users/{me}/awards", timeout=30).json()["data"]
+      if "Walkthrough" in a["name"]], [])
 guide = admin.get("/admin/pipelyn/guide")
 check("the instructors' guide is on the scoreboard", [guide.status_code, 'id="pick-your-setup"' in guide.text], [200, True])
 check("for the facilitator only", player.get("/admin/pipelyn/guide").url.path, "/login")

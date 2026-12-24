@@ -44,7 +44,7 @@ def nav(html):
 anon = httpx.Client(base_url=base, timeout=30)
 home = anon.get("/").text
 check("a visitor's start page begins with the account", steps(home),
-      [("account", "current"), ("lab", "next"), ("welcome", "next"), ("board", "next")])
+      [("account", "current"), ("story", "next"), ("lab", "next"), ("welcome", "next"), ("board", "next")])
 check("the start page links the lab, its guide and the request catcher",
       [f'href="{web}"' in home, f'href="{web}/docs/lab"' in home,
        f'href="http://{host}:{env.get("PORT_CATCHER", "9000")}"' in home], [True, True, True])
@@ -76,7 +76,7 @@ taken = twin.post("/register", data={"name": name, "password": secrets.token_hex
                                      "nonce": nonce(twin.get("/register").text)})
 check("a name that is taken is refused, and the page says so",
       [me(twin), "already taken" in taken.text], [None, True])
-check("signed in, the lab is the next step", steps(player.get("/").text)[:2], [("account", "done"), ("lab", "current")])
+check("signed in, the story is the next step", steps(player.get("/").text)[:2], [("account", "done"), ("story", "current")])
 csrf = re.search(r"'csrfNonce': \"([^\"]+)\"", player.get("/challenges").text).group(1)
 chals = {c["name"]: c["id"] for c in player.get("/api/v1/challenges").json()["data"]}
 player.post("/api/v1/challenges/attempt", json={"challenge_id": chals["Welcome"], "submission": env["FLAG_00"]},

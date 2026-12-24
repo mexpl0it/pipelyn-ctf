@@ -7,6 +7,9 @@
 # (ctfd/plugin). Opening it is free; a challenge solved after that is worth only
 # walkthrough_points % of its points: 0, so nothing. 100 would make it free.
 walkthrough_points: 0
+# A player walks through the story (/pipelyn/story, ctfd/plugin/templates/story.html) before the
+# challenges open, once per person. false for a group that knows it.
+story_first: true
 
 ctf:
   name: Pipelyn CTF
@@ -16,9 +19,9 @@ ctf:
   story: |
     Pipelyn moves data for small companies: connections to customer systems, pipelines,
     schedules, and agents that run close to the data. One of its customers, Brouwerij Hoppa,
-    asked for a pentest. You play **Mila de Vries**, a Builder in Hoppa's Marketing workspace,
-    with her account, an old API key in her notes, and the source of the API, the engine and
-    the agent. Reading the source is part of the game.
+    asked you for a pentest. You work from the account of **Mila de Vries**, a Builder in Hoppa's
+    Marketing workspace, with her notes and the source of the API, the engine and the agent.
+    Reading the source is part of the game.
   rules: |
     - Only attack the Pipelyn stack, and no denial of service. If something breaks, press
       **Reset lab** at the bottom of Pipelyn.

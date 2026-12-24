@@ -46,14 +46,20 @@ def link_files(text: str, files: str) -> str:
     return FILE_NAME.sub(rf"[`\1`]({files}/\1)", text)
 
 
-def start_steps(mode: str, signed_in: bool, in_team: bool, welcome_solved: bool) -> list[dict]:
+def start_steps(mode: str, signed_in: bool, in_team: bool, welcome_solved: bool,
+                story_read: bool | None = None) -> list[dict]:
     """The start page's path. Solving Welcome proves the lab runs with the right flags, so it
-    also ticks off the steps between the team and Welcome."""
+    also ticks off the steps between the team and Welcome. The story is each person's own step;
+    story_read is None when it is switched off."""
     keys = ["account"]
     if mode != "lab":
-        keys += ["team", "kit" if mode == "hosted" else "flags"]
+        keys.append("team")
+    if story_read is not None:
+        keys.append("story")
+    if mode != "lab":
+        keys.append("kit" if mode == "hosted" else "flags")
     keys += ["lab", "welcome", "board"]
-    done = {"account": signed_in, "team": in_team or welcome_solved}
+    done = {"account": signed_in, "team": in_team or welcome_solved, "story": bool(story_read)}
     for key in ("flags", "kit", "lab", "welcome"):
         done[key] = welcome_solved
     out, current = [], False
