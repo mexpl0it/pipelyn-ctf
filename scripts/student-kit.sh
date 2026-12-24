@@ -128,6 +128,8 @@ chmod 0755 "$kit/scanner" "$kit/agentctl"
 	echo "3. \`source/\` holds the source of the API, the engine and the agent. Reading it is part of"
 	echo "   the game."
 	echo
+	echo "You can also read all of it in the browser: <http://$host:$(value PORT_WEB)/files>."
+	echo
 	echo "## Tools"
 	echo
 	echo "You need Python 3.10 or newer, on Linux, macOS or Windows with WSL. Once, in this folder"
@@ -145,10 +147,13 @@ chmod 0755 "$kit/scanner" "$kit/agentctl"
 	echo "\`registry:5000\` is the registry's name inside the lab: \`./scanner\` turns it into \`$registry\`."
 	echo "To pull images yourself you need podman or docker; see \`player/generated/agent-bundle.md\`."
 	echo
-	echo "## Writeups"
+	echo "## Walkthroughs and writeups"
+	echo
+	echo "Stuck? A challenge's walkthrough on the scoreboard plays it step by step, with commands for"
+	echo "this folder; the challenge then counts for 0 points."
 	echo
 	echo "The writeups are at <http://$host:$(value PORT_WRITEUPS)>: read one once you have solved its"
-	echo "challenge, or unlocked its walkthrough on the scoreboard. Its commands are written for a"
+	echo "challenge, for why it works, how to detect it and the fix. Its commands are written for a"
 	echo "player on the lab's own machine: run them in this folder, with \`./scanner\` and \`./agentctl\`"
 	echo "where they say \`docker compose run --rm scanner\` and \`docker compose run --rm agentctl\`."
 	echo "They also need \`curl\` and \`jq\`."

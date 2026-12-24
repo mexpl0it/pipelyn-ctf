@@ -8,17 +8,18 @@ need only the [README](README.md) and, once it runs, the scoreboard's start page
 - **The scoreboard is the hub.** Players get one address: the scoreboard. Its start page walks
   them through signing up (a unique name and a password; no email address, as nothing is
   mailed), joining their team, opening the lab as Mila and their first flag.
-  After that it shows their next challenge. The menu leads to the challenges, the scoreboard and
-  the lab guide, and every hint and walkthrough is bought there.
+  After that it shows their next challenge. The menu leads to the challenges, the scoreboard, the
+  lab guide, and the lab's files: Mila's notes and the source code. Hints and walkthroughs open
+  there too.
 - **Every player or team has a lab of its own**: its own flags, its own Mila and its own request
   catcher, so nobody sees anyone else's work. One machine runs one lab.
 - **You are the facilitator.** Sign in to the scoreboard as `admin` and open **Facilitator** in
   the menu (`/admin/pipelyn`). It shows:
   - each player's or team's progress: score, solves, the challenge they work on, how long since
     their last solve, and who is stuck;
-  - the challenges with their solves, hints and walkthroughs;
+  - the challenges with their solves, hints and walkthroughs, each with a link to its walkthrough;
   - flags handed on between teams;
-  - how to handle the usual requests during a session.
+  - how to handle the usual requests during a session, and this guide.
 
 ## Pick your setup
 
@@ -206,18 +207,27 @@ The facilitator page lists the usual requests with the place to handle each:
 - a broken lab;
 - a stuck team.
 
-**Hints** are the main lever when someone is stuck. Every challenge has three, then its
-walkthrough. Each is paid from the player's score, and CTFd only unlocks what a player can pay:
+**Hints** are the main lever when someone is stuck. Every challenge has three, paid from the
+player's score, and CTFd only unlocks what a player can pay. The walkthrough comes last:
 
 | | Gives | Costs |
 |---|---|---|
 | Hint 1 | where to look: a page, file or route | 10% of the challenge's points |
 | Hint 2 | what is wrong there | 25% |
 | Hint 3 | the move that exploits it | 50% |
-| Walkthrough | the writeup: every command with its output, how to detect it, the fix | 75% |
+| Walkthrough | every step: why, the command, an example answer, what it tells you | nothing to open, but the challenge then counts for 0 points |
 
-The scoreboard counts each player's or team's walkthroughs. To give a hint away, award its cost
-first: open the player or team in the admin and add an award.
+A walkthrough opens with any score, so nobody stays stuck, and the next challenges still open. The
+scoreboard counts the walkthroughs each player or team opened before solving; after their own
+solve it costs nothing. To give a hint away, award its cost first: open the player or team in the
+admin and add an award.
+
+**To demonstrate a challenge**, open its walkthrough from the Facilitator page and play it on the
+big screen, one step at a time. Opening it as admin costs nobody points.
+
+For a session where walkthroughs are part of the lesson, set `walkthrough_points: 100` in
+`ctfd/challenges.yml` before you start the scoreboard: they are then free. 50 leaves half of the
+points.
 
 To change hints, edit `ctfd/challenges.yml` and the hint boxes at the top of the writeup page.
 Then restart the scoreboard: it syncs the hints on every start. `make test-host` checks that the

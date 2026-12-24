@@ -42,9 +42,10 @@ In short:
 1. Sign up on the scoreboard.
 2. Open Pipelyn at <http://pipelyn.localhost:8080> and press **Sign in as Mila** (or use her
    password).
-3. Read her notes in `player/generated/notes-mila.md`. Her password is there, and so is the
-   flag of the Welcome challenge. Next to them are `cell-values.yaml`, an excerpt of the
-   platform's Helm values, and `agent-bundle.md`, the installation bundle for Pipelyn's agent.
+3. Read her notes under **Files** (<http://pipelyn.localhost:8080/files>), or on disk in
+   `player/generated/notes-mila.md`. Her password is there, and so is the flag of the Welcome
+   challenge. Next to them are `cell-values.yaml`, an excerpt of the platform's Helm values, and
+   `agent-bundle.md`, the installation bundle for Pipelyn's agent.
 4. Submit the Welcome flag on the scoreboard. Its points pay for a first hint.
 
 | Command | What it does |
@@ -70,43 +71,48 @@ setup. If a tool cannot resolve it, use `127.0.0.1` instead.
 
 | Port | Service |
 |---|---|
-| 8080 | Pipelyn (web app and API) |
+| 8080 | Pipelyn (web app and API), with every file you may read at `/files` |
 | 8443 | Relay for canvas sessions |
 | 5000 | Container registry |
 | 2222 | SFTP |
 | 9000 | Request catcher: see what reaches it at <http://pipelyn.localhost:9000> |
 | 8000 | CTFd scoreboard |
-| 8001 | Writeups (spoilers: each page is a walkthrough in CTFd) |
+| 8001 | Writeups (spoilers: CTFd plays them as walkthroughs) |
 
 ## Scoreboard and writeups
 
 **CTFd** at <http://pipelyn.localhost:8000> holds the challenges, their hints (paid for with
 points) and the scoreboard. Its start page walks a player from signing up to their next
-challenge, and its menu leads to the challenges, the scoreboard and the lab guide. Players sign
-up with their own account. Challenges open in order: each one after the challenge it builds on,
+challenge, and its menu leads to the challenges, the scoreboard, the files and the lab guide.
+Players sign up with their own account. Challenges open in order: each one after the challenge it builds on,
 and Payday after Tailored Spec. The board follows the story, and a locked challenge shows which
 challenge opens it.
 
 Every challenge has three hints, each more concrete: hint 1 says where to look, hint 2 what is
 wrong there, and hint 3 the move that exploits it. They cost 10, 25 and 50% of the challenge's
-points. Then comes its **walkthrough**: unlocking it costs three quarters of the points (as much
-as hints 2 and 3 together, `walkthrough_cost` in `ctfd/challenges.yml`) and gives the link to its
-writeup page. The scoreboard has a column with each player's number of walkthroughs. CTFd only
-unlocks what a player can pay from their score, so the first walkthrough comes after a solved
-challenge or two. The texts and hints live in `ctfd/challenges.yml`; every time CTFd
-starts it syncs them, with this instance's flags from `.env`. The admin account is `admin`, with
-`CTFD_ADMIN_PASSWORD` from `.env` (change it there and restart CTFd to change it). Signed in as
-admin, the menu has **Facilitator**: every player's progress, who is stuck, and how to handle the
-usual requests during a session.
+points, paid from the player's score.
 
-The **writeups** are spoilers. They run with the lab at <http://pipelyn.localhost:8001>, so the
-walkthroughs in CTFd always open; the site itself has no login (and the pages are in the repo),
-so the scoreboard only counts players who go through CTFd. Each page starts with the challenge's
+The **walkthrough** is the last resort: it plays the whole challenge one step at a time, with why
+you do something, the command, an example of the answer, and what that answer tells you. Opening
+it is free, also with a score of 0, but the challenge then counts for 0 points. After your own
+solve it costs nothing. The scoreboard has a column with the walkthroughs each player opened
+before solving. `walkthrough_points` in `ctfd/challenges.yml` sets how much of the points stays:
+0% now, and 100 makes walkthroughs free.
+
+The texts and hints live in `ctfd/challenges.yml`; every time CTFd starts it syncs them, with this
+instance's flags from `.env`. The admin account is `admin`, with `CTFD_ADMIN_PASSWORD` from `.env`
+(change it there and restart CTFd to change it). Signed in as admin, the menu has **Facilitator**:
+every player's progress, who is stuck, how to handle the usual requests during a session, every
+walkthrough, and the instructors' guide.
+
+The **writeups** are spoilers. The walkthroughs are made from them: every `###` heading is a step.
+They also run as a site with the lab, at <http://pipelyn.localhost:8001>. It has no login (and the
+pages are in the repo), so the scoreboard only counts players who go through CTFd. Each page starts with the challenge's
 hints, one at a time, and then reads like a finding in a pentest report: a finding card with
 severity, CWE and OWASP category, the code that decides, the normal behaviour, every step of the
 exploit as commands with their responses, how a defender would spot the attack, a fix as a diff,
-and references. The pages are in `writeups/docs/` (`make writeups` rebuilds the site after an
-edit), and `make test` runs every page's commands against a fresh lab, so they keep working when
+and references. The pages are in `writeups/docs/` (after an edit, `make writeups` rebuilds the
+site and `make up` the walkthroughs), and `make test` runs every page's commands against a fresh lab, so they keep working when
 the code changes; a defender's command must also find the attack the page just made.
 
 `pipelyn.localhost` is your own machine, so a full port scan of it also finds whatever else
@@ -115,6 +121,13 @@ you run locally. Scan the lab's ports: `nmap -sV -p 8080,8443,5000,2222,9000 pip
 
 Pipelyn has its own product docs at <http://pipelyn.localhost:8080/docs>, including a lab
 guide with every address above.
+
+## Files
+
+<http://pipelyn.localhost:8080/files> shows everything you may read, in the browser: Mila's start
+kit filled in for this lab, this README, and the source of the API, the engine, the agent and the
+scanner with line numbers. The challenges, hints and walkthroughs link to it. It leaves out what
+would spoil the game: the seeded HR data, the tests and the writeups.
 
 ## Tools
 
