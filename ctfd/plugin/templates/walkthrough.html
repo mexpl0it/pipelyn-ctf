@@ -1,0 +1,161 @@
+{#- A challenge's walkthrough (/pipelyn/walkthrough/<id>), from its writeup (walkthrough.py): first the
+    question whether to open it, then the steps on the same pipe as the start page. The script shows
+    one step at a time and remembers how far you were; without it every step is there. "nohighlight"
+    keeps CTFd's syntax highlighter, which has to guess the language, away from the code. -#}
+{% extends "base.html" %}
+{% set who = "your team" if teams else "you" %}
+{% set back = url_for("challenges.listing") ~ "#" ~ challenge.name ~ "-" ~ challenge.id %}
+{% set PARTS = {
+	"Where to look": ("Find the weak spot", "The code or setting that decides, from the lab's own source."),
+	"Normal behaviour": ("See what it should do", "First use it the way it was meant, so you recognise what is different later."),
+	"Exploit": ("Break it", "Now the way it was not meant."),
+	"Steps": ("The chain", "Each step uses what the one before it gave you."),
+} %}
+
+{% block content %}
+<div class="jumbotron">
+	<div class="container"><h1>{{ challenge.name }}, step by step</h1></div>
+</div>
+<div class="container pl-play" data-walk="{{ challenge.id }}">
+{% if state == "closed" %}
+	<div class="pl-panel pl-play-ask">
+		<h2>Open this walkthrough?</h2>
+		<p>It plays the whole challenge in {{ walk.count }} steps: why you do something, the command, an example
+		of the answer, and what that answer tells you.</p>
+		{% if points >= challenge.value %}
+		<p>Opening it is free, and {{ challenge.name }} keeps its points. The scoreboard shows that {{ who }} read it.</p>
+		{% else %}
+		<p>Opening it is free, but <strong>{{ challenge.name }} then counts for {{ points }} points</strong> in all
+		when {{ who }} solve{{ "s" if teams }} it. Hints you paid for are taken into account. The challenges after it still open, and the
+		scoreboard shows that {{ who }} read it.</p>
+		{% endif %}
+		<p>Only need a push? The challenge's hints keep part of the points.</p>
+		<form method="POST">
+			<input type="hidden" name="nonce" value="{{ Session.nonce }}">
+			<p class="pl-actions">
+				<button class="btn btn-primary" type="submit">Open the walkthrough</button>
+				<a class="btn btn-outline-secondary" href="{{ back }}">Back to the challenge</a>
+			</p>
+		</form>
+	</div>
+{% else %}
+	<div class="pl-play-intro">
+		{{ walk.summary }}
+		<p class="pl-play-state">
+		{% if state == "opened" %}You opened this before {{ challenge.name }} was solved, so it counts for {{ points }} points.
+		{% elif state == "solved" %}{{ "Your team" if teams else "You" }} solved this without the walkthrough: the points stay.
+		{% else %}You see this as the facilitator; a player who opens it before solving gets {{ points }} points.{% endif %}
+		Run the commands in one terminal, in {{ "your kit's" if hosted else "the lab's" }} folder: each step uses what the earlier ones set.
+		</p>
+		<p class="pl-actions pl-play-tools" hidden>
+			<span class="pl-play-count" aria-live="polite"></span>
+			<button class="btn btn-outline-secondary btn-sm" type="button" data-all>Show every step and answer</button>
+			<button class="btn btn-outline-secondary btn-sm" type="button" data-again>Start again</button>
+		</p>
+	</div>
+
+	{% for part in walk.parts %}
+	<section class="pl-part">
+		<h2>{{ PARTS[part.name][0] }}</h2>
+		<p>{{ PARTS[part.name][1] }}</p>
+		<ol class="pl-path" start="{{ part.steps[0].n }}">
+		{% for step in part.steps %}
+			<li class="pl-step" id="step-{{ step.n }}">
+				<span class="pl-joint" aria-hidden="true">{{ step.n }}</span>
+				<div class="pl-step-body">
+					<h3 tabindex="-1">{{ step.title }}</h3>
+					{% for b in step.blocks %}
+					{% if b.kind == "text" %}
+					<div class="pl-why">{{ b.html }}</div>
+					{% elif b.kind == "code" %}
+					<figure class="pl-source">
+						<figcaption>{% if b.url %}<a href="{{ b.url }}" target="_blank" rel="noopener">{{ b.path }}</a>{% else %}{{ b.path }}{% endif %}</figcaption>
+						<pre><code class="nohighlight">{% for n, line, marked in b.lines %}<span class="pl-line{{ " is-marked" if marked }}"><i>{{ n }}</i>{{ line }}
+</span>{% endfor %}</code></pre>
+					</figure>
+					{% elif b.kind == "answer" %}
+					<details class="pl-answer">
+						<summary>Example answer</summary>
+						<pre><code class="nohighlight">{{ b.html }}</code></pre>
+						{% for note in b.notes %}<div class="pl-says">{{ note }}</div>{% endfor %}
+					</details>
+					{% else %}
+					{% if b.kind == "alternative" %}<p class="pl-small">Another way to do the same:</p>{% endif %}
+					<div class="pl-terminal"><pre><code class="nohighlight">{{ b.text }}</code></pre></div>
+					{% endif %}
+					{% endfor %}
+				</div>
+			</li>
+		{% endfor %}
+		</ol>
+	</section>
+	{% endfor %}
+
+	<div class="pl-panel pl-play-end">
+		<h2>Submit your own flag</h2>
+		<p>The flag in the examples ends in &hellip;: every lab has its own ending. Run the steps to get yours, then submit it.</p>
+		<p class="pl-actions">
+			<a class="btn btn-primary" href="{{ back }}">Go to {{ challenge.name }}</a>
+			<a class="btn btn-outline-secondary" href="{{ writeup }}" target="_blank" rel="noopener">Why it works, how to detect it and the fix</a>
+		</p>
+	</div>
+{% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if state != "closed" %}
+<script>
+(function () {
+	var walk = document.querySelector(".pl-play"), steps = [].slice.call(walk.querySelectorAll(".pl-step"));
+	var key = "pipelyn.walk." + walk.getAttribute("data-walk"), shown = 1;
+	var save = function () { try { localStorage.setItem(key, shown); } catch (e) {} };
+	try { shown = Math.min(steps.length, Math.max(1, Number(localStorage.getItem(key)) || 1)); } catch (e) {}
+
+	walk.querySelectorAll(".pl-terminal").forEach(function (box) {
+		var btn = document.createElement("button");
+		btn.type = "button"; btn.className = "pl-copy"; btn.textContent = "Copy";
+		btn.addEventListener("click", function () {
+			var done = function (text) { btn.textContent = text; setTimeout(function () { btn.textContent = "Copy"; }, 1500); };
+			var code = box.querySelector("code");
+			if (navigator.clipboard) navigator.clipboard.writeText(code.textContent).then(function () { done("Copied"); });
+			else { getSelection().selectAllChildren(code); done(document.execCommand("copy") ? "Copied" : "Press Ctrl+C"); }
+		});
+		box.appendChild(btn);
+	});
+	steps.forEach(function (step, i) {
+		if (i === steps.length - 1) return;
+		var btn = document.createElement("button");
+		btn.type = "button"; btn.className = "btn btn-primary btn-sm pl-next"; btn.textContent = "Next step";
+		btn.addEventListener("click", function () {
+			shown = i + 2; save(); draw();
+			var title = steps[i + 1].querySelector("h3");
+			title.focus({ preventScroll: true });
+			steps[i + 1].scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+		});
+		step.querySelector(".pl-step-body").appendChild(btn);
+	});
+	function draw() {
+		steps.forEach(function (step, i) {
+			step.hidden = i >= shown;
+			step.classList.toggle("is-done", i < shown - 1);
+			step.classList.toggle("is-current", i === shown - 1);
+		});
+		walk.querySelectorAll(".pl-part").forEach(function (part) { part.hidden = !part.querySelector(".pl-step:not([hidden])"); });
+		walk.querySelector(".pl-play-end").hidden = shown < steps.length;
+		walk.querySelector(".pl-play-count").textContent = "Step " + shown + " of " + steps.length;
+	}
+	walk.querySelector("[data-all]").addEventListener("click", function () {
+		shown = steps.length; save(); draw();
+		walk.querySelectorAll(".pl-answer").forEach(function (d) { d.open = true; });
+	});
+	walk.querySelector("[data-again]").addEventListener("click", function () {
+		shown = 1; save(); draw();
+		walk.querySelectorAll(".pl-answer").forEach(function (d) { d.open = false; });
+	});
+	walk.querySelector(".pl-play-tools").hidden = false;
+	draw();
+})();
+</script>
+{% endif %}
+{% endblock %}

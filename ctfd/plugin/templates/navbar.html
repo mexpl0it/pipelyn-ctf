@@ -1,5 +1,5 @@
 {#- Pipelyn's menu, in place of CTFd's (components/navbar.html of the core theme): the start page,
-    the challenges, the scoreboard and the lab guide. The users and teams listings stay reachable
+    the challenges, the scoreboard, and the lab's files and guide. The users and teams listings stay reachable
     from the scoreboard. -#}
 {% set here = request.path %}
 {% set lab = pipelyn_links() %}
@@ -23,6 +23,7 @@
 				{% if Configs.score_visibility != 'admins' %}
 				{{ item(url_for('scoreboard.listing'), "Scoreboard", here.startswith("/scoreboard")) }}
 				{% endif %}
+				{{ item(lab.files, "Files", external=True) }}
 				{{ item(lab.guide, "Lab guide", external=True) }}
 				{% for page in Plugins.user_menu_pages %}
 				{{ item(page.route, page.title, here == page.route) }}

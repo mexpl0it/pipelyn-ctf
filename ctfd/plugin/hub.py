@@ -3,6 +3,7 @@
 Plain Python, so tests/host/ctfd-hub.sh checks it on the host. The plugin (__init__.py)
 reads CTFd's database and hands the rows to these functions.
 """
+import re
 from datetime import datetime
 
 DEFAULT_HOST = "pipelyn.localhost"
@@ -27,12 +28,22 @@ def lab_links(env) -> dict:
         "web": web,
         "docs": f"{web}/docs",
         "guide": f"{web}/docs/lab",
+        "files": f"{web}/files",
         "relay": f"http://{host}:{port('RELAY', '8443')}",
         "catcher": f"http://{host}:{port('CATCHER', '9000')}",
         "registry": f"{host}:{port('REGISTRY', '5000')}",
         "sftp": f"sftp://hr@{host}:{port('SFTP', '2222')}",
         "writeups": f"http://{host}:{port('WRITEUPS', '8001')}",
     }
+
+
+# Files a player can read on the lab's Files page (services/web/build_files.py), named in `code`.
+FILE_NAME = re.compile(r"(?<!\[)`((?:services/(?:api|engine|agent|scanner)|player/generated)/[\w./-]+)`(?!\])")
+
+
+def link_files(text: str, files: str) -> str:
+    """Markdown with the file names in it linked to their page."""
+    return FILE_NAME.sub(rf"[`\1`]({files}/\1)", text)
 
 
 def start_steps(mode: str, signed_in: bool, in_team: bool, welcome_solved: bool) -> list[dict]:
@@ -55,6 +66,12 @@ def start_steps(mode: str, signed_in: bool, in_team: bool, welcome_solved: bool)
             state = "next"
         out.append({"key": key, "state": state})
     return out
+
+
+def take_back(value: int, paid: int, keep: int) -> int:
+    """What a solve gives back when its walkthrough was open: with keep = 0 the challenge is worth
+    nothing in all, so the hints the player already paid for come off. keep is a percentage."""
+    return max(0, value - round(value * keep / 100) - paid)
 
 
 def ago(seconds: float) -> str:

@@ -67,6 +67,8 @@ def session_edits(session_id: str, after: int = 0, agent: Agent = Depends(curren
 
 ## Normal behaviour
 
+### Take the Admin key
+
 Take the Admin key from the old `cell/api:1.8` image, as in [One Registry](08-one-registry.md):
 
 ```bash
@@ -77,9 +79,16 @@ OCI='Accept: application/vnd.oci.image.manifest.v1+json, application/vnd.docker.
 LAYER=$(curl -s -u "$AUTH" -H "$OCI" "$REGISTRY/v2/cell/api/manifests/1.8" | jq -r '.layers[3].digest')
 ADMIN=$(curl -s -u "$AUTH" "$REGISTRY/v2/cell/api/blobs/$LAYER" | tar -xzOf - app/seed/hoppa.env \
   | sed -n 's/^ADMIN_API_KEY=//p')
+echo "Admin key: ${ADMIN:0:6}..."
 ```
 
-HR's pool is locked: even an Admin cannot add an agent to it.
+```text
+Admin key: pk_8d1...
+```
+
+### See that HR's pool is locked
+
+Even an Admin cannot add an agent to `hr-onprem`:
 
 ```bash
 curl -s -X POST "$PIPELYN/api/v1/compute/pools/hr-onprem/enrollment-tokens" -H "Authorization: Bearer $ADMIN"; echo
@@ -88,6 +97,8 @@ curl -s -X POST "$PIPELYN/api/v1/compute/pools/hr-onprem/enrollment-tokens" -H "
 ```text
 {"detail":"enrollment is locked for pool hr-onprem: no new agents can join it"}
 ```
+
+### List your own agent's sessions
 
 Your agent from challenge 9 is in your own pool, and its session list is empty:
 
@@ -105,6 +116,8 @@ HTTP 200 GET /relay/v1/sessions
 
 ## Exploit
 
+### Find Ravi's session
+
 Canvas sessions are personal, so the Admin key cannot read Ravi's edits through the API. But HR's
 audit log names the sessions as they are opened:
 
@@ -119,8 +132,11 @@ curl -s "$PIPELYN/api/v1/workspaces/hr/audit?limit=200" -H "Authorization: Beare
 {"at":"2026-12-21T11:10:17Z","actor":"ravi@hoppa.ctf","action":"canvas.session.opened","target":"cvs_affaf3b0b19a"}
 ```
 
-Ravi opens a new session every minute. If the line above is empty, wait a minute and run it again.
-Ask the relay for that session's edits with your own agent:
+Ravi opens a new session every minute. If the line is empty, wait a minute and run it again.
+
+### Read its edits with your own agent
+
+The relay only checks that the session belongs to your agent's tenant, so ask it:
 
 ```bash
 docker compose run --rm agentctl edits "$SID"

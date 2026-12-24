@@ -52,6 +52,7 @@ test-host:
 	@sh tests/host/env.sh
 	@sh tests/host/commit-queue.sh
 	@sh tests/host/writeups.sh
+	@sh tests/host/walkthroughs.sh
 	@sh tests/host/classroom.sh
 	@sh tests/host/student-kit.sh
 	@sh tests/host/writeups-serve.sh

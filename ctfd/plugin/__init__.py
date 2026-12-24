@@ -8,7 +8,11 @@ The hub (templates/, hub.py):
   and a password; CTFd's email address is filled in for them (no_email_needed), as nothing is
   ever mailed in the lab;
 - the facilitator page (/admin/pipelyn, admins only) shows who is where and who is stuck, and how
-  to handle the usual requests during a session.
+  to handle the usual requests during a session; next to it is INSTRUCTORS.md as a page.
+
+The walkthroughs (/pipelyn/walkthrough/<challenge id>, walkthrough.py): a challenge played step by
+step, from its writeup. Opening one is free, for a player who is stuck may have no points; a solve
+after that counts for 0 points in all (Challenge). Reading one after your own solve changes nothing.
 
 Classroom mode: on the class scoreboard (ctfd/import.py with CLASS_TEAMS set) every challenge has
 one flag per team: the team's flag as content, the team's id as data. A flag counts only for the
@@ -22,6 +26,7 @@ The lab's own CTFd keeps CTFd's static flags and uses neither type.
 """
 import functools
 import hmac
+import importlib.util
 import os
 import re
 import secrets
@@ -29,24 +34,29 @@ from datetime import datetime
 from pathlib import Path
 
 import yaml
-from flask import Blueprint, Response, abort, redirect, render_template_string, request, url_for
+from flask import Blueprint, Response, abort, jsonify, redirect, render_template_string, request, url_for
 from markupsafe import Markup
 from werkzeug.datastructures import ImmutableMultiDict
 
-from CTFd.models import Challenges, Flags, Hints, Solves, Submissions, Teams, Unlocks, Users
+from CTFd.models import (Awards, Challenges, Flags, Hints, HintUnlocks, Solves, Submissions, Teams, Unlocks,
+                         Users, db)
 from CTFd.plugins import override_template, register_admin_plugin_menu_bar
+from CTFd.plugins.challenges import CHALLENGE_CLASSES, CTFdStandardChallenge
 from CTFd.plugins.flags import FLAG_CLASSES, BaseFlag
-from CTFd.utils import get_config
+from CTFd.utils import get_config, markdown
 from CTFd.utils.config.pages import build_markdown
-from CTFd.utils.decorators import admins_only, authed_only
+from CTFd.utils.decorators import admins_only, authed_only, during_ctf_time_only
+from CTFd.utils.decorators.visibility import check_score_visibility
 from CTFd.utils.scores import get_standings
-from CTFd.utils.user import authed, get_current_team, get_current_user
+from CTFd.utils.user import authed, get_current_team, get_current_user, is_admin
 
-from . import hub
+from . import hub, walkthrough
 from .teamfile import team_file, team_flag, team_name
 
 ENV_EXAMPLE = Path("/opt/pipelyn-ctfd/env.example")
 SPEC = Path("/opt/pipelyn-ctfd/challenges.yml")
+WRITEUPS = Path("/opt/pipelyn-ctfd/writeups")
+GUIDE = Path("/opt/pipelyn-ctfd/INSTRUCTORS.md")
 TEMPLATES = Path(__file__).with_name("templates")
 FLAG_TEMPLATES = {  # CTFd's admin shows the flag like a static one
     "create": "/plugins/flags/assets/static/create.html",
@@ -78,6 +88,31 @@ class OpenTeamFlag(BaseFlag):
         return hmac.compare_digest(team_flag(secret, team.id, flag.content).encode(), provided.encode())
 
 
+class WalkthroughUnlocks(Unlocks):
+    """A walkthrough opened before its challenge was solved; its target is the challenge."""
+    __mapper_args__ = {"polymorphic_identity": "walkthroughs"}
+
+
+class Challenge(CTFdStandardChallenge):
+    """CTFd's standard challenge, except that a solve with its walkthrough open counts for nothing
+    (walkthrough_points in challenges.yml): an award next to the solve takes the points back."""
+
+    @classmethod
+    def solve(cls, user, team, challenge, request):
+        super().solve(user, team, challenge, request)
+        if WalkthroughUnlocks.query.filter_by(target=challenge.id, account_id=user.account_id).first() is None:
+            return
+        paid = sum(h.cost or 0 for h in Hints.query.filter_by(challenge_id=challenge.id).join(
+            HintUnlocks, HintUnlocks.target == Hints.id).filter(HintUnlocks.account_id == user.account_id))
+        points = hub.take_back(challenge.value, paid, load_spec()["walkthrough_points"])
+        if points:
+            db.session.add(Awards(
+                user_id=user.id, team_id=team.id if team else None, value=-points, category="walkthrough",
+                name=f"Walkthrough: {challenge.name}"[:80],
+                description="Solved with its walkthrough open; hints that were paid for are taken into account."))
+            db.session.commit()
+
+
 def load_spec() -> dict:
     """The story order, unlock order, findings and texts from challenges.yml."""
     spec = yaml.safe_load(SPEC.read_text()) if SPEC.exists() else {"ctf": {}, "challenges": []}
@@ -86,6 +121,8 @@ def load_spec() -> dict:
         "order": [c["name"] for c in spec["challenges"]],
         "after": spec.get("after", {}),
         "findings": {c["name"]: c["finding"] for c in spec["challenges"] if c.get("finding")},
+        "writeups": {c["name"]: c["writeup"] for c in spec["challenges"] if c.get("writeup")},
+        "walkthrough_points": int(spec.get("walkthrough_points", 0)),
         "story": build_markdown(ctf.get("story", "")),
         "rules": build_markdown(ctf.get("rules", "")),
     }
@@ -115,6 +152,7 @@ def start_page() -> Markup:
         user=user, team=team, team_file=team_name(team.name, team.id) if team is not None else "",
         solved=len(solved & set(order)), total=len(order), next_name=next_name, next_id=challenges.get(next_name),
         welcome_id=challenges.get("Welcome"), story=spec["story"], rules=spec["rules"],
+        walkthrough_points=spec["walkthrough_points"],
     ))
 
 
@@ -142,6 +180,65 @@ def flag_copies() -> list[str]:
         out.append(f"{s.date:%Y-%m-%d %H:%M}  {teams.get(s.team_id, '?')} ({users.get(s.user_id, '?')}) submitted "
                    f"{teams.get(whose, '?')}'s flag for {challenges.get(challenge, '?')}")
     return out
+
+
+def lab_addresses(text: str) -> str:
+    """A writeup with the lab's own name and ports, as the writeup site shows it (writeups/serve.py),
+    and on a hosted course with the tools of the team's kit."""
+    spec = importlib.util.spec_from_file_location("pipelyn_serve", "/opt/pipelyn-ctfd/serve.py")
+    serve = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(serve)
+    text = serve.rewrite(text, *serve.addresses(os.environ))
+    if hub.mode(os.environ) == "hosted":
+        for tool in ("scanner", "agentctl"):
+            text = text.replace(f"docker compose run --rm {tool}", f"./{tool}")
+    return text
+
+
+def steps_of(page: str, ids: dict) -> dict:
+    """A writeup's steps, ready for the template: {title, summary, parts: [{name, steps}], count}."""
+    links, by_page = hub.lab_links(os.environ), {w: ids[n] for n, w in load_spec()["writeups"].items() if n in ids}
+
+    def other_page(m: re.Match) -> str:
+        if m[1] in by_page:
+            return "](" + url_for("pipelyn.play_walkthrough", challenge_id=by_page[m[1]]) + ")"
+        return f"]({links['writeups']}/{m[1]}.html)"
+
+    def prose(text: str) -> Markup:
+        return Markup(markdown(hub.link_files(re.sub(r"\]\(([\w-]+)\.md\)", other_page, text), links["files"])))
+
+    played = walkthrough.parse(lab_addresses((WRITEUPS / f"{page}.md").read_text()))
+    parts, count = [], 0
+    for step in played["steps"]:
+        if not parts or parts[-1]["name"] != step["part"]:
+            parts.append({"name": step["part"], "steps": []})
+        count += 1
+        items = []
+        for block in step["blocks"]:
+            kind = block["kind"]
+            if kind == "text" and items and items[-1]["kind"] == "answer":
+                items[-1]["notes"].append(prose(block["text"]))  # what the answer says, shown with it
+            elif kind == "text":
+                items.append({"kind": kind, "html": prose(block["text"])})
+            elif kind == "answer":
+                text = str(Markup.escape(block["text"].rstrip("\n")))
+                items.append({"kind": kind, "notes": [], "html": Markup(walkthrough.FLAG.sub(r"<mark>\g<0></mark>", text))})
+            elif kind == "code":
+                lines = block["text"].rstrip("\n").split("\n")
+                last = block["start"] + len(lines) - 1
+                known = hub.FILE_NAME.fullmatch(f"`{block['path']}`")
+                items.append({"kind": kind, "path": block["path"],
+                              "url": f"{links['files']}/{block['path']}#L{block['start']}-L{last}" if known else None,
+                              "lines": [(n, line, n in block["marked"]) for n, line in enumerate(lines, block["start"])]})
+            else:
+                items.append({"kind": kind, "text": block["text"].rstrip("\n")})
+        parts[-1]["steps"].append({"n": count, "title": prose_line(step["title"]), "blocks": items, "flag": step["flag"]})
+    return {"title": played["title"], "summary": prose(played["summary"]), "parts": parts, "count": count}
+
+
+def prose_line(text: str) -> Markup:
+    """A heading's Markdown without the paragraph around it."""
+    return Markup(re.sub(r"^<p>|</p>\s*$", "", markdown(text or "")))
 
 
 def no_email_needed(register):
@@ -176,6 +273,64 @@ def download_team_file():
                     headers={"Content-Disposition": f'attachment; filename="{filename}"', "Cache-Control": "no-store"})
 
 
+@pipelyn.route("/pipelyn/walkthrough/<int:challenge_id>", methods=["GET", "POST"])
+@during_ctf_time_only
+@authed_only
+def play_walkthrough(challenge_id: int):
+    """A challenge's walkthrough. Before a player's own solve it asks first: POST opens it."""
+    spec, user = load_spec(), get_current_user()
+    challenge = Challenges.query.filter(Challenges.id == challenge_id, Challenges.state != "hidden").first_or_404()
+    page = spec["writeups"].get(challenge.name)
+    if page is None:
+        abort(404)
+    ids = {c.name: c.id for c in Challenges.query}
+    state = "admin" if is_admin() else None
+    if state is None:
+        if user.account_id is None:
+            return redirect(url_for("teams.private"))
+        solved = {s.challenge_id for s in Solves.query.filter_by(account_id=user.account_id)}
+        if not set((challenge.requirements or {}).get("prerequisites", [])) <= solved:
+            abort(403, description=f"{challenge.name} is still locked, so its walkthrough is too.")
+        opened = WalkthroughUnlocks.query.filter_by(target=challenge.id, account_id=user.account_id).first()
+        if opened is None and challenge.id not in solved and request.method == "POST":
+            opened = WalkthroughUnlocks(user_id=user.id, team_id=user.team_id, target=challenge.id)
+            db.session.add(opened)
+            db.session.commit()
+        state = "opened" if opened is not None else "solved" if challenge.id in solved else "closed"
+    if request.method == "POST":
+        return redirect(url_for("pipelyn.play_walkthrough", challenge_id=challenge.id))
+    return render_template_string(
+        (TEMPLATES / "walkthrough.html").read_text(), challenge=challenge, state=state, walk=steps_of(page, ids),
+        writeup=f"{hub.lab_links(os.environ)['writeups']}/{page}.html", teams=teams_mode(),
+        hosted=hub.mode(os.environ) == "hosted", points=round(challenge.value * spec["walkthrough_points"] / 100))
+
+
+@pipelyn.route("/pipelyn/walkthroughs")
+@check_score_visibility
+def walkthroughs_read():
+    """{account id: [challenges whose walkthrough was opened before the solve]}, for the scoreboard."""
+    names, out = {c.id: c.name for c in Challenges.query}, {}
+    hidden = {a.id for a in (Teams if teams_mode() else Users).query.filter_by(hidden=True)}
+    for u in WalkthroughUnlocks.query.order_by(WalkthroughUnlocks.id):
+        if u.target in names and u.account_id not in hidden:
+            out.setdefault(str(u.account_id), {})[names[u.target]] = None  # once, also if teammates opened it together
+    return jsonify({account: list(read) for account, read in out.items()})
+
+
+@pipelyn.route("/admin/pipelyn/guide")
+@admins_only
+def guide():
+    """INSTRUCTORS.md, with its sections linkable the way GitHub does it."""
+    page = markdown(GUIDE.read_text())
+    page = re.sub(r'<a href="README\.md(#[\w-]*)?">', lambda m: f'<a href="{hub.lab_links(os.environ)["files"]}/README.md{m[1] or ""}">', page)
+
+    def heading(m: re.Match) -> str:
+        slug = re.sub(r"[^\w\- ]", "", re.sub(r"<[^>]+>", "", m[2]).lower()).strip().replace(" ", "-")
+        return f'<h{m[1]} id="{slug}">{m[2]}</h{m[1]}>'
+    return render_template_string((TEMPLATES / "guide.html").read_text(),
+                                  page=Markup(re.sub(r"<h([1-4])>(.*?)</h\1>", heading, page, flags=re.S)))
+
+
 @pipelyn.route("/admin/pipelyn")
 @admins_only
 def facilitator():
@@ -190,8 +345,9 @@ def facilitator():
     account = (lambda row: row.team_id) if teams else (lambda row: row.user_id)
     solves = [(account(s), s.challenge.name, s.date) for s in Solves.query]
     hints = {h.id: h for h in Hints.query}
-    unlocks = [(account(u), hints[u.target].challenge.name, hints[u.target].title == "Walkthrough")
-               for u in Unlocks.query.filter_by(type="hints") if u.target in hints]
+    names = {c.id: c.name for c in Challenges.query}
+    unlocks = [(account(u), hints[u.target].challenge.name, False) for u in HintUnlocks.query if u.target in hints]
+    unlocks += [(who, names[cid], True) for who, cid in {(account(u), u.target) for u in WalkthroughUnlocks.query} if cid in names]
     scores = {row.account_id: int(row.score) for row in get_standings(admin=True)}
     table = hub.progress(spec["order"], spec["after"], accounts, solves, unlocks, scores, datetime.utcnow())
     states = [r["state"] for r in table["accounts"]]
@@ -204,7 +360,8 @@ def facilitator():
         mode=mode, url=env.get("CLASS_URL") or request.url_root.rstrip("/"), host=env.get("LAB_HOST", hub.DEFAULT_HOST),
         rows=table["accounts"], challenges=table["challenges"], findings=spec["findings"], after=spec["after"],
         copies=flag_copies() if mode != "lab" else [], teams=teams, word=word, counts=counts,
-        stuck_minutes=hub.STUCK_AFTER // 60,
+        stuck_minutes=hub.STUCK_AFTER // 60, walks={n: i for i, n in names.items() if n in spec["writeups"]},
+        keep=spec["walkthrough_points"],
         admin_view="admin.teams_detail" if teams else "admin.users_detail", id_arg="team_id" if teams else "user_id",
     )
 
@@ -212,6 +369,7 @@ def facilitator():
 def load(app):
     FLAG_CLASSES[TeamFlag.name] = TeamFlag
     FLAG_CLASSES[OpenTeamFlag.name] = OpenTeamFlag
+    CHALLENGE_CLASSES[Challenge.id] = Challenge
     app.register_blueprint(pipelyn)
     app.view_functions["auth.register"] = no_email_needed(app.view_functions["auth.register"])
     for name, file in (("components/navbar.html", "navbar.html"), ("register.html", "register.html"),

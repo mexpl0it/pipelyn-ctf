@@ -80,28 +80,32 @@ check("a player of another team joins theirs", join(b, "team-02", env["TEAM_02_P
 chals = {ch["name"]: ch for ch in a.get("/api/v1/challenges").json()["data"]}
 welcome, scanner = chals["Welcome"]["id"], chals["Silent Scanner"]["id"]
 hints = b.get(f"/api/v1/challenges/{scanner}").json()["data"]["hints"]
-check("the challenges have the lab's hints and walkthrough", [h["cost"] for h in hints], [10, 25, 50, 75])
+check("the challenges have the lab's hints", [h["cost"] for h in hints], [10, 25, 50])
 described = a.get(f"/api/v1/challenges/{welcome}").json()["data"]["description"]
 check("the challenges point at the labs' name", "http://pipelyn.lab:8080" in described, True)
 check("another team's flag is refused", attempt(a, welcome, env["TEAM_02_FLAG_00"]), "incorrect")
 check("the team's own flag is accepted", attempt(a, welcome, env["TEAM_01_FLAG_00"]), "correct")
 check("a flag handed on from another team is refused", attempt(b, scanner, env["TEAM_01_FLAG_01"]), "incorrect")
+team_b = next(i for i, n in teams_by_id.items() if n == "team-02")
+walk = f"/pipelyn/walkthrough/{scanner}"
+page = b.post(walk, data={"nonce": nonce(b.get(walk).text)}).text
+check("a team opens a walkthrough with no points at all", "docker" in page or "./scanner" in page, True)
+check("on a hosted course it uses the labs' name and the kit's tools",
+      ["PIPELYN=http://pipelyn.lab:8080" in page, "./scanner image --cache-dir" in page, "docker compose run" in page], [True, True, False])
+c2 = player("b2")
+join(c2, "team-02", env["TEAM_02_PASSWORD"])
+check("it is open for the whole team", "./scanner image --cache-dir" in c2.get(walk).text, True)
+check("and not for another team", "./scanner image --cache-dir" in a.get(walk).text, False)
 check("the other team's own flag is accepted", attempt(b, scanner, env["TEAM_02_FLAG_01"]), "correct")
 
-walk = hints[-1]["id"]
-r = b.post("/api/v1/unlocks", json={"target": walk, "type": "hints"}, headers={"CSRF-Token": csrf(b)})
-check("a team unlocks a walkthrough with its points", r.status_code, 200)
-content = b.get(f"/api/v1/hints/{walk}").json()["data"].get("content", "")
-url = re.search(r"\((http://[^)]+)\)", content)
-check("the walkthrough opens the writeups of the team's own lab", url.group(1) if url else content,
-      "http://pipelyn.lab:8001/01-silent-scanner.html")
-team_b = next(i for i, n in teams_by_id.items() if n == "team-02")
 awards = httpx.get(f"{base}/api/v1/teams/{team_b}/awards", timeout=30).json().get("data", [])
-check("anyone can see the walkthrough on the team's record", [(x["name"], x["value"]) for x in awards],
-      [(f"Hint {walk}", -75)])
+check("the team's record says why its solve counts for nothing", [(x["name"], x["value"]) for x in awards],
+      [("Walkthrough: Silent Scanner", -100)])
+check("anyone can see which walkthroughs a team read", httpx.get(base + "/pipelyn/walkthroughs", timeout=30).json(),
+      {str(team_b): ["Silent Scanner"]})
 board = httpx.get(base + "/scoreboard", timeout=30).text
 ranked = re.findall(r'href="/teams/\d+"[^>]*>\s*([^<]+?)\s*<', board)
-check("the scoreboard ranks the teams: 50 points against 100 minus 75", ranked[:2], ["team-01", "team-02"])
+check("the scoreboard ranks the teams: 50 points against 0", ranked[:2], ["team-01", "team-02"])
 check("the scoreboard counts walkthroughs per team", "pipelynWalkthroughColumn" in board, True)
 
 # CTFd limits logins, sign-ups and team joins per address: behind the class proxy it must
@@ -124,7 +128,7 @@ check("the facilitator page names a hosted course of two teams on the labs' name
 row = re.search(r"<tr[^>]*>\s*<td><a [^>]*>team-02</a>.*?</tr>", desk, re.S)
 cells = [re.sub(r"<[^>]+>", "", c).strip() for c in re.findall(r"<td[^>]*>(.*?)</td>", row.group(0), re.S)] if row else []
 check("it shows team-02's members, score, solves and walkthrough",
-      cells[1:4] + cells[7:8], ["1", "25", "1 of 13", "1"])
+      cells[1:4] + cells[7:8], ["2", "0", "1 of 13", "1"])
 check("it lists the flag team-01 took from team-02", "submitted team-02's flag for Welcome" in desk, True)
 check("the start page tells the facilitator where the page is", 'href="/admin/pipelyn"' in admin.get("/").text, True)
 PY

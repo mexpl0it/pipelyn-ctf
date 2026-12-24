@@ -8,12 +8,12 @@ from CLASS_FLAG_SECRET. The facilitator page shows the same list
 (ctfd/plugin/__init__.py, flag_copies).
 """
 from CTFd import create_app
-from CTFd.plugins.pipelyn import flag_copies
 
 
 def main() -> None:
     app = create_app()
     with app.app_context():
+        from CTFd.plugins.pipelyn import flag_copies  # parts of CTFd only load inside its app
         print("\n".join(flag_copies()) or "No team has tried another team's flag.")
 
 

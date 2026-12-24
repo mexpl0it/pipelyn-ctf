@@ -80,7 +80,7 @@
 					<h2>Your lab is open</h2>
 					{% else %}
 					<h2>Open your lab and sign in as Mila</h2>
-					<p>You play Mila de Vries. Open Pipelyn and press <b>Sign in as Mila</b>. Her notes, with her password and an old API key, are in <code>player/generated/notes-mila.md</code>{% if mode == "hosted" %} in your kit{% else %} in the lab's folder{% endif %}.</p>
+					<p>You play Mila de Vries. Open Pipelyn and press <b>Sign in as Mila</b>. Read <a href="{{ links.files }}/player/generated/notes-mila.md" target="_blank" rel="noopener">her notes</a>: they hold her password and an old API key. On disk they are <code>player/generated/notes-mila.md</code>{% if mode == "hosted" %} in your kit{% else %} in the lab's folder{% endif %}.</p>
 					{% if state == "current" %}
 					<p class="pl-actions">
 						<a class="btn btn-primary" href="{{ links.web }}" target="_blank" rel="noopener">Open Pipelyn</a>
@@ -94,7 +94,7 @@
 					<h2>Welcome solved</h2>
 					{% else %}
 					<h2>Solve Welcome</h2>
-					<p>Mila's notes end with her onboarding badge code. Submit it as the flag of Welcome; its 50 points pay for a first hint later.</p>
+					<p><a href="{{ links.files }}/player/generated/notes-mila.md" target="_blank" rel="noopener">Mila's notes</a> end with her onboarding badge code. Submit it as the flag of Welcome; its 50 points pay for a first hint later.</p>
 					{% if state == "current" and welcome_id %}
 					<p class="pl-actions"><a class="btn btn-primary" href="{{ url_for('challenges.listing') }}#Welcome-{{ welcome_id }}">Open Welcome</a></p>
 					{% endif %}
@@ -125,6 +125,7 @@
 				<h2 id="pl-lab-title">Your lab</h2>
 				<ul class="pl-links">
 					<li><a href="{{ links.web }}" target="_blank" rel="noopener">Pipelyn</a> <span>Mila's workspace and the API</span></li>
+					<li><a href="{{ links.files }}" target="_blank" rel="noopener">Files</a> <span>Mila's notes, the start kit and the source code</span></li>
 					<li><a href="{{ links.guide }}" target="_blank" rel="noopener">Lab guide</a> <span>addresses, tools and how the lab works</span></li>
 					<li><a href="{{ links.catcher }}" target="_blank" rel="noopener">Request catcher</a> <span>plays a server on the internet that you control</span></li>
 				</ul>
@@ -138,14 +139,14 @@
 
 			<section class="pl-panel" aria-labelledby="pl-hints-title">
 				<h2 id="pl-hints-title">Stuck?</h2>
-				<p>Every challenge has three hints, then its walkthrough. Each costs part of the challenge's points, paid from your score.</p>
+				<p>Hints cost part of the challenge's points, paid from your score. The walkthrough is free to open{% if walkthrough_points < 100 %}, but the challenge then counts for {{ "0 points" if walkthrough_points == 0 else walkthrough_points ~ "% of its points" }}{% endif %}.</p>
 				<table class="pl-ladder">
 					<tr><th scope="row">Hint 1</th><td>where to look</td><td>10%</td></tr>
 					<tr><th scope="row">Hint 2</th><td>what is wrong there</td><td>25%</td></tr>
 					<tr><th scope="row">Hint 3</th><td>the move</td><td>50%</td></tr>
-					<tr class="pl-ladder-walk"><th scope="row">Walkthrough</th><td>every command</td><td>75%</td></tr>
+					<tr class="pl-ladder-walk"><th scope="row">Walkthrough</th><td>every step, with example answers</td><td>{{ 100 - walkthrough_points }}%</td></tr>
 				</table>
-				<p class="pl-small">The scoreboard shows how many walkthroughs each {{ team_word }} read.</p>
+				<p class="pl-small">The scoreboard shows how many walkthroughs each {{ team_word }} read before solving. After your own solve they cost nothing.</p>
 			</section>
 
 			<section class="pl-panel" aria-labelledby="pl-rules-title">

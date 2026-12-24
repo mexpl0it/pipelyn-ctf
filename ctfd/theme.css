@@ -167,3 +167,46 @@ LOCKED_ROW .challenge-button {
 /* Players sign up without an email address (ctfd/plugin, no_email_needed): Settings keeps the one
    CTFd was given out of sight. It is still sent along when they save. */
 .form-group:has(input[name="email"]) { display: none; }
+
+/* --- walkthroughs: the start page's pipe, one step at a time ------------------------------- */
+.pl-play { max-width: 60rem; }
+.pl-play-ask { max-width: 42rem; padding: 1.3rem 1.5rem 1.4rem; }
+.pl-play-ask h2 { font-size: 1.4rem; }
+.pl-play-ask p { font-size: 1rem; }
+.pl-play-intro { max-width: 46rem; margin-bottom: 2rem; }
+.pl-play-state { color: var(--pl-ink-2); }
+.pl-play-count { font-weight: 600; margin-right: .5rem; font-variant-numeric: tabular-nums; }
+.pl-part { margin-bottom: 1.5rem; }
+.pl-part > h2 { font-size: 1.5rem; margin: 0 0 .15rem; }
+.pl-part > p { color: var(--pl-ink-2); margin-bottom: 1rem; }
+.pl-step[hidden], .pl-part[hidden], .pl-play-end[hidden], .pl-play-tools[hidden] { display: none !important; }
+.pl-play .pl-step-body { min-width: 0; padding-bottom: .35rem; }
+.pl-play .pl-step-body h3 { font-size: 1.2rem; margin: .5rem 0 .4rem; scroll-margin-top: 5rem; }
+.pl-play .pl-step-body h3:focus { outline: none; }
+.pl-play .is-current .pl-step-body { padding: .95rem 1.2rem 1.1rem; }
+.pl-play .is-current .pl-step-body h3 { margin-top: 0; font-size: 1.3rem; }
+.pl-why p, .pl-says p { max-width: 44rem; margin-bottom: .6rem; }
+.pl-terminal { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; margin: 0 0 .6rem; background: var(--pl-slate); border-radius: 4px; }
+.pl-terminal pre { padding: .75rem .95rem; margin: 0; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #5d706a var(--pl-slate); }
+.pl-terminal code { color: var(--pl-on-slate); font-size: .84rem; line-height: 1.55; }
+.pl-copy { margin: .4rem; border: 1px solid rgba(223, 231, 228, .35); border-radius: 3px;
+  background: var(--pl-slate-2); color: var(--pl-on-slate); font: .78rem var(--pl-ui); padding: .15rem .55rem; }
+.pl-copy:hover { border-color: var(--pl-on-slate); }
+.pl-answer { margin: 0 0 .6rem; }
+.pl-answer summary { cursor: pointer; color: var(--pl-brand); font-weight: 600; font-size: .92rem; padding: .2rem 0; }
+.pl-answer pre { background: var(--pl-steel-soft); border: 1px solid var(--pl-line); border-left: 3px solid var(--pl-ink-3); border-radius: 4px;
+  padding: .7rem .9rem; margin: .35rem 0 .7rem; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--pl-ink-3) var(--pl-steel-soft); }
+.pl-answer code { color: var(--pl-ink-2); font-size: .84rem; line-height: 1.5; }
+.pl-answer mark { background: #fbefd2; color: #5f3c00; font-weight: 700; padding: 0 .15rem; border-radius: 2px; }
+.pl-source { margin: 0 0 .9rem; border: 1px solid var(--pl-line); border-radius: 4px; overflow: hidden; background: var(--pl-surface); }
+.pl-source figcaption { background: var(--pl-steel); padding: .3rem .8rem; font: .82rem var(--pl-mono); }
+.pl-source pre { margin: 0; padding: .5rem 0; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--pl-ink-3) var(--pl-surface); }
+.pl-source code { display: block; min-width: max-content; font-size: .8rem; line-height: 1.55; }
+.pl-line { display: block; padding-right: 1rem; }
+.pl-line i { display: inline-block; width: 3.2rem; padding-right: .9rem; text-align: right; font-style: normal; color: var(--pl-ink-3); user-select: none; }
+.pl-line.is-marked { background: #fbefd2; box-shadow: inset 3px 0 0 #8f5b00; }
+.pl-next { margin-top: .35rem; }
+.pl-play .is-done .pl-next { display: none; }
+.pl-play-end { max-width: 46rem; }
+.pl-walkthrough, .pl-play .btn { white-space: normal; }
+@media (min-width: 768px) { .pl-why code, .pl-says code { white-space: nowrap; } }

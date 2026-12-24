@@ -27,7 +27,7 @@ for block in Path("ctfd/challenges.yml").read_text().split("\n  - name: ")[1:]:
     items = re.search(r"^    hints:\n((?:      - .+\n?)+)", block, re.M)
     texts = re.findall(r"^      - (.+)$", items.group(1), re.M) if items else []
     hints[flag] = [(n + 1, round(value * (10, 25, 50)[n] / 100), t) for n, t in enumerate(texts)]
-    # CTFd's last hint is the walkthrough: the page it links to (checked below).
+    # The page CTFd plays as the challenge's walkthrough (checked below).
     page = re.search(r"^    writeup: (\S+)$", block, re.M)
     walkthroughs[flag] = (block.splitlines()[0], page.group(1) if page else None)
 FINDING = ["Summary", "Where to look", "Normal behaviour", "Exploit", "Why it works", "Detect it", "Fix", "In real life"]
@@ -46,7 +46,7 @@ for flag, items in hints.items():
         if ": " in text or " #" in text or text[0] in "`'\"*&!|>%@[{":
             bad(f"challenges.yml: hint {n} of {flag} is not a safe plain YAML scalar: {text}")
 
-# Every challenge but Welcome has a walkthrough in CTFd, linking to the page with its flag.
+# Every challenge but Welcome has a walkthrough in CTFd, made from the page with its flag.
 for flag, (name, page) in walkthroughs.items():
     if flag == "FLAG_00":
         continue

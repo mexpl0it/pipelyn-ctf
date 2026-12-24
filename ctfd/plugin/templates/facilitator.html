@@ -46,7 +46,7 @@
 		its file from the start page and run <code>make join</code> on their own lab.
 	{% endif %}
 	</p>
-	<p class="note">{{ counts }} This page refreshes every minute. Setting a session up: <code>INSTRUCTORS.md</code> in the repo.</p>
+	<p class="note">{{ counts }} This page refreshes every minute. Setting a session up: <a href="{{ url_for('pipelyn.guide') }}">the instructors' guide</a>.</p>
 
 	<h2>Progress</h2>
 	<p class="note">Stuck means no solve for {{ stuck_minutes }} minutes. A stuck {{ word }} usually needs a pointer to the next hint.</p>
@@ -84,7 +84,7 @@
 	</div>
 
 	<h2>Challenges</h2>
-	<p class="note">In the order they open. Many walkthroughs on one challenge is a good moment to explain it to everyone.</p>
+	<p class="note">In the order they open. Many walkthroughs on one challenge is a good moment to explain it to everyone: open its walkthrough here and play it on the big screen. Opening it as admin costs nobody points.</p>
 	<div class="table-responsive">
 	<table class="table table-sm">
 		<thead><tr>
@@ -94,7 +94,7 @@
 		<tbody>
 		{% for c in challenges %}
 		<tr>
-			<td>{{ c.name }}</td><td>{{ findings.get(c.name, "") }}</td><td>{{ after.get(c.name, "") }}</td>
+			<td>{% if c.name in walks %}<a href="{{ url_for('pipelyn.play_walkthrough', challenge_id=walks[c.name]) }}">{{ c.name }}</a>{% else %}{{ c.name }}{% endif %}</td><td>{{ findings.get(c.name, "") }}</td><td>{{ after.get(c.name, "") }}</td>
 			<td class="num">{{ c.solves }}</td><td class="num">{{ c.hints or "" }}</td><td class="num">{{ c.walkthroughs or "" }}</td>
 		</tr>
 		{% endfor %}
@@ -125,7 +125,7 @@
 		<dt>Stop at a set time</dt>
 		<dd>Set an end time in the admin's <a href="{{ url_for('admin.config') }}">Config</a>, under <b>Start and End Time</b>. After it the scoreboard takes no flags. <b>Pause CTF</b>, on the same page, stops it for now.</dd>
 		<dt>A {{ word }} is stuck</dt>
-		<dd>Point them at their next hint: hint 1 says where to look, hint 2 what is wrong there, hint 3 the move, the walkthrough every command. To give one for free, award its cost to the {{ word }} first: open it under Admin and add an award.</dd>
+		<dd>Point them at their next hint: hint 1 says where to look, hint 2 what is wrong there, hint 3 the move. The walkthrough plays every step, but the challenge then counts for {{ "no points" if keep == 0 else keep ~ "% of its points" }}. To give a hint for free, award its cost to the {{ word }} first: open it under Admin and add an award.</dd>
 		<dt>A lab is broken or full of junk</dt>
 		<dd>
 			{% if mode == "hosted" %}On that team's VM, in the repo folder:{% else %}The lab's <b>Reset lab</b> button (bottom bar of Pipelyn), or on that machine:{% endif %}

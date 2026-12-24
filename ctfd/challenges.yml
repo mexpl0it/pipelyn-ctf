@@ -2,10 +2,11 @@
 # Flags come from .env (the `flag` field names the variable). Placeholders in
 # descriptions: {web} {docs} {relay} {catcher} {registry} {sftp} {writeups}.
 # Hint costs are fixed values: 10, 25 and 50 % of the challenge's points.
-# After the hints comes the walkthrough: a last hint that links to the `writeup`
-# page and costs walkthrough_cost % of the points, as much as hints 2 and 3
-# together. CTFd only unlocks a hint the player can pay for from their score.
-walkthrough_cost: 75
+# A file named in `code` links to the lab's Files page (services/web/build_files.py).
+# After the hints comes the walkthrough, which plays the `writeup` page step by step
+# (ctfd/plugin). Opening it is free; a challenge solved after that is worth only
+# walkthrough_points % of its points: 0, so nothing. 100 would make it free.
+walkthrough_points: 0
 
 ctf:
   name: Pipelyn CTF

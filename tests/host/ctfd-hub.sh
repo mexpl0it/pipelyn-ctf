@@ -101,6 +101,12 @@ check("durations: under a minute", hub.ago(30), "just now")
 check("durations: minutes", hub.ago(240), "4 min")
 check("durations: hours", hub.ago(4320), "1 h 12 min")
 
+# A solve after opening the walkthrough: the challenge is worth `keep` % in all, never less than 0.
+check("a walkthrough leaves nothing of the points", hub.take_back(100, 0, 0), 100)
+check("minus what the player already paid for its hints", hub.take_back(100, 35, 0), 65)
+check("and never takes more than the challenge gave", hub.take_back(100, 160, 0), 0)
+check("walkthrough_points sets another share", hub.take_back(300, 30, 25), 195)
+
 print(f"  -- ctfd hub: {fails} problem(s)")
 sys.exit(1 if fails else 0)
 PY

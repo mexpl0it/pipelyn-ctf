@@ -33,6 +33,10 @@ Take the badge code alone:
 grep -o 'PIPE{[^}]*}' player/generated/notes-mila.md
 ```
 
+```text
+PIPE{welcome_…}
+```
+
 Submit it in CTFd at <http://pipelyn.localhost:8000>.
 
 ## What else is in the notes
