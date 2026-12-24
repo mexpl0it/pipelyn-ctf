@@ -27,6 +27,7 @@ SPEC = Path(__file__).with_name("challenges.yml")
 CLASS_TEAMS = os.environ.get("CLASS_TEAMS", "").split()
 CLASS_OPEN = os.environ.get("CLASS_OPEN") == "1"
 ENV_EXAMPLE = Path("/opt/pipelyn-ctfd/env.example")
+OLD_REPORT = Path(__file__).with_name("old-pentest-report.md")
 
 
 def keep_readers(hint: Hints, ch: Challenges) -> None:
@@ -130,6 +131,15 @@ def with_files(text: str, urls: dict) -> str:
     return link_files(text, urls["files"])
 
 
+def description(item: dict, urls: dict) -> str:
+    """A challenge's text, under the line of the old pentest report that it tests."""
+    from CTFd.plugins.pipelyn.hub import report_line, report_results
+    text = with_files(fill(item["description"], urls), urls)
+    if not item.get("report"):
+        return text
+    return report_line(report_results(OLD_REPORT.read_text()), item["report"], urls["files"]) + "\n\n" + text
+
+
 def hint_list(item: dict, urls: dict) -> list[tuple[str, str, int]]:
     """(title, content, cost) of a challenge's hints: at most three."""
     return [(f"Hint {n + 1}", with_files(text, urls), round(item["value"] * (10, 25, 50)[n] / 100))
@@ -142,7 +152,7 @@ def sync_challenges(spec: dict, urls: dict, teams: dict) -> tuple[dict, dict]:
     by_name, walkthroughs = {}, {}
     for item in spec["challenges"]:
         ch = existing.get(item["name"]) or Challenges(name=item["name"], type="standard")
-        ch.description = with_files(fill(item["description"], urls), urls)
+        ch.description = description(item, urls)
         ch.category, ch.value, ch.state, ch.max_attempts = item["category"], item["value"], "visible", 0
         db.session.add(ch)
         db.session.flush()

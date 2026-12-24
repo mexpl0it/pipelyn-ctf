@@ -7,6 +7,8 @@
 # (ctfd/plugin). Opening it is free; a challenge solved after that is worth only
 # walkthrough_points % of its points: 0, so nothing. 100 would make it free.
 walkthrough_points: 0
+# `report` is the topic in the old pentest report (player/templates/old-pentest-report.md) that a
+# finding tests: the challenge quotes that line, and a solve proves it wrong on the start page.
 # A player walks through the story (/pipelyn/story, ctfd/plugin/templates/story.html) before the
 # challenges open, once per person. false for a group that knows it.
 story_first: true
@@ -41,14 +43,15 @@ challenges:
 
   - name: Silent Scanner
     finding: F1
+    report: Image scanning
     category: CI/CD
     level: Easy
     value: 100
     flag: FLAG_01
     writeup: 01-silent-scanner
     description: |
-      Security says every image is scanned every night, so the cell's API image `cell/api` must be
-      clean. Pipelyn's CI page shows the scans.
+      If that is true, the cell's API image `cell/api` must be clean. Pipelyn's CI page shows the
+      scans.
 
       The CI's scanner is yours too: `docker compose run --rm scanner image --help`.
       The flag is the id of the advisory that matters.
@@ -59,13 +62,14 @@ challenges:
 
   - name: Key with a Memory
     finding: F7
+    report: People who change teams
     category: API auth
     level: Easy
     value: 100
     flag: FLAG_02
     writeup: 02-key-with-a-memory
     description: |
-      Mila moved from Finance to Marketing last month. Her Finance role is gone, so Finance's
+      Mila moved from Finance to Marketing in November. Her Finance role is gone, so Finance's
       pipelines and runs are closed to her. Her notes still hold the API key she made for the
       quarterly reporting script.
 
@@ -77,6 +81,7 @@ challenges:
 
   - name: Behind the basePath
     finding: F10
+    report: Shared connections
     category: Connectors
     level: Easy
     value: 100
@@ -94,6 +99,7 @@ challenges:
 
   - name: Wrong Schedule
     finding: F6
+    report: Roles
     category: Authorization
     level: Medium
     value: 200
@@ -111,6 +117,7 @@ challenges:
 
   - name: Redirected
     finding: F4
+    report: Stored passwords and keys
     category: Connectors
     level: Medium
     value: 200
@@ -129,6 +136,7 @@ challenges:
 
   - name: Relay Backdoor
     finding: F5
+    report: Internal functions
     category: Infra
     level: Medium
     value: 200
@@ -146,6 +154,7 @@ challenges:
 
   - name: Six Addresses
     finding: F9
+    report: Webhooks
     category: SSRF
     level: Medium
     value: 200
@@ -163,6 +172,7 @@ challenges:
 
   - name: One Registry
     finding: F11
+    report: Container registry
     category: Supply chain
     level: Medium
     value: 200
@@ -180,6 +190,7 @@ challenges:
 
   - name: Tailored Spec
     finding: F2
+    report: Stored passwords and keys
     category: Authorization
     level: Hard
     value: 300
@@ -198,6 +209,7 @@ challenges:
 
   - name: The Customer's Folder
     finding: F3
+    report: Agents
     category: Agent
     level: Hard
     value: 300
@@ -215,6 +227,7 @@ challenges:
 
   - name: Ghost in the Pool
     finding: F8
+    report: Agents
     category: Agent
     level: Hard
     value: 300
@@ -236,7 +249,8 @@ challenges:
     flag: FLAG_FINAL
     writeup: payday
     description: |
-      Everything so far was a finding. Now chain them: from the agent bundle to the 2026 payroll.
+      The old report calls the overall risk **LOW**. Every challenge so far proved one of its lines
+      wrong. Now chain them, from the agent bundle to the 2026 payroll, and show Jasper the real risk.
 
       The flag is in the last row of `private/salaries_2026.csv` on HR's SFTP server, `{sftp}`.
       The 2025 file does not count.

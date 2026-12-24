@@ -40,13 +40,14 @@ check("with a way through them", [f'href="#{s}"' in page for s in scenes], [True
 check("the old report is in it, with its empty evidence", ["Overall risk: LOW" in page, "[PASTE SCREENSHOTS HERE]" in page], [True, True])
 check("it explains where to go: Pipelyn, the files, the lab guide and the catcher",
       [f'href="{u}"' in page for u in (web, f"{web}/files", f"{web}/docs/lab", f"http://{host}:{env.get('PORT_CATCHER', '9000')}")], [True] * 4)
+check("the test is allowed, and the source code comes from the supplier", "agree to a new test" in page and "source code" in page, True)
 check("what a flag looks like, and what hints and walkthroughs cost", ["PIPE{" in page, "10%" in page, "0 points" in page], [True, True, True])
 check("it holds none of this lab's secrets",
       [k for k, v in env.items() if v and (k.startswith("FLAG_") or k in ("MILA_PASSWORD", "MILA_OLD_KEY", "ADMIN_API_KEY")) and v in page], [])
 
 done = p.post(STORY, data={"nonce": nonce(p.get(STORY).text)})
 check("finishing it leads to the start page", done.url.path, "/")
-check("where the lab is now the current step", 'data-step="lab" data-state="current"' in done.text, True)
+check("where the lab is now the current step", 'data-step="welcome" data-state="current"' in done.text, True)
 check("the challenges are open", p.get("/challenges").url.path, "/challenges")
 check("and it can be read again", [p.get(STORY).status_code, f'href="{STORY}"' in p.get("/").text], [200, True])
 

@@ -46,10 +46,35 @@ def link_files(text: str, files: str) -> str:
     return FILE_NAME.sub(rf"[`\1`]({files}/\1)", text)
 
 
+# The old pentest report (player/templates/old-pentest-report.md) is the thread through the CTF: each
+# finding tests one of its results, the `report` of a challenge in ctfd/challenges.yml.
+REPORT = "player/generated/old-pentest-report.md"
+
+
+def report_results(markdown: str) -> list[tuple[str, str, str]]:
+    """(topic, how they checked it, result) for each row of the report's table of results."""
+    table = markdown.split("## 3. Results", 1)[-1].split("\n## ", 1)[0]
+    rows = [tuple(cell.strip() for cell in line.strip("|").split("|")) for line in table.splitlines() if line.startswith("|")]
+    return rows[2:]  # below the heading and its rule
+
+
+def report_line(results, topic: str, files: str) -> str:
+    """The line a challenge tests, as Markdown above its description."""
+    how, result = next((how, result) for name, how, result in results if name == topic)
+    return f'> [The old report]({files}/{REPORT}) on **{topic}**: "{how}". Result: **{result}**.'
+
+
+def report_card(results, tests: dict, solved: set) -> list[dict]:
+    """The report on the start page. A line is wrong once a challenge that tests it is solved; tests is
+    {challenge: topic}. Which challenge tests the other lines stays unsaid."""
+    return [{"topic": topic, "how": how, "result": result, "wrong": [name for name, t in tests.items() if t == topic and name in solved]}
+            for topic, how, result in results]
+
+
 def start_steps(mode: str, signed_in: bool, in_team: bool, welcome_solved: bool,
                 story_read: bool | None = None) -> list[dict]:
-    """The start page's path. Solving Welcome proves the lab runs with the right flags, so it
-    also ticks off the steps between the team and Welcome. The story is each person's own step;
+    """The start page's path. Opening the lab as Mila and solving Welcome are one step. That solve proves
+    the lab runs with the right flags, so it also ticks off the steps between the team and Welcome. The story is each person's own step;
     story_read is None when it is switched off."""
     keys = ["account"]
     if mode != "lab":
@@ -58,9 +83,9 @@ def start_steps(mode: str, signed_in: bool, in_team: bool, welcome_solved: bool,
         keys.append("story")
     if mode != "lab":
         keys.append("kit" if mode == "hosted" else "flags")
-    keys += ["lab", "welcome", "board"]
+    keys += ["welcome", "board"]
     done = {"account": signed_in, "team": in_team or welcome_solved, "story": bool(story_read)}
-    for key in ("flags", "kit", "lab", "welcome"):
+    for key in ("flags", "kit", "welcome"):
         done[key] = welcome_solved
     out, current = [], False
     for key in keys:

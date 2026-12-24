@@ -68,6 +68,18 @@ h1, h2, h3, h4, .navbar-brand { font-family: var(--pl-display); letter-spacing: 
   border-radius: 6px; padding: .95rem 1.2rem 1.1rem; }
 .is-current .pl-step-body h2 { margin-top: 0; font-size: 1.35rem; }
 .pl-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .85rem 0 0 !important; }
+/* The old report under the path: which of its results the player proved wrong. */
+.pl-card { margin: 1.5rem 0 0 3.5rem; padding-top: 1.5rem; border-top: 1px solid var(--pl-line); }
+.pl-card h2 { font-size: 1.35rem; margin: 0 0 .3rem; }
+.pl-card table { width: 100%; margin: .9rem 0 .8rem; font-size: .92rem; background: var(--pl-surface); border: 1px solid var(--pl-line); }
+.pl-card th, .pl-card td { padding: .5rem .85rem; vertical-align: top; text-align: left; }
+.pl-card thead th { font-weight: 600; color: var(--pl-ink-2); }
+.pl-card tr + tr, .pl-card tbody tr { border-top: 1px solid var(--pl-steel); }
+.pl-card td b { display: block; } .pl-card td:last-child { width: 34%; }
+.pl-card del { color: var(--pl-ink-3); margin-right: .3rem; } .pl-card strong { color: var(--pl-ok); } .pl-card td span { display: block; color: var(--pl-ink-2); }
+.challenge-desc blockquote { border-left: 4px solid var(--pl-line); margin: 0 0 1rem; padding: .1rem 0 .1rem .9rem; color: var(--pl-ink-2); font-size: .95rem; }
+.challenge-desc blockquote p { margin: 0; }
+@media (max-width: 767px) { .pl-card { margin-left: 0; } }
 .pl-cmd { background: var(--pl-slate); border-radius: 4px; padding: .55rem .85rem; margin: .2rem 0 .6rem; max-width: 40rem; }
 .pl-cmd code { color: var(--pl-on-slate); font-size: .9rem; }
 .pl-finished { font-weight: 600; color: var(--pl-ok); margin-right: .5rem; }

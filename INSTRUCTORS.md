@@ -14,7 +14,8 @@ need only the [README](README.md) and, once it runs, the scoreboard's start page
 - **A story comes first.** Before the challenges open, every player walks through six short screens:
   the customer's request, an old pentest report that proves nothing, how Pipelyn works, Mila's
   account, how to play and the goal. It is a good start for a class discussion: what is wrong with
-  that report? `story_first: false` in `ctfd/challenges.yml` skips it for a group that knows it.
+  that report? Every finding then tests one of its lines, and the start page shows which lines a player
+  proved wrong. `story_first: false` in `ctfd/challenges.yml` skips it for a group that knows it.
 - **Every player or team has a lab of its own**: its own flags, its own Mila and its own request
   catcher, so nobody sees anyone else's work. One machine runs one lab.
 - **You are the facilitator.** Sign in to the scoreboard as `admin` and open **Facilitator** in

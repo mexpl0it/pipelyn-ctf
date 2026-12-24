@@ -5,7 +5,7 @@
 # pages themselves on the running CTFd.)
 cd "$(dirname "$0")/../.." || exit 1
 python3 - <<'PY'
-import importlib.util, sys
+import importlib.util, re, sys
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -45,29 +45,29 @@ def steps(*args):
 
 # The start page: steps in order; done ones, then the current one, then the rest.
 check("a visitor of the lab's scoreboard starts with an account", steps("lab", False, False, False),
-      [("account", "current"), ("lab", "next"), ("welcome", "next"), ("board", "next")])
-check("signed in, the lab is next", steps("lab", True, False, False),
-      [("account", "done"), ("lab", "current"), ("welcome", "next"), ("board", "next")])
-check("Welcome solved means the lab is open too; the board is current", steps("lab", True, False, True),
-      [("account", "done"), ("lab", "done"), ("welcome", "done"), ("board", "current")])
+      [("account", "current"), ("welcome", "next"), ("board", "next")])
+check("signed in, the lab and Welcome are one next step", steps("lab", True, False, False),
+      [("account", "done"), ("welcome", "current"), ("board", "next")])
+check("after Welcome the board is current", steps("lab", True, False, True),
+      [("account", "done"), ("welcome", "done"), ("board", "current")])
 check("in a class, joining the team comes after the account", steps("class", True, False, False),
-      [("account", "done"), ("team", "current"), ("flags", "next"), ("lab", "next"), ("welcome", "next"),
+      [("account", "done"), ("team", "current"), ("flags", "next"), ("welcome", "next"),
        ("board", "next")])
 check("in a team, the team's flags are next", steps("class", True, True, False)[1:3],
       [("team", "done"), ("flags", "current")])
 check("a hosted course has a kit instead of flags to load", [k for k, _ in steps("hosted", True, True, False)],
-      ["account", "team", "kit", "lab", "welcome", "board"])
+      ["account", "team", "kit", "welcome", "board"])
 check("an open scoreboard has the class's steps", [k for k, _ in steps("open", False, False, False)],
-      ["account", "team", "flags", "lab", "welcome", "board"])
+      ["account", "team", "flags", "welcome", "board"])
 check("Welcome solved in a class: the team's flags are in, the board is current",
-      [s for _, s in steps("class", True, True, True)], ["done"] * 5 + ["current"])
+      [s for _, s in steps("class", True, True, True)], ["done"] * 4 + ["current"])
 
 # The story comes before the lab, once per person; None means it is switched off.
 check("a new player reads the story before opening the lab", steps("lab", True, False, False, False),
-      [("account", "done"), ("story", "current"), ("lab", "next"), ("welcome", "next"), ("board", "next")])
-check("then the lab is next", steps("lab", True, False, False, True)[1:3], [("story", "done"), ("lab", "current")])
+      [("account", "done"), ("story", "current"), ("welcome", "next"), ("board", "next")])
+check("then the lab is next", steps("lab", True, False, False, True)[1:3], [("story", "done"), ("welcome", "current")])
 check("in a class it comes after the team", [k for k, _ in steps("class", True, True, False, False)],
-      ["account", "team", "story", "flags", "lab", "welcome", "board"])
+      ["account", "team", "story", "flags", "welcome", "board"])
 check("a player who joins a team that is under way reads it too", steps("class", True, True, True, False)[1:3],
       [("team", "done"), ("story", "current")])
 
@@ -75,6 +75,26 @@ check("a player who joins a team that is under way reads it too", steps("class",
 report = Path("player/templates/old-pentest-report.md").read_text()
 check("the old report holds no flag and nothing to fill in", ["PIPE{" in report, "@@" in report], [False, False])
 check("nobody signed it", "| Prepared by | [COMPANY NAME] |" in report, True)
+
+# The report is the thread through the CTF: every finding tests one of its results, and none is left out.
+results = hub.report_results(report)
+check("the report's results are read from its table", results[0],
+      ("Image scanning", "The supplier says every image is scanned every night", "Pass"))
+topics = [topic for topic, _, _ in results]
+tests = {}  # challenges.yml read without YAML, as in writeups.sh
+for block in Path("ctfd/challenges.yml").read_text().split("\n  - name: ")[1:]:
+    line = re.search(r"^    report: (.+)$", block, re.M)
+    if re.search(r"^    finding: ", block, re.M) or line:
+        tests[block.splitlines()[0]] = line.group(1) if line else None
+check("all eleven findings test a result that is in the report", [n for n, t in tests.items() if t not in topics] + [len(tests)], [11])
+check("and every result is tested by a finding", [t for t in topics if t not in tests.values()], [])
+check("a challenge quotes the line it tests", hub.report_line(results, "Agents", "http://lab/files"),
+      "> [The old report](http://lab/files/player/generated/old-pentest-report.md) on **Agents**: \"Not tested\". Result: **Pass**.")
+card = hub.report_card(results, tests, {"Welcome", "Silent Scanner", "Redirected", "Tailored Spec"})
+check("a solved challenge proves its line wrong", {c["topic"]: c["wrong"] for c in card if c["wrong"]},
+      {"Image scanning": ["Silent Scanner"], "Stored passwords and keys": ["Redirected", "Tailored Spec"]})
+check("the other lines keep their result, and don't tell which challenge tests them", card[1],
+      {"topic": "People who change teams", "how": "The supplier says they lose their access", "result": "Pass", "wrong": []})
 
 # The facilitator's progress table.
 now = datetime(2026, 12, 22, 14, 0)

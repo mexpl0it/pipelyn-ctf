@@ -132,6 +132,7 @@ def load_spec() -> dict:
         "after": spec.get("after", {}),
         "findings": {c["name"]: c["finding"] for c in spec["challenges"] if c.get("finding")},
         "writeups": {c["name"]: c["writeup"] for c in spec["challenges"] if c.get("writeup")},
+        "report": {c["name"]: c["report"] for c in spec["challenges"] if c.get("report")},
         "walkthrough_points": int(spec.get("walkthrough_points", 0)),
         "story_first": bool(spec.get("story_first", True)),
         "story": build_markdown(ctf.get("story", "")),
@@ -176,8 +177,10 @@ def start_page() -> Markup:
         solved = {s.challenge.name for s in mine}
     after = spec["after"]
     next_name = next((n for n in order if n not in solved and (after.get(n) is None or after[n] in solved)), None)
+    started = user is not None and story_read(user) is not False  # the story shows the report first
+    card = hub.report_card(hub.report_results(OLD_REPORT.read_text()), spec["report"], solved) if started else []
     return Markup(render_template_string(
-        (TEMPLATES / "start.html").read_text(),
+        (TEMPLATES / "start.html").read_text(), card=card,
         mode=mode, links=hub.lab_links(env), host=env.get("LAB_HOST", hub.DEFAULT_HOST),
         steps=hub.start_steps(mode, user is not None, team is not None, "Welcome" in solved, story_read(user)),
         user=user, team=team, team_file=team_name(team.name, team.id) if team is not None else "",

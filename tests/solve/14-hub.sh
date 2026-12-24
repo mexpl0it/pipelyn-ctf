@@ -44,7 +44,7 @@ def nav(html):
 anon = httpx.Client(base_url=base, timeout=30)
 home = anon.get("/").text
 check("a visitor's start page begins with the account", steps(home),
-      [("account", "current"), ("story", "next"), ("lab", "next"), ("welcome", "next"), ("board", "next")])
+      [("account", "current"), ("story", "next"), ("welcome", "next"), ("board", "next")])
 check("the start page links the lab, its guide and the request catcher",
       [f'href="{web}"' in home, f'href="{web}/docs/lab"' in home,
        f'href="http://{host}:{env.get("PORT_CATCHER", "9000")}"' in home], [True, True, True])
@@ -79,9 +79,13 @@ check("a name that is taken is refused, and the page says so",
 check("signed in, the story is the next step", steps(player.get("/").text)[:2], [("account", "done"), ("story", "current")])
 csrf = re.search(r"'csrfNonce': \"([^\"]+)\"", player.get("/challenges").text).group(1)
 chals = {c["name"]: c["id"] for c in player.get("/api/v1/challenges").json()["data"]}
+player.post("/pipelyn/story", data={"nonce": nonce(player.get("/pipelyn/story").text)})
+before = player.get("/").text
 player.post("/api/v1/challenges/attempt", json={"challenge_id": chals["Welcome"], "submission": env["FLAG_00"]},
             headers={"CSRF-Token": csrf})
 home = player.get("/").text
+check("after the story, one step opens Pipelyn and Welcome",
+      [steps(before)[2], f'href="/challenges#Welcome-{chals["Welcome"]}"' in before], [("welcome", "current"), True])
 check("after Welcome the board is the current step", (steps(home) or [None])[-1], ("board", "current"))
 check("the board step counts the solves", "1 of 13 solved" in home, True)
 check("and opens the next challenge", f'href="/challenges#Silent Scanner-{chals["Silent Scanner"]}"' in home, True)
@@ -96,6 +100,22 @@ row = re.search(rf"<tr[^>]*>(?:(?!</tr>).)*?{re.escape(name)}.*?</tr>", desk.tex
 check("it shows the player working on Silent Scanner", bool(row and "Silent Scanner" in row.group(0)), True)
 check("and the challenges with their solves", "Payday" in desk.text, True)
 check("the admin's menu links the facilitator page", 'href="/admin/pipelyn"' in nav(admin.get("/").text), True)
+
+
+def lines(page):
+    """The old report on the start page: {topic: its result, or the challenges that proved it wrong}."""
+    return dict(re.findall(r'data-line="([^"]+)" data-result="([^"]+)"', page))
+
+
+check("a visitor does not see the old report's lines yet", lines(anon.get("/").text), {})
+check("the start page keeps the old report, nine lines that all pass", [len(lines(home)), set(lines(home).values())], [9, {"Pass"}])
+scanner = player.get(f'/api/v1/challenges/{chals["Silent Scanner"]}').json()["data"]["description"]
+check("a challenge quotes the line of the report that it tests",
+      ["every image is scanned every night" in scanner, "old-pentest-report.md" in scanner], [True, True])
+player.post("/api/v1/challenges/attempt", json={"challenge_id": chals["Silent Scanner"], "submission": env["FLAG_01"]},
+            headers={"CSRF-Token": csrf})
+check("solving it proves that line wrong, and only that one",
+      {k: v for k, v in lines(player.get("/").text).items() if v != "Pass"}, {"Image scanning": "Silent Scanner"})
 check("so does the admin panel's", 'href="/admin/pipelyn"' in admin.get("/admin/statistics").text, True)
 PY
 )
