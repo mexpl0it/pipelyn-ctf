@@ -26,6 +26,9 @@ case $* in
 		echo created > "$STATE/ctfd"; exit 1 ;;
 	gid) echo "Error response from daemon: crun: write to \`/proc/sys/net/ipv4/ping_group_range\` (are all the IDs mapped in the user namespace?): Invalid argument: OCI runtime error" >&2
 		echo created > "$STATE/ctfd"; exit 1 ;;
+	map) echo "Error response from daemon: crun: write file \`/proc/41/uid_map\`: Operation not permitted: OCI permission denied" >&2
+		echo created > "$STATE/ctfd"; exit 1 ;;
+	eof) echo 'error during connect: Post "http://%2Frun%2Fpodman%2Fpodman.sock/v1.41/containers/create": EOF' >&2; echo created > "$STATE/ctfd"; exit 1 ;;
 	*) echo "Error response from daemon: no space left on device" >&2; exit 1 ;;
 	esac ;;
 *" ps -a"*) printf 'ctfd %s\nseed exited\nweb running\n' "$(cat "$STATE/ctfd" 2>/dev/null || echo running)" ;;
@@ -55,6 +58,12 @@ if grep -q "doesn't map UID" "$tmp/once/out" && grep -qi "podman" "$tmp/once/out
 
 play later gid ok; rc=$?
 if [ $rc -eq 0 ] && grep -q "rm -f -s ctfd" "$tmp/later/calls"; then ok "also when crun is the one that trips over the ID mapping"; else bad "also when crun is the one that trips over the ID mapping"; fi
+
+play mapped map ok; rc=$?
+if [ $rc -eq 0 ] && grep -q "rm -f -s ctfd" "$tmp/mapped/calls"; then ok "or cannot write the mapping at all"; else bad "or cannot write the mapping at all"; fi
+
+play service eof ok; rc=$?
+if [ $rc -eq 0 ] && grep -q "rm -f -s ctfd" "$tmp/service/calls"; then ok "when Podman's service stops halfway, the half-made container is made again"; else bad "when Podman's service stops halfway, the half-made container is made again"; fi
 
 play other other; rc=$?
 if [ $rc -ne 0 ] && [ "$(wc -l < "$tmp/other/calls")" -eq 1 ]; then ok "any other failure is passed on, untouched"; else bad "any other failure is passed on, untouched"; fi
