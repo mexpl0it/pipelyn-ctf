@@ -1,0 +1,30 @@
+{#- The code behind every finding a player solved or opened the walkthrough of (/pipelyn/code). -#}
+{% extends "base.html" %}
+{% block content %}
+<div class="jumbotron">
+	<div class="container"><h1>The faulty code</h1></div>
+</div>
+<div class="container pl-play">
+	<p>The lines behind each finding, marked in the platform's own source. They appear here once {{ "your team" if teams else "you" }}
+	solved the challenge or opened its walkthrough. You can read all of the source at any time under
+	<a href="{{ links.files }}" target="_blank" rel="noopener">Files</a>: finding the faulty lines is the game.</p>
+	{% for f in findings %}
+	<section class="pl-part" id="code-{{ f.id }}">
+		<h2>{{ f.name }}</h2>
+		{% if f.shown %}
+		{{ f.summary }}
+		{% for b in f.code %}
+		<figure class="pl-source">
+			<figcaption>{% if b.url %}<a href="{{ b.url }}" target="_blank" rel="noopener">{{ b.path }}</a>{% else %}{{ b.path }}{% endif %}</figcaption>
+			<pre><code class="nohighlight">{% for n, line, marked in b.lines %}<span class="pl-line{{ " is-marked" if marked }}"><i>{{ n }}</i>{{ line }}
+</span>{% endfor %}</code></pre>
+		</figure>
+		{% endfor %}
+		<p><a href="{{ url_for('pipelyn.play_walkthrough', challenge_id=f.id) }}">Every step, and the fix</a></p>
+		{% else %}
+		<p>Not solved yet.</p>
+		{% endif %}
+	</section>
+	{% endfor %}
+</div>
+{% endblock %}

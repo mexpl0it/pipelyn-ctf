@@ -1,6 +1,7 @@
 {#- Pipelyn's menu, in place of CTFd's (components/navbar.html of the core theme): the start page,
-    the challenges, the scoreboard, and the lab's files and guide. The users and teams listings stay reachable
-    from the scoreboard. -#}
+    the challenges and the scoreboard; under Lab everything of the lab; under the player's name their
+    account. The groups are <details>, so they work without a script; the script closes an open one.
+    The users and teams listings stay reachable from the scoreboard. -#}
 {% set here = request.path %}
 {% set lab = pipelyn_links() %}
 {% macro item(href, label, active=False, external=False) -%}
@@ -8,6 +9,10 @@
 	<a class="nav-link{% if active %} active{% endif %}" href="{{ href }}"{% if active %} aria-current="page"{% endif %}
 	   {%- if external %} target="_blank" rel="noopener"{% endif %}>{{ label }}</a>
 </li>
+{%- endmacro %}
+{% macro entry(href, label, about="", active=False, external=False) -%}
+<li><a href="{{ href }}"{% if active %} class="active" aria-current="page"{% endif %}
+	   {%- if external %} target="_blank" rel="noopener"{% endif %}><b>{{ label }}</b>{% if about %} <span>{{ about }}</span>{% endif %}</a></li>
 {%- endmacro %}
 <nav class="navbar navbar-expand-md navbar-dark bg-dark fixed-top pl-nav" aria-label="Main">
 	<div class="container">
@@ -23,8 +28,20 @@
 				{% if Configs.score_visibility != 'admins' %}
 				{{ item(url_for('scoreboard.listing'), "Scoreboard", here.startswith("/scoreboard")) }}
 				{% endif %}
-				{{ item(lab.files, "Files", external=True) }}
-				{{ item(lab.guide, "Lab guide", external=True) }}
+				<li class="nav-item">
+					<details class="pl-menu">
+						<summary class="nav-link{% if here == "/pipelyn/code" %} active{% endif %}">Lab</summary>
+						<ul>
+							{{ entry(lab.web, "Pipelyn", "Mila's workspace: the target", external=True) }}
+							{{ entry(lab.files, "Files", "Mila's notes and the source code", external=True) }}
+							{% if authed() %}
+							{{ entry(url_for('pipelyn.faulty_code'), "Faulty code", "the lines behind what you solved", here == "/pipelyn/code") }}
+							{% endif %}
+							{{ entry(lab.guide, "Lab guide", "addresses, tools and how the lab works", external=True) }}
+							{{ entry(lab.catcher, "Request catcher", "shows what reaches your own server", external=True) }}
+						</ul>
+					</details>
+				</li>
 				{% for page in Plugins.user_menu_pages %}
 				{{ item(page.route, page.title, here == page.route) }}
 				{% endfor %}
@@ -32,20 +49,32 @@
 			<ul class="navbar-nav ml-md-auto">
 				{% if authed() %}
 					{% if is_admin() %}
-					{{ item(url_for('pipelyn.facilitator'), "Facilitator", here.startswith("/admin/pipelyn")) }}
-					{{ item(url_for('admin.view'), "Admin") }}
+					<li class="nav-item">
+						<details class="pl-menu pl-menu-end">
+							<summary class="nav-link{% if here.startswith("/admin") %} active{% endif %}">Facilitator</summary>
+							<ul>
+								{{ entry(url_for('pipelyn.facilitator'), "Progress", "who is where, and who is stuck", here == "/admin/pipelyn") }}
+								{{ entry(url_for('pipelyn.guide'), "Guide", "how to run a session", here == "/admin/pipelyn/guide") }}
+								{{ entry(url_for('admin.view'), "CTFd admin", "users, challenges and settings") }}
+							</ul>
+						</details>
+					</li>
 					{% endif %}
 					<li class="nav-item">
-						<a class="nav-link{% if here == '/notifications' %} active{% endif %}" href="{{ url_for('views.notifications') }}">
-							Notifications <span class="badge badge-pill badge-danger badge-notification"></span>
-						</a>
+						<details class="pl-menu pl-menu-end">
+							<summary class="nav-link{% if here in ("/team", "/user", "/settings", "/notifications") %} active{% endif %}">
+								<span class="pl-me">{{ User.name }}</span> <span class="badge badge-pill badge-danger badge-notification"></span></summary>
+							<ul>
+								{% if Configs.user_mode == "teams" %}
+								{{ entry(url_for('teams.private'), "Team", "", here == "/team") }}
+								{% endif %}
+								{{ entry(url_for('users.private'), "Profile", "", here == "/user") }}
+								{{ entry(url_for('views.notifications'), "Notifications", "", here == "/notifications") }}
+								{{ entry(url_for('views.settings'), "Settings", "", here == "/settings") }}
+								{{ entry(url_for('auth.logout'), "Sign out") }}
+							</ul>
+						</details>
 					</li>
-					{% if Configs.user_mode == "teams" %}
-					{{ item(url_for('teams.private'), "Team", here == "/team") }}
-					{% endif %}
-					{{ item(url_for('users.private'), "Profile", here == "/user") }}
-					{{ item(url_for('views.settings'), "Settings", here == "/settings") }}
-					{{ item(url_for('auth.logout'), "Sign out") }}
 				{% else %}
 					{{ item(url_for('auth.login'), "Sign in", here == "/login") }}
 					{% if registration_visible() %}
@@ -56,3 +85,14 @@
 		</div>
 	</div>
 </nav>
+<script>
+(function () {
+	var menus = [].slice.call(document.querySelectorAll(".pl-menu"));
+	function close(but) { menus.forEach(function (m) { if (m !== but) m.open = false; }); }
+	document.addEventListener("click", function (e) { close(e.target.closest(".pl-menu")); });
+	document.addEventListener("keydown", function (e) {
+		var open = menus.filter(function (m) { return m.open; })[0];
+		if (e.key === "Escape" && open) { close(); open.querySelector("summary").focus(); }
+	});
+})();
+</script>

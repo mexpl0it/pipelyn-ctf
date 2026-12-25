@@ -82,7 +82,7 @@
 					<h2>Your team's kit works</h2>
 					{% else %}
 					<h2>Set up your team's kit</h2>
-					<p>Your facilitator runs your team's lab. Unpack your team's kit and add the line from its README to your hosts file, so <code>{{ host }}</code> points at your team's lab. The kit has Mila's start files, the source and the tools.</p>
+					<p>Your facilitator runs your team's lab. Unpack your team's kit{% if host == "10.66.0.1" %}: over the VPN, <code>{{ host }}</code> leads to your own team's lab.{% else %} and add the line from its README to your hosts file, so <code>{{ host }}</code> points at your team's lab.{% endif %} The kit has Mila's start files, the source and the tools.</p>
 					{% endif %}
 
 				{% elif k == "welcome" %}
@@ -121,8 +121,9 @@
 
 		{% if card %}
 		<section class="pl-card" aria-labelledby="pl-card-title">
-			<h2 id="pl-card-title">The old report, line by line</h2>
-			<p>{{ card | selectattr("wrong") | list | length }} of its {{ card | length }} results proved wrong so far. Every finding you solve tests one of them.</p>
+			<details class="pl-fold">
+			<summary><h2 id="pl-card-title">The old report: {{ card | selectattr("wrong") | list | length }} of {{ card | length }} results proved wrong</h2></summary>
+			<p>Every finding you solve tests one of its lines.</p>
 			<table>
 				<thead><tr><th scope="col">What it says</th><th scope="col">Result</th></tr></thead>
 				<tbody>
@@ -135,6 +136,7 @@
 				</tbody>
 			</table>
 			<p class="pl-small"><a href="{{ links.files }}/player/generated/old-pentest-report.md" target="_blank" rel="noopener">Read the whole report</a></p>
+			</details>
 		</section>
 		{% endif %}
 		</div>
@@ -148,12 +150,14 @@
 					<li><a href="{{ links.guide }}" target="_blank" rel="noopener">Lab guide</a> <span>addresses, tools and how the lab works</span></li>
 					<li><a href="{{ links.catcher }}" target="_blank" rel="noopener">Request catcher</a> <span>plays a server on the internet that you control</span></li>
 				</ul>
+				<details class="pl-fold">
+				<summary>Addresses for your tools</summary>
 				<table class="pl-addrs">
-					<caption>For your tools</caption>
 					<tr><th scope="row">Relay</th><td><code>{{ links.relay }}</code></td></tr>
 					<tr><th scope="row">Registry</th><td><code>{{ links.registry }}</code></td></tr>
 					<tr><th scope="row">SFTP</th><td><code>{{ links.sftp }}</code></td></tr>
 				</table>
+				</details>
 			</section>
 
 			<section class="pl-panel" aria-labelledby="pl-hints-title">
@@ -169,8 +173,10 @@
 			</section>
 
 			<section class="pl-panel" aria-labelledby="pl-rules-title">
-				<h2 id="pl-rules-title">Rules</h2>
+				<details class="pl-fold">
+				<summary><h2 id="pl-rules-title">Rules</h2></summary>
 				{{ rules | safe }}
+				</details>
 			</section>
 
 			{% if is_admin() %}

@@ -39,7 +39,7 @@
 		team with the name and password from its team file. Each team runs <code>make join TEAM=&lt;its file&gt;</code>
 		on its own lab first.
 	{% elif mode == "hosted" %}
-		A hosted course of {{ rows | length }} teams, on labs named <code>{{ host }}</code>. Players open
+		A hosted course of {{ rows | length }} teams, on labs {% if host == "10.66.0.1" %}on this server; over the VPN each team finds its own at{% else %}named{% endif %} <code>{{ host }}</code>. Players open
 		<a href="{{ url }}">{{ url }}</a>, sign up and join their team with the name and password from its kit's README.
 	{% else %}
 		An open scoreboard. Players open <a href="{{ url }}">{{ url }}</a>, sign up, make or join a team, download
@@ -151,8 +151,8 @@
 		<dd>Point them at their next hint: hint 1 says where to look, hint 2 what is wrong there, hint 3 the move. The walkthrough plays every step, but the challenge then counts for {{ "no points" if keep == 0 else keep ~ "% of its points" }}. To give a hint for free, award its cost to the {{ word }} first: open it under Admin and add an award.</dd>
 		<dt>A lab is broken or full of junk</dt>
 		<dd>
-			{% if mode == "hosted" %}On that team's VM, in the repo folder:{% else %}The lab's <b>Reset lab</b> button (bottom bar of Pipelyn), or on that machine:{% endif %}
-			<pre>make reset</pre>
+			{% if host == "10.66.0.1" %}On this server, in the repo folder, with the team's number:{% elif mode == "hosted" %}On that team's VM, in the repo folder:{% else %}The lab's <b>Reset lab</b> button (bottom bar of Pipelyn), or on that machine:{% endif %}
+			<pre>{{ "make host-reset TEAM=3" if host == "10.66.0.1" else "make reset" }}</pre>
 			Points stay on the scoreboard{% if mode in ("class", "hosted", "open") %}, and the team's flags stay in the lab{% endif %}.
 		</dd>
 	</dl>
@@ -161,7 +161,7 @@
 	<dl class="tasks">
 		{% if mode != "lab" %}
 		<dt>Open the writeups</dt>
-		<dd>They stay closed on the labs of a class. In the lab's folder{{ ", on each team's VM" if mode == "hosted" }}:<pre>make writeups-open</pre></dd>
+		<dd>They stay closed on the labs of a class. In the lab's folder{{ ", on each team's VM" if mode == "hosted" and host != "10.66.0.1" }}:<pre>{{ "make host-writeups" if host == "10.66.0.1" else "make writeups-open" }}</pre></dd>
 		{% endif %}
 		<dt>Keep the results</dt>
 		<dd>In the admin's <a href="{{ url_for('admin.config') }}">Config</a>, under <b>Backup</b>: <b>Export</b> saves the whole scoreboard, and the CSV export the scores alone.</dd>
