@@ -35,8 +35,8 @@ test reads it.
 The filter resolves the host, checks every address against `BLOCKED`, and connects to the checked
 address. The mechanism is sound; the list is not:
 
-<!-- source: services/api/app/egress.py:18-23 hl=20,21,22 -->
-```python title="services/api/app/egress.py" linenums="18" hl_lines="3 4 5"
+<!-- source: services/api/app/egress.py:19-24 hl=21,22,23 -->
+```python title="services/api/app/egress.py" linenums="19" hl_lines="3 4 5"
 # Loopback, private (RFC 1918, ULA), link-local, multicast and reserved space.
 BLOCKED = [ipaddress.ip_network(n) for n in (
     "0.0.0.0/8", "10.0.0.0/8", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12", "192.168.0.0/16",
@@ -45,8 +45,8 @@ BLOCKED = [ipaddress.ip_network(n) for n in (
 )]
 ```
 
-<!-- source: services/api/app/egress.py:41-44 -->
-```python title="services/api/app/egress.py" linenums="41"
+<!-- source: services/api/app/egress.py:47-50 -->
+```python title="services/api/app/egress.py" linenums="47"
 def blocked(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
     if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
         ip = ip.ipv4_mapped

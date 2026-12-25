@@ -19,6 +19,7 @@
 # 127.0.0.1), CLASS_URL (the whole address teams get, http://CLASS_HOST:CLASS_PORT),
 # CLASS_LAB_HOST (the name of every team's lab in the challenges and walkthrough
 # links: pipelyn.localhost, or for a hosted course the name all labs share).
+# CLASS_EXTRA adds a compose file: scripts/host.sh puts the scoreboard behind its VPN.
 set -eu
 cd "$(dirname "$0")/.."
 dir=${CLASS_DIR:-classroom}
@@ -135,13 +136,13 @@ class_env() {
 
 compose() {
 	class_env
-	$COMPOSE -f ctfd/classroom.yml --env-file "$CLASS_ENV" "$@"
+	$COMPOSE -f ctfd/classroom.yml ${CLASS_EXTRA:+-f "$CLASS_EXTRA"} --env-file "$CLASS_ENV" "$@"
 }
 
 up() {
 	class_env
 	# compose up -d --build, past rootless Podman's "doesn't map UID" (scripts/compose-up.sh)
-	UP_ARGS=--build sh scripts/compose-up.sh $COMPOSE -f ctfd/classroom.yml --env-file "$CLASS_ENV"
+	UP_ARGS=--build sh scripts/compose-up.sh $COMPOSE -f ctfd/classroom.yml ${CLASS_EXTRA:+-f "$CLASS_EXTRA"} --env-file "$CLASS_ENV"
 	probe="http://$(setting CLASS_BIND):$(setting CLASS_PORT)/"
 	i=0
 	until curl -sf --max-time 2 -o /dev/null "$probe"; do
