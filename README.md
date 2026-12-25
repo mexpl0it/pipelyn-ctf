@@ -1,5 +1,13 @@
 # Pipelyn CTF
 
+<!-- github -->
+[![License: MIT](https://img.shields.io/badge/license-MIT-1f5c99)](LICENSE)
+![Challenges: 11 and a final chain](https://img.shields.io/badge/challenges-11%20%2B%20a%20chain-1f5c99)
+![Level: HTB Easy to Medium](https://img.shields.io/badge/level-HTB%20Easy%20to%20Medium-2c7a4b)
+![Runs on Docker or Podman](https://img.shields.io/badge/runs%20on-Docker%20or%20Podman-1d2927)
+![Deliberately vulnerable](https://img.shields.io/badge/deliberately-vulnerable-b3261e)
+<!-- /github -->
+
 Pipelyn is a fictional SaaS data platform with a few leaks. Its customer **Brouwerij Hoppa** has an
 old pentest report that says all is well, and asks you to look again. Starting from the account of
 **Mila de Vries**, a Builder in the Marketing workspace, an old API key in her notes and the source
@@ -10,6 +18,10 @@ It is a whitebox CTF for security students (roughly HTB Easy to Medium): eleven 
 each based on a finding from a real penetration test, plus a final chain. Every challenge has
 a control that behaves correctly next to the bug, so the skill you practise is telling normal
 behaviour from abnormal behaviour, and showing the difference.
+
+<!-- github -->
+![The scoreboard's start page: the steps from signing up to the next challenge, and the links to the lab](.github/screenshots/scoreboard-start.png)
+<!-- /github -->
 
 > **Deliberately vulnerable.** Run it on your own machine, in a closed lab, or for a course on
 > servers that only your students reach through a VPN ([Hosting a course](INSTRUCTORS.md#hosting-a-course)).
@@ -61,6 +73,36 @@ version adds only arrives with a reset.
 
 The **Lab** strip at the bottom of Pipelyn shows the lab clock and who you are signed in as.
 **Reset lab** puts the platform data back to its starting state without restarting anything.
+
+<!-- github -->
+## Screenshots
+
+<table>
+<tr>
+<td width="50%" valign="top"><img src=".github/screenshots/story.png" width="380" alt="The story, screen 3 of 6: how Pipelyn works"><br><b>The story.</b> Six short screens before the challenges open: who asks for the test, the old report, and how Pipelyn works.</td>
+<td width="50%" valign="top"><img src=".github/screenshots/challenges.png" width="380" alt="The challenge board after the first flag"><br><b>The board.</b> Challenges open in order, and a locked one says which challenge opens it.</td>
+</tr>
+<tr>
+<td valign="top"><img src=".github/screenshots/challenge.png" width="380" alt="The challenge Key with a Memory, with its hints"><br><b>A challenge.</b> The line of the old report it tests, three hints that cost points, and the walkthrough.</td>
+<td valign="top"><img src=".github/screenshots/pipelyn.png" width="380" alt="Pipelyn, signed in as Mila: the pipeline campaign-weekly"><br><b>Pipelyn,</b> signed in as Mila: a pipeline in her Marketing workspace, with the Lab strip at the bottom.</td>
+</tr>
+<tr>
+<td valign="top"><img src=".github/screenshots/files.png" width="380" alt="Files: the source of the API with line numbers"><br><b>Files.</b> The start kit and the source code of the platform, with line numbers, in the browser.</td>
+<td valign="top"><img src=".github/screenshots/facilitator.png" width="380" alt="The Facilitator page: every player's progress"><br><b>Facilitator,</b> for the instructor: every player's progress, and who is stuck.</td>
+</tr>
+</table>
+
+<details>
+<summary>Spoilers: the walkthrough and the writeup of Key with a Memory</summary>
+<br>
+<table>
+<tr>
+<td width="50%" valign="top"><img src=".github/screenshots/walkthrough.png" width="380" alt="The walkthrough of Key with a Memory, step 1"><br><b>A walkthrough</b> plays a challenge one step at a time; the challenge then counts for 0 points.</td>
+<td width="50%" valign="top"><img src=".github/screenshots/writeup.png" width="380" alt="The writeup of Key with a Memory: the hints and the finding card"><br><b>A writeup</b> starts with the hints and then reads like a finding in a pentest report.</td>
+</tr>
+</table>
+</details>
+<!-- /github -->
 
 ## Ports
 

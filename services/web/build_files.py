@@ -47,9 +47,15 @@ def listing(repo: Path) -> list[dict]:
     return out
 
 
+def without_github_parts(text: str) -> str:
+    """The README's badges and screenshots are for GitHub: in the lab they load nothing (the images are not
+    on this page, and the lab has no internet), and the lab itself is right there."""
+    return re.sub(r"<!-- github -->.*?<!-- /github -->\n?", "", text, flags=re.S)
+
+
 def render_markdown(text: str, paths: set[str]) -> str:
     import markdown
-    page = markdown.markdown(text, extensions=["tables", "fenced_code", "toc", "sane_lists"])
+    page = markdown.markdown(without_github_parts(text), extensions=["tables", "fenced_code", "toc", "sane_lists"])
 
     def link(m: re.Match) -> str:
         target, _, anchor = m[1].partition("#")
