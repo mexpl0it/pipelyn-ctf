@@ -132,14 +132,26 @@ would spoil the game: the seeded HR data, the tests and the writeups.
 
 ## Tools
 
-Player tools run as containers next to the lab with `docker compose run --rm <tool>`. They
-sit on their own network and reach the lab the way you do, through the published ports.
-Inside that network the registry is `registry:5000` and the relay is `proxy:8443`.
+Player tools run as containers next to the lab. There is nothing to install: open a terminal in the
+lab's folder, the one you ran `make up` in, and use `docker compose run --rm <tool>`:
+
+```sh
+docker compose run --rm scanner image --help
+docker compose run --rm agentctl --help
+```
+
+In any other folder Docker Compose answers `no configuration file provided`. The tools sit on their
+own network and reach the lab the way you do, through the published ports. Inside that network the
+registry is `registry:5000` and the relay is `proxy:8443`.
 
 | Tool | What it is |
 |---|---|
-| `scanner` | `pipescan`, the image scanner the CI runs, with the CI's scanner account. Try `docker compose run --rm scanner image --help`. |
-| `agentctl` | The agent's command line: enroll with an enrollment token, then make signed requests to the relay. It keeps the agent's key in the `agentctl` volume. Try `docker compose run --rm agentctl --help`. |
+| `scanner` | `pipescan`, the image scanner the CI runs, with the CI's scanner account. Put the image's name last: `image registry:5000/<name>:<tag>`. |
+| `agentctl` | The agent's command line: enroll with an enrollment token, then make signed requests to the relay. It keeps the agent's key in the `agentctl` volume. |
+
+On a lab hosted for a course, players don't need Docker: their team's kit has the same tools as
+`./scanner` and `./agentctl`, with the same arguments. The lab guide's
+[Running the tools](http://pipelyn.localhost:8080/docs/lab#tools) shows both ways.
 
 ## Rules
 

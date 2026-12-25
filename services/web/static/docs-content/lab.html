@@ -24,13 +24,37 @@
 <h2 id="catcher">The request catcher</h2>
 <p>The catcher stands in for a server on the internet that you control. It logs every request it gets, with headers and body; open it in a browser to see the log, or read it as JSON at <code>{{catcher}}/_requests</code>. <code>/_redirect?to=&lt;url&gt;</code> answers with a redirect to that URL.</p>
 
-<h2 id="tools">Tools</h2>
-<p>Player tools run as containers next to the lab, from the lab's folder:</p>
-<pre><code>docker compose run --rm scanner image --help
+<h2 id="tools">Running the tools</h2>
+<p>You type commands in a terminal on your own machine. Which form you use depends on where the lab runs.</p>
+
+<h3 id="tools-solo">The lab runs on your machine</h3>
+<p>The tools come with the lab as containers, so there is nothing to install. Run them in the lab's folder, the one you ran <code>make up</code> in:</p>
+<pre><code>cd pipelyn-ctf
+docker compose run --rm scanner image --help
 docker compose run --rm agentctl --help</code></pre>
-<p><code>scanner</code> checks images in the registry for known vulnerabilities. <code>agentctl</code> enrolls an agent with an enrollment token and makes signed requests to the <a href="/docs/relay">relay</a>; it keeps the agent's key in a volume, so later runs act as the same agent.</p>
-<p>They reach the lab the way you do: inside their network the registry is <code>registry:5000</code> and the relay is <code>proxy:8443</code>.</p>
-<p>On a lab hosted for a course, your team's kit has the same tools for your laptop: run <code>./scanner</code> and <code>./agentctl</code> from the kit's folder, with the same arguments. The kit's README says how to set them up.</p>
+<p>Docker Compose reads the lab's settings from that folder. Anywhere else it answers <code>no configuration file provided</code>.</p>
+
+<h3 id="tools-hosted">The lab is hosted for a course</h3>
+<p>You don't need Docker. Connect to the VPN, and run the tools from the folder of your team's kit. They need Python 3 and, once, their libraries:</p>
+<pre><code>cd pipelyn-kit
+python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
+./scanner image --help
+./agentctl --help</code></pre>
+<p>Where a text says <code>docker compose run --rm scanner</code>, type <code>./scanner</code>, and the same for <code>agentctl</code>. What comes after it stays the same.</p>
+
+<h3 id="tools-list">Which tool does what</h3>
+<table>
+  <thead><tr><th>Tool</th><th>Use it to</th></tr></thead>
+  <tbody>
+    <tr><td>Your browser</td><td>work in Pipelyn, read the <a href="/files">files</a>, open hints and submit flags</td></tr>
+    <tr><td><code>scanner</code></td><td>check an image in the registry for known vulnerabilities: put the image's name last, as in <code>image registry:5000/&lt;name&gt;:&lt;tag&gt;</code></td></tr>
+    <tr><td><code>agentctl</code></td><td>enroll an agent with an enrollment token and make signed requests to the <a href="/docs/relay">relay</a>; it keeps the agent's key, so later runs act as the same agent</td></tr>
+    <tr><td><code>curl</code> and <code>jq</code></td><td>call the <a href="/docs/api">API</a> yourself and read its answers</td></tr>
+    <tr><td><code>sftp</code></td><td>open the file server</td></tr>
+  </tbody>
+</table>
+<p>For <code>scanner</code> the registry is always <code>registry:5000</code>, its name inside the lab. In the containers the relay is <code>proxy:8443</code>. <code>curl</code>, <code>jq</code> and <code>sftp</code> run on your own machine and use the middle column of <a href="#where">the addresses above</a>.</p>
+<p>Following a walkthrough? Keep one terminal open for all of it: later steps use values that earlier steps set.</p>
 
 <h2 id="scanning">Scanning</h2>
 <p><code>{{host}}</code> is your own machine, so a full port scan also finds whatever else you run. Scan the lab's ports:</p>
