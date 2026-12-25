@@ -1,4 +1,5 @@
 import { state } from "../app.js";
+import { loginPath } from "../router.js";
 import { h, notice } from "../ui.js";
 
 // Pipelyn's product docs: HTML fragments in /docs-content, listed in topics.json.
@@ -80,6 +81,7 @@ export function wrap(content, title = "Pipelyn docs", home = "/docs") {
   return h("div", { class: "docs-bare" },
     h("header", { class: "docs-bar" },
       h("a", { href: home, class: "brand" }, h("img", { src: "/img/favicon.svg", alt: "" }), h("span", {}, title)),
-      h("a", { href: "/login", class: "btn btn-small" }, "Sign in")),
+      h("span", { class: "docs-open" }, "You can read this without signing in."),
+      h("a", { href: loginPath(), class: "btn btn-small" }, "Go to Pipelyn")),
     h("main", { class: "docs-main", id: "main" }, content));
 }

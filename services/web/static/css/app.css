@@ -391,6 +391,8 @@ main.bare { padding: 32px; }
 .docs-index dd { margin: 2px 0 0; color: var(--ink-2); }
 .docs-bare { min-height: 100vh; }
 .docs-bar { display: flex; align-items: center; justify-content: space-between; padding: 12px 28px; background: var(--slate); }
+.docs-bar .docs-open { margin: 0 16px 0 auto; color: var(--on-slate); font-size: .9rem; }
+@media (max-width: 600px) { .docs-bar .docs-open { display: none; } }
 .docs-bar .brand { color: var(--on-slate); }
 .docs-main { padding: 32px 28px; }
 @media (max-width: 860px) {

@@ -1,6 +1,6 @@
 import { api, errorText } from "./api.js";
 import { ROLE_CAPS } from "./caps.js";
-import { match, navigate, onRender, route } from "./router.js";
+import { loginPath, match, navigate, onRender, route } from "./router.js";
 import { absTime, confirmAction, h, notice, toast } from "./ui.js";
 import { loginPage } from "./pages/login.js";
 import { pipelinesPage } from "./pages/pipelines.js";
@@ -161,7 +161,7 @@ async function render() {
   }
   const { handler, params, opts } = found;
   if (!opts.public && !state.me && !(await loadMe())) {
-    navigate("/login", true);
+    navigate(loginPath(), true);
     return;
   }
   // Public pages with the app shell (the docs) look signed in when you are.
