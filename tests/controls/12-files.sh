@@ -31,6 +31,7 @@ check_contains 'id="L84"' "its page has a line to link to"
 req GET /files-content/README.md
 check_contains 'id="tools"' "the README's sections can be linked to"
 check_absent 'href="INSTRUCTORS.md' "it links to nothing that is not here"
+check_absent '<img' "and shows no badges or screenshots: they are for GitHub, and load nothing here"
 
 leaked=""
 flags=$(env | sed -n 's/^FLAG_[0-9A-Z]*=//p')

@@ -111,6 +111,13 @@ listed = {f["path"]: f for f in files.listing(Path("."))}
 check("Files has the start kit", sorted(p for p in listed if p.startswith("player/")),
       [f"player/generated/{name}" for name in ("agent-bundle.md", "cell-values.yaml", "notes-mila.md", "old-pentest-report.md")])
 check("the README", "README.md" in listed, True)
+readme = files.without_github_parts(Path("README.md").read_text())
+check("without its badges and screenshots, which are for GitHub",
+      ["<img" in readme, ".png" in readme, "img.shields.io" in readme, "## Screenshots" in readme, "github -->" in readme],
+      [False] * 5)
+check("but with the rest of it", ["## Start" in readme, "## Ports" in readme, "## License" in readme], [True] * 3)
+check("every screenshot the README shows is in the repo",
+      [p for p in re.findall(r"\.github/screenshots/[\w-]+\.png", Path("README.md").read_text()) if not Path(p).is_file()], [])
 check("and the source of the API, the engine, the agent and the scanner",
       [p in listed for p in ("services/api/app/main.py", "services/engine/engine/job.py", "services/agent/agent/run.py",
                              "services/scanner/pipescan.py", "services/base/vendor/pipelyn-cron/pipelyn_cron/__init__.py")],
