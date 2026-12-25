@@ -17,7 +17,7 @@ set -eu
 
 root=$(git rev-parse --show-toplevel)
 queue="$(git rev-parse --absolute-git-dir)/commit-queue"
-trailer="Co-Authored-By: Claude Code <noreply@anthropic.com>"
+trailer="Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 
 die() { echo "commit.sh: $*" >&2; exit 1; }
 

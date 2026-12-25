@@ -366,6 +366,29 @@ def play_walkthrough(challenge_id: int):
         hosted=hub.mode(os.environ) == "hosted", points=round(challenge.value * spec["walkthrough_points"] / 100))
 
 
+@pipelyn.route("/pipelyn/code")
+@authed_only
+def faulty_code():
+    """The lines behind every finding: once a player solved it or opened its walkthrough."""
+    spec, user = load_spec(), get_current_user()
+    ids = {c.name: c.id for c in Challenges.query.filter(Challenges.state != "hidden")}
+    seen = set()
+    if user.account_id is not None:
+        seen = {s.challenge_id for s in Solves.query.filter_by(account_id=user.account_id)}
+        seen |= {u.target for u in WalkthroughUnlocks.query.filter_by(account_id=user.account_id)}
+    findings = []
+    for name in spec["order"]:
+        if name not in ids or name not in spec["findings"] or name not in spec["writeups"]:
+            continue
+        shown = is_admin() or ids[name] in seen
+        walk = steps_of(spec["writeups"][name], ids) if shown else None
+        findings.append({"name": name, "id": ids[name], "shown": shown, "summary": walk["summary"] if walk else "",
+                         "code": [b for part in walk["parts"] for step in part["steps"] for b in step["blocks"]
+                                  if b["kind"] == "code"] if walk else []})
+    return render_template_string((TEMPLATES / "code.html").read_text(), findings=findings,
+                                  links=hub.lab_links(os.environ), teams=teams_mode())
+
+
 @pipelyn.route("/pipelyn/walkthroughs")
 @check_score_visibility
 def walkthroughs_read():

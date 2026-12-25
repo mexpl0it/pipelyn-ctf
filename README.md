@@ -28,27 +28,22 @@ Nothing in the stack talks to the internet once the images are built.
 ## Start
 
 ```sh
+git clone https://github.com/mexpl0it/pipelyn-ctf && cd pipelyn-ctf
 make up
 ```
 
-The first run creates `.env` with fresh flags and secrets for your instance, builds the
-images and starts everything. Later runs keep your `.env`; settings that a newer version of
-the CTF adds are appended to it. After updating to a newer version, press **Reset lab** once
-(or run `make reset`): seed data that the new version adds only arrives with a reset.
+That is all: `make up` checks that Docker is there (and says what to do if not), builds and starts
+everything, and ends with the address to open: the scoreboard, <http://pipelyn.localhost:8000>.
+**Everything you need is in the browser from there.** The scoreboard walks you through signing up, a
+short story and your first flag, and shows your next challenge after that. Its menu leads to:
 
-Then open the scoreboard at <http://pipelyn.localhost:8000>. Its start page is your hub: it
-walks you through the first steps, shows your next challenge, and links everything in the lab.
-In short:
+- **Files**: Mila's notes and start kit, this README, and the source code of the platform;
+- **Faulty code**: the lines behind each finding you solved, marked in that source;
+- **Lab guide**: every address, the tools and the lab clock.
 
-1. Sign up on the scoreboard and walk through the story: who asks for the pentest, the old report,
-   how Pipelyn works, where everything is, and your goal. It takes a few minutes.
-2. Open Pipelyn at <http://pipelyn.localhost:8080> and press **Sign in as Mila** (or use her
-   password).
-3. Read her notes under **Files** (<http://pipelyn.localhost:8080/files>), or on disk in
-   `player/generated/notes-mila.md`. Her password is there, and so is the flag of the Welcome
-   challenge. Next to them are `cell-values.yaml`, an excerpt of the platform's Helm values, and
-   `agent-bundle.md`, the installation bundle for Pipelyn's agent.
-4. Submit the Welcome flag on the scoreboard. Its points pay for a first hint.
+Your instance has its own flags and secrets, in `.env`; later runs keep them and your progress. After
+updating to a newer version, press **Reset lab** once (or run `make reset`): seed data that the new
+version adds only arrives with a reset.
 
 | Command | What it does |
 |---|---|
@@ -56,11 +51,12 @@ In short:
 | `make down` | Stop it, keep state |
 | `make reset` | Wipe all state and start fresh from the seed |
 | `make logs` | Follow the logs |
-| `make test` | Instructors: fresh stack, every control test, solve script and writeup, then a fresh lab again (about three minutes; wipes progress) |
+| `make test` | Instructors: fresh stack, every control test, solve script and writeup, then a fresh lab again (about seven minutes; wipes progress) |
 | `make writeups` | Rebuild the writeup site after editing `writeups/docs/` |
 | `make writeups-open` | Open the writeup site on a lab that keeps it closed, after a class |
 | `make join TEAM=<file>` | Play this lab as a team of a class, with the team file from the instructor (resets the lab; see [INSTRUCTORS.md](INSTRUCTORS.md#classrooms)) |
 | `make classroom TEAMS=<n>` | Instructors: make a class, then `make classroom-up` (`TEAMS=open` for an open scoreboard; see [INSTRUCTORS.md](INSTRUCTORS.md)) |
+| `make host TEAMS=<n> ADDRESS=<server>` | Instructors: a whole course on one server, over a VPN (see [INSTRUCTORS.md](INSTRUCTORS.md#hosting-a-course)) |
 | `make student-kit` | Instructors: the kit for the team that plays on this lab from its own laptops (see [INSTRUCTORS.md](INSTRUCTORS.md#hosting-a-course)) |
 
 The **Lab** strip at the bottom of Pipelyn shows the lab clock and who you are signed in as.
@@ -136,14 +132,26 @@ would spoil the game: the seeded HR data, the tests and the writeups.
 
 ## Tools
 
-Player tools run as containers next to the lab with `docker compose run --rm <tool>`. They
-sit on their own network and reach the lab the way you do, through the published ports.
-Inside that network the registry is `registry:5000` and the relay is `proxy:8443`.
+Player tools run as containers next to the lab. There is nothing to install: open a terminal in the
+lab's folder, the one you ran `make up` in, and use `docker compose run --rm <tool>`:
+
+```sh
+docker compose run --rm scanner image --help
+docker compose run --rm agentctl --help
+```
+
+In any other folder Docker Compose answers `no configuration file provided`. The tools sit on their
+own network and reach the lab the way you do, through the published ports. Inside that network the
+registry is `registry:5000` and the relay is `proxy:8443`.
 
 | Tool | What it is |
 |---|---|
-| `scanner` | `pipescan`, the image scanner the CI runs, with the CI's scanner account. Try `docker compose run --rm scanner image --help`. |
-| `agentctl` | The agent's command line: enroll with an enrollment token, then make signed requests to the relay. It keeps the agent's key in the `agentctl` volume. Try `docker compose run --rm agentctl --help`. |
+| `scanner` | `pipescan`, the image scanner the CI runs, with the CI's scanner account. Put the image's name last: `image registry:5000/<name>:<tag>`. |
+| `agentctl` | The agent's command line: enroll with an enrollment token, then make signed requests to the relay. It keeps the agent's key in the `agentctl` volume. |
+
+On a lab hosted for a course, players don't need Docker: their team's kit has the same tools as
+`./scanner` and `./agentctl`, with the same arguments. The lab guide's
+[Running the tools](http://pipelyn.localhost:8080/docs/lab#tools) shows both ways.
 
 ## Rules
 
@@ -159,7 +167,7 @@ To run Pipelyn for a class, a course or a meetup, read [INSTRUCTORS.md](INSTRUCT
 helps you pick a setup:
 
 - players on their own machines with one shared scoreboard;
-- labs you host for a course, over a VPN;
+- labs you host for a course on one server (`make host`), which players reach over OpenVPN;
 - an open scoreboard online.
 
 For each setup it says what to do before, on the day, during and after a session. While a

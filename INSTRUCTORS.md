@@ -32,7 +32,7 @@ need only the [README](README.md) and, once it runs, the scoreboard's start page
 |---|---|---|---|---|
 | [Self-study](#self-study) | their own machine | Docker and the repo | nothing | yes |
 | [Classroom](#classrooms) | their own machines, one lab per team | Docker, the repo and their team's file | one machine on the classroom network for the scoreboard | yes; flags handed between teams are refused |
-| [Hosted course](#hosting-a-course) | labs you host, one per team, over a VPN | a browser, Python 3 and their team's kit | a VM per team, a small VM for the scoreboard, a VPN | no |
+| [Hosted course](#hosting-a-course) | labs you host, one per team, over a VPN | a browser, OpenVPN, Python 3 and their team's kit | one Linux server with Docker | no |
 | [Open scoreboard](#an-open-scoreboard) | their own machines | Docker and the repo | one server with HTTPS for the scoreboard | yes; it is an honour system |
 
 Where players run the lab themselves they can read their own flags from it: the team file,
@@ -101,12 +101,66 @@ keeps its writeup site closed. Have each team run `make writeups-open` in the la
 
 ## Hosting a course
 
-Your students play from their own laptops and nobody installs Docker: you host one lab per team
-and a class scoreboard. The labs are reachable only by your students, through a VPN.
+Your players install only OpenVPN (Kali has it): you host a lab per team and the scoreboard, all on
+one server.
 
-The lab is deliberately vulnerable: it hands out passwords that let anyone who reaches it upload
-files to it, so a lab open to the internet is abused within hours. `make up` refuses to listen on
-every address or on a public one. It accepts:
+**You need** a Linux server with Docker and Compose v2.24 or newer, that players can reach. Count 1 GB of
+memory plus 400 MB per team: 8 GB for 12 teams. Your user must be allowed to use Docker.
+
+**1. Start it**, with the server's own name or public address:
+
+```sh
+git clone https://github.com/mexpl0it/pipelyn-ctf && cd pipelyn-ctf
+make host TEAMS=12 ADDRESS=ctf.example.org
+```
+
+This makes `course/` (git-ignored, only you can read it), starts the scoreboard and twelve labs, and
+sets up the VPN. Then **open UDP port 1194** in the server's firewall (and in your provider's), and
+nothing else. `VPN_PORT` picks another port.
+
+**2. Give every team its kit**: `course/kits/pipelyn-kit-team-03.tar.gz` is team 3's. It holds the team's VPN
+file, the team's name and password, and Mila's start kit.
+
+**3. Players join** by following the kit's README:
+
+1. connect: `sudo openvpn pipelyn.ovpn` (one file for the whole team), or OpenVPN Connect on Windows
+   and macOS;
+2. open the scoreboard at <http://10.66.0.1:8100> and sign up with a name of their own;
+3. join their team with its name and password. The start page shows them the rest.
+
+Someone who joins late needs only their team's kit. Make a few more teams than you expect: teams cannot
+be added to a running course.
+
+**You follow along** on the same scoreboard: connect with `course/vpn/facilitator.ovpn` and sign in as
+`admin`, with `CTFD_ADMIN_PASSWORD` from `course/class/scoreboard.env`.
+
+| Command | What it does |
+|---|---|
+| `make host-status` | Which labs are up, and how many players of each team are connected |
+| `make host-reset TEAM=3` | A fresh lab for team 3; without `TEAM`, for every team. Points stay |
+| `make host-writeups` | Open the writeups in every lab, after the course |
+| `make host-down` | Stop everything; points stay |
+| `make host` | Start the same course again, also after the server restarted |
+
+For a course of several days, a fresh lab every night: `0 4 * * * cd ~/pipelyn-ctf && make host-reset`
+in your crontab. For a **new course**, run `sh scripts/host.sh wipe` (it deletes the points), then delete `course/`.
+
+**What keeps it safe.** The labs are deliberately vulnerable, so they publish no ports: the VPN is the
+only way in, and only with a file from a kit. The gateway picks the lab by that file: every team finds
+its own lab at `10.66.0.1`, and cannot reach another team's lab or players. The labs cannot reach the
+internet or each other. Players never get the flags or a shell on the server. What remains: all labs share one
+server, so a player who breaks out of a container reaches the others. Use a server that has nothing
+else on it, or give every team a VM of its own.
+
+`make test-host-course` plays a course of two teams this way: it connects with the kits, plays every
+writeup and tries to get into the other team's lab. The course's networks are `10.66.0.0/16` and
+`10.67.0.0/16`: the server's own network must not use those.
+
+### A VM per team
+
+For stricter separation, every team's lab can run on a VM of its own, behind a VPN you set up yourself.
+
+`make up` refuses to listen on every address or on a public one. It accepts:
 
 - loopback;
 - the private ranges `10.0.0.0/8`, `172.16.0.0/12` and `192.168.0.0/16`;
@@ -251,6 +305,6 @@ two match and that every hint names something concrete.
 
 - The lab or scoreboard does not start: see the Podman notes in the [README](README.md#podman-notes).
 - A lab shows somebody else's junk: press **Reset lab** at the bottom of Pipelyn, or run
-  `make reset`. A team's flags stay; the scoreboard keeps its points.
+  `make reset` (on a hosted course: `make host-reset TEAM=3`). A team's flags stay; the scoreboard keeps its points.
 - A team lost its team file: `classroom/` on the scoreboard's machine has them all. On an open
   scoreboard, the team downloads it again from the start page.

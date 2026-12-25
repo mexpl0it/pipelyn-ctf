@@ -4,6 +4,9 @@ import { navigate } from "../router.js";
 import { field, formData, h, notice } from "../ui.js";
 
 export async function loginPage() {
+  // Back to the page that asked for it: a page of this app, never another site.
+  const next = new URLSearchParams(location.search).get("next") || "/";
+  const after = /^\/(?![/\\])/.test(next) ? next : "/";
   const error = h("div", { class: "form-error" });
   const submit = h("button", { type: "submit", class: "btn btn-primary btn-wide" }, "Sign in");
   const form = h("form", { class: "login-form", novalidate: true },
@@ -23,7 +26,7 @@ export async function loginPage() {
       return;
     }
     await loadMe();
-    navigate("/");
+    navigate(after);
   });
   const asPlayer = h("button", { type: "button", class: "btn btn-wide" }, "Sign in as Mila");
   asPlayer.addEventListener("click", async () => {
@@ -32,7 +35,7 @@ export async function loginPage() {
     asPlayer.disabled = false;
     if (!r.ok) return error.replaceChildren(notice("error", errorText(r)));
     await loadMe();
-    navigate("/");
+    navigate(after);
   });
   const shortcut = h("div", { class: "login-shortcut" },
     h("p", {}, "In this lab you work from the account of Mila de Vries, a Builder in Marketing."), asPlayer);

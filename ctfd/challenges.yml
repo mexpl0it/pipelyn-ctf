@@ -1,6 +1,6 @@
 # Pipelyn CTF challenges for CTFd, synced by import.py on every start.
 # Flags come from .env (the `flag` field names the variable). Placeholders in
-# descriptions: {web} {docs} {relay} {catcher} {registry} {sftp} {writeups}.
+# descriptions: {folder} (where the player runs commands) {web} {docs} {relay} {catcher} {registry} {sftp} {writeups}.
 # Hint costs are fixed values: 10, 25 and 50 % of the challenge's points.
 # A file named in `code` links to the lab's Files page (services/web/build_files.py).
 # After the hints comes the walkthrough, which plays the `writeup` page step by step
@@ -53,8 +53,9 @@ challenges:
       If that is true, the cell's API image `cell/api` must be clean. Pipelyn's CI page shows the
       scans.
 
-      The CI's scanner is yours too: `docker compose run --rm scanner image --help`.
-      The flag is the id of the advisory that matters.
+      The CI's scanner is yours too. In a terminal, in {folder}, run
+      `docker compose run --rm scanner image --help`. It is a command, not the answer: the flag is the
+      id of the advisory that matters.
     hints:
       - In Pipelyn open **CI** and pick **Scheduled**. The nightly rescan of the published images fails every night; open one of those runs and read its scan step.
       - The nightly job runs the scanner without `--cache-dir`, so it tries to create `/usr/share/pipescan`, which the non-root runner may not (`prepare_cache` in `services/scanner/pipescan.py`). The push pipeline passes a cache directory and works.
@@ -201,7 +202,7 @@ challenges:
       secret back: Pipelyn only ever shows `has_secret`. Right?
 
       The flag is the password of `hr-sftp`. `agentctl` is yours:
-      `docker compose run --rm agentctl --help`.
+      `docker compose run --rm agentctl --help` (in {folder}).
     hints:
       - An agent fetches a job's secrets from the relay with `GET /relay/v1/jobs/<id>/secrets` (`services/api/app/routes/agents.py`). Read which secrets that route hands out, and who decides that.
       - The relay hands out every connection the job's spec names in `secretRefs`, and whoever submits the job writes the spec. With the Admin key from One Registry you can make a pool in HR, enroll an agent in it and submit jobs to it.

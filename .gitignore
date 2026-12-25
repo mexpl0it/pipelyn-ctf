@@ -4,6 +4,8 @@ player/generated/
 /classroom/
 # Hosting a course: the kit of the team that plays on this lab (make student-kit)
 /student-kit/
+# A course on one server: every team's flags, VPN keys and lab settings (make host)
+/course/
 .superpowers/
 /docs/
 __pycache__/

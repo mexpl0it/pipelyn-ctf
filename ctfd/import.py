@@ -41,14 +41,17 @@ def keep_readers(hint: Hints, ch: Challenges) -> None:
 
 
 def lab_urls() -> dict:
-    """The lab's addresses, as the start page shows them (ctfd/plugin/hub.py)."""
-    from CTFd.plugins.pipelyn.hub import lab_links
-    return lab_links(os.environ)
+    """The lab's addresses, as the start page shows them (ctfd/plugin/hub.py), and the folder to run commands in."""
+    from CTFd.plugins.pipelyn.hub import lab_links, mode
+    hosted = mode(os.environ) == "hosted"
+    return {**lab_links(os.environ), "folder": "your kit's folder" if hosted else "the lab's folder (where you ran `make up`)",
+            # Players of a hosted course have no Docker: their kit has the tools.
+            **({"tools": "./"} if hosted else {})}
 
 
 def fill(text: str, urls: dict) -> str:
     for key, value in urls.items():
-        text = text.replace("{" + key + "}", value)
+        text = text.replace("docker compose run --rm " if key == "tools" else "{" + key + "}", value)
     return text.strip()
 
 

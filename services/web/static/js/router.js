@@ -20,6 +20,12 @@ export function navigate(path, replace = false) {
   renderFn();
 }
 
+// The sign-in page, which goes back to the page you are on.
+export function loginPath() {
+  const here = location.pathname + location.search + location.hash;
+  return here === "/" ? "/login" : `/login?next=${encodeURIComponent(here)}`;
+}
+
 export function onRender(fn) {
   renderFn = fn;
 }

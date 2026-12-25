@@ -7,6 +7,7 @@ never followed.
 """
 import http.client
 import ipaddress
+import os
 import socket
 import time
 from dataclasses import dataclass
@@ -21,6 +22,11 @@ BLOCKED = [ipaddress.ip_network(n) for n in (
     "224.0.0.0/4", "240.0.0.0/4", "255.255.255.255/32",
     "::/128", "::1/128", "fe80::/10", "fc00::/7", "ff00::/8",
 )]
+
+
+# On a server that hosts several labs every cell has a network of its own, but keeps the
+# address 198.18.0.0/24 for its users: this is its first three numbers there (address translation).
+CELL_NET = os.environ.get("CELL_NET", "198.18.0")
 
 
 class Refused(Exception):
@@ -58,6 +64,11 @@ def resolve(host: str, port: int) -> list[str]:
     return addrs
 
 
+def route(addr: str) -> str:
+    """Where a checked address is reached from here."""
+    return f"{CELL_NET}.{addr[len('198.18.0.'):]}" if addr.startswith("198.18.0.") else addr
+
+
 def deliver(url: str, body: bytes, headers: dict) -> Delivery:
     parts = urlsplit(url)
     if parts.scheme != "http":
@@ -71,7 +82,7 @@ def deliver(url: str, body: bytes, headers: dict) -> Delivery:
     addrs = resolve(parts.hostname, port)
     path = (parts.path or "/") + (f"?{parts.query}" if parts.query else "")
     started = time.monotonic()
-    conn = http.client.HTTPConnection(addrs[0], port, timeout=TIMEOUT)
+    conn = http.client.HTTPConnection(route(addrs[0]), port, timeout=TIMEOUT)
     try:
         conn.request("POST", path, body=body, headers={"Host": parts.netloc, **headers})
         resp = conn.getresponse()

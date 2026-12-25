@@ -8,7 +8,8 @@ export COMPOSE_BAKE ?= false
 export COMPOSE_PARALLEL_LIMIT ?= 1
 
 .PHONY: help env build up down reset test test-host test-classroom writeups writeups-open logs ps \
-	classroom classroom-up classroom-down classroom-copies join student-kit test-hosted
+	classroom classroom-up classroom-down classroom-copies join student-kit test-hosted \
+	host host-status host-reset host-down host-writeups test-host-course
 
 help:
 	@echo "make up       start the CTF (creates .env with fresh flags on first run)"
@@ -28,12 +29,19 @@ help:
 	@echo "make join TEAM=<file>    play this lab as a team of a class (resets the lab)"
 	@echo
 	@echo "Hosting a course (see INSTRUCTORS.md):"
+	@echo "make host TEAMS=12 ADDRESS=<this server>  everything on one server: a lab per team,"
+	@echo "                         the scoreboard, a VPN and a kit per team, in course/"
+	@echo "make host-status         which labs are up, and who is connected"
+	@echo "make host-reset TEAM=3   a fresh lab for team 3 (without TEAM: for every team)"
+	@echo "make host-writeups       open the writeups, after the course"
+	@echo "make host-down           stop it all, keep the points"
 	@echo "make student-kit         the kit for the team that plays on this lab, in student-kit/"
 
 env:
 	@sh scripts/init-env.sh
 
 build: env
+	@DOCKER="$(DOCKER)" COMPOSE="$(COMPOSE)" sh scripts/check-tools.sh
 	$(DOCKER) build -q -t pipelyn/base:dev services/base >/dev/null
 	$(COMPOSE) build
 
@@ -56,6 +64,8 @@ test-host:
 	@sh tests/host/walkthroughs.sh
 	@sh tests/host/classroom.sh
 	@sh tests/host/student-kit.sh
+	@sh tests/host/host.sh
+	@sh tests/host/check-tools.sh
 	@sh tests/host/writeups-serve.sh
 	@sh tests/host/compose-up.sh
 	@sh tests/host/ctfd-hub.sh
@@ -67,6 +77,7 @@ test: test-host env
 	$(COMPOSE) --profile test run --rm tester
 	DOCKER="$(DOCKER)" sh tests/hosted/run.sh
 	COMPOSE="$(COMPOSE)" sh tests/classroom/run.sh
+	COMPOSE="$(COMPOSE)" DOCKER="$(DOCKER)" sh tests/course/run.sh
 	DOCKER="$(DOCKER)" sh tests/upgrade/run.sh
 	@echo "Tests passed. Leaving a fresh lab: the tests' players, pools and agents are wiped."
 	$(MAKE) reset
@@ -95,6 +106,21 @@ join:
 
 student-kit:
 	@sh scripts/student-kit.sh
+
+# A whole course on this server (scripts/host.sh). Run it again to start it again.
+host: build
+	@COMPOSE="$(COMPOSE)" DOCKER="$(DOCKER)" sh scripts/host.sh up "$(TEAMS)" "$(ADDRESS)"
+
+host-status host-down host-writeups:
+	@COMPOSE="$(COMPOSE)" DOCKER="$(DOCKER)" sh scripts/host.sh $(@:host-%=%)
+
+host-reset:
+	@COMPOSE="$(COMPOSE)" DOCKER="$(DOCKER)" sh scripts/host.sh reset "$(TEAM)"
+
+# A course of two teams, played over its VPN; next to a lab that runs, if there is one.
+test-host-course: build
+	$(COMPOSE) --profile test build tester
+	COMPOSE="$(COMPOSE)" DOCKER="$(DOCKER)" sh tests/course/run.sh
 
 # Every writeup from a laptop with only the student kit, against the running lab.
 test-hosted: env

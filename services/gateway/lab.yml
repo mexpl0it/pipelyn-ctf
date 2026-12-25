@@ -1,0 +1,55 @@
+# One team's lab next to others on one server (scripts/host.sh). On top of
+# docker-compose.yml: networks of its own (LAB_NET is the team's number), and no
+# published ports: only the VPN gateway reaches the lab, over the edge network.
+networks:
+  edge: !override
+    external: true
+    name: ${COMPOSE_PROJECT_NAME:?run it with scripts/host.sh}-edge
+  app: !override
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.67.${LAB_NET:?run it with scripts/host.sh}.32/27
+  player: !override
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.67.${LAB_NET}.64/28
+  control: !override
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.67.${LAB_NET}.80/28
+  cell: !override
+    internal: true
+    ipam:
+      config:
+        - subnet: 198.18.${LAB_NET}.0/24
+          ip_range: 198.18.${LAB_NET}.128/25
+  outside: !override
+    internal: true
+    ipam:
+      config:
+        - subnet: 198.19.${LAB_NET}.0/24
+          ip_range: 198.19.${LAB_NET}.128/25
+
+services:
+  proxy:
+    ports: !reset []
+    networks:
+      edge:
+        ipv4_address: 10.67.${LAB_NET}.3
+  api:
+    environment:
+      CELL_NET: 198.18.${LAB_NET}  # see egress.py: players use 198.18.0.x in every lab
+  opsmeta:
+    networks:
+      cell:
+        ipv4_address: 198.18.${LAB_NET}.10
+  catcher:
+    networks:
+      outside:
+        ipv4_address: 198.19.${LAB_NET}.50
+  # The class scoreboard takes its place.
+  ctfd:
+    profiles: [not-hosted]

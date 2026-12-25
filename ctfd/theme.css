@@ -30,6 +30,30 @@ h1, h2, h3, h4, .navbar-brand { font-family: var(--pl-display); letter-spacing: 
 .pl-nav .nav-link:focus-visible { outline-color: #7fb0e0; }
 .pl-nav .pl-nav-cta { border: 1px solid rgba(223, 231, 228, .55); border-radius: 4px; opacity: 1; margin-left: .3rem; }
 .pl-nav .pl-nav-cta:hover { background: var(--pl-slate-2); }
+.pl-menu { position: relative; }
+.pl-menu > summary { list-style: none; cursor: pointer; white-space: nowrap; }
+.pl-menu > summary::-webkit-details-marker { display: none; }
+.pl-menu > summary::after { content: ""; display: inline-block; width: .42em; height: .42em; margin: 0 .1em .2em .45em;
+  border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.pl-menu[open] > summary { opacity: 1; color: #fff !important; background: var(--pl-slate-2); }
+.pl-menu .pl-me { display: inline-block; max-width: 11rem; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.pl-menu ul { list-style: none; margin: 0; padding: .35rem; background: var(--pl-surface); }
+.pl-menu ul a { display: block; padding: .45rem .7rem; border-radius: 3px; color: var(--pl-ink); text-decoration: none; }
+.pl-menu ul a:hover, .pl-menu ul a.active { background: var(--pl-brand-soft); }
+.pl-menu ul a:focus-visible { outline-color: var(--pl-brand); }
+.pl-menu ul b { display: block; font-weight: 600; }
+.pl-menu ul span { display: block; font-size: .85rem; line-height: 1.35; color: var(--pl-ink-2); }
+@media (min-width: 768px) {
+  .pl-menu ul { position: absolute; top: 100%; left: 0; min-width: 17.5rem; border: 1px solid var(--pl-line); border-top: 0;
+    border-radius: 0 0 4px 4px; box-shadow: 0 8px 20px rgba(24, 33, 31, .16); }
+  .pl-menu-end ul { left: auto; right: 0; min-width: 12rem; }
+}
+@media (max-width: 767px) { .pl-menu ul { border-radius: 4px; margin: .2rem .7rem .6rem; } }
+
+/* Reference material that opens on request. */
+.pl-fold > summary { cursor: pointer; }
+.pl-fold > summary h2 { display: inline; }
+.pl-fold[open] > summary { margin-bottom: .75rem; }
 
 /* --- page titles: CTFd's 170 px band becomes a compact one ---------------------------------- */
 .jumbotron { background: var(--pl-slate); color: var(--pl-on-slate); padding: 1.4rem 0 1.3rem; margin-bottom: 1.75rem;

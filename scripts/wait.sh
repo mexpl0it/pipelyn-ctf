@@ -20,5 +20,14 @@ until curl -sf --max-time 2 "$url/api/health" >/dev/null 2>&1 &&
 	fi
 	sleep 1
 done
-echo "Pipelyn is up at http://${host:-pipelyn.localhost}:${port:-8080} ($(($(date +%s) - start)) s after containers started)."
-echo "Mila's start notes: player/generated/notes-mila.md"
+value() { sed -n "s/^$1=//p" .env; }
+name=${host:-pipelyn.localhost}
+scoreboard=$(value CLASS_SCOREBOARD)
+echo
+echo "Pipelyn CTF is up ($(($(date +%s) - start)) s after containers started). Open this in your browser:"
+echo
+echo "    ${scoreboard:-http://$name:$(value PORT_CTFD)}"
+echo
+echo "Sign up there; it shows you every next step. Pipelyn itself: http://$name:${port:-8080}"
+echo "Everything you may read, source code included: http://$name:${port:-8080}/files"
+echo "Stop with make down; your progress stays. Start again with make up."

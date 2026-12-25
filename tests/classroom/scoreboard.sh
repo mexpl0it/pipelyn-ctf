@@ -85,9 +85,13 @@ described = a.get(f"/api/v1/challenges/{welcome}").json()["data"]["description"]
 check("the challenges point at the labs' name", "http://pipelyn.lab:8080" in described, True)
 check("another team's flag is refused", attempt(a, welcome, env["TEAM_02_FLAG_00"]), "incorrect")
 check("the team's own flag is accepted", attempt(a, welcome, env["TEAM_01_FLAG_00"]), "correct")
+scan = a.get(f"/api/v1/challenges/{scanner}").json().get("data", {}).get("description", "")
+check("a challenge's command is the kit's, with the folder to run it in",
+      ["./scanner image --help" in scan, "your kit's folder" in scan, "docker compose" in scan], [True, True, False])
 check("a flag handed on from another team is refused", attempt(b, scanner, env["TEAM_01_FLAG_01"]), "incorrect")
 team_b = next(i for i, n in teams_by_id.items() if n == "team-02")
 walk = f"/pipelyn/walkthrough/{scanner}"
+check("the faulty code stays hidden until a challenge is solved", 'class="pl-line' in a.get("/pipelyn/code").text, False)
 page = b.post(walk, data={"nonce": nonce(b.get(walk).text)}).text
 check("a team opens a walkthrough with no points at all", "docker" in page or "./scanner" in page, True)
 check("on a hosted course it uses the labs' name and the kit's tools",
@@ -97,6 +101,9 @@ join(c2, "team-02", env["TEAM_02_PASSWORD"])
 check("every member reads the story, also in a team that is under way", c2.get("/challenges").url.path, "/pipelyn/story")
 check("it is open for the whole team", "./scanner image --cache-dir" in c2.get(walk).text, True)
 check("and not for another team", "./scanner image --cache-dir" in a.get(walk).text, False)
+check("the faulty code of an opened walkthrough shows for that team only, with a link to the file",
+      ['class="pl-line' in x.get("/pipelyn/code").text for x in (b, a)] + ["/files/services/scanner/pipescan.py#L84" in b.get("/pipelyn/code").text],
+      [True, False, True])
 check("the other team's own flag is accepted", attempt(b, scanner, env["TEAM_02_FLAG_01"]), "correct")
 
 awards = httpx.get(f"{base}/api/v1/teams/{team_b}/awards", timeout=30).json().get("data", [])

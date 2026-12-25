@@ -10,6 +10,8 @@
 #
 #   make student-kit   writes student-kit/pipelyn-kit/ and student-kit/pipelyn-kit-<name>.tar.gz,
 #                      named after the team after `make join`, else after LAB_HOST
+#
+# KIT_VPN names the team's VPN file (scripts/host.sh): it goes in the kit too.
 set -eu
 cd "$(dirname "$0")/.."
 out=${KIT_DIR:-student-kit}
@@ -35,6 +37,9 @@ cp player/generated/* "$kit/player/generated/"
 mkdir -p "$kit/source"
 tar -cf - --exclude=__pycache__ --exclude='*.pyc' --exclude=agent/hr -C services api engine agent | tar -xf - -C "$kit/source"
 cp LICENSE "$kit/"
+if [ -n "${KIT_VPN:-}" ]; then
+	cp "$KIT_VPN" "$kit/pipelyn.ovpn"
+fi
 cp services/scanner/pipescan.py "$kit/tools/"
 cp services/agent/agent/*.py "$kit/tools/agent/"
 grep -E '^(httpx|cryptography)==' services/base/requirements.txt > "$kit/requirements.txt"
@@ -78,6 +83,19 @@ chmod 0755 "$kit/scanner" "$kit/agentctl"
 {
 	echo "# Pipelyn: your team's kit"
 	echo
+	if [ -n "${KIT_VPN:-}" ]; then
+		echo "## First: connect"
+		echo
+		echo "\`pipelyn.ovpn\` is your whole team's VPN file: everyone uses the same one."
+		echo
+		echo "1. On Kali or another Linux: \`sudo openvpn pipelyn.ovpn\`, and leave it running. On Windows or"
+		echo "   macOS, import the file in [OpenVPN Connect](https://openvpn.net/client/)."
+		echo "2. Open the scoreboard, <$scoreboard>: sign up with a name of your own, then join your team."
+		echo "   The team's name and password are below. The start page shows you what to do next."
+		echo
+		echo "Only the lab and the scoreboard go through the VPN; the rest of your internet does not."
+		echo
+	fi
 	echo "Your team's lab runs at <$web>. You work from the account of Mila de Vries, a Builder in the"
 	echo "Marketing workspace of Brouwerij Hoppa: press **Sign in as Mila** there."
 	echo
