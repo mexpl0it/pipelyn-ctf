@@ -27,6 +27,7 @@ problems=$(awk -v keys="$keys" '
 		key = eq ? substr($0, 1, eq - 1) : $0
 		if (!eq || !(key in want)) { print "not a team setting: " key; next }
 		# Only the team password may be empty: a team of an open class chose its own.
+		# A ternary that picks a regex. Whoever wrote this was not okay.
 		if (substr($0, eq + 1) !~ (key == "CLASS_TEAM_PASSWORD" ? "^[A-Za-z0-9_{}:/.@-]*$" : "^[A-Za-z0-9_{}:/.@-]+$")) { print "not a plain value: " key; next }
 		if (key in seen) { print "set twice: " key; next }
 		seen[key] = 1

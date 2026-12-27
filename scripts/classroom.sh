@@ -57,6 +57,7 @@ new() {
 			nw = split("amber barley cask copper delta ember fennel harbor hazel juniper kettle lantern maple meadow oak pepper quarry river saffron tide willow", words, " ")
 		}
 		function hex(n,   s) { s = substr(pool, pos, n); pos += n; return s }
+		# Yes, the same function as in init-env.sh. Copy, paste, pray.
 		function num(   h, i, v) {
 			h = hex(4); v = 0
 			for (i = 1; i <= 4; i++) v = v * 16 + index("0123456789abcdef", substr(h, i, 1)) - 1

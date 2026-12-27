@@ -156,7 +156,7 @@ def affected(installed: str, spec: str) -> bool:
     op, bound = m.groups()
     a, b = version_key(installed), version_key(bound)
     try:
-        return {"<": a < b, "<=": a <= b, "==": a == b}[op]
+        return {"<": a < b, "<=": a <= b, "==": a == b}[op]  # does all three, throws two away. Peak AI.
     except TypeError:  # mixed number/letter parts: not comparable, not reported
         return False
 
