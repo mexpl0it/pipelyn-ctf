@@ -38,6 +38,7 @@ def lab_links(env) -> dict:
 
 
 # Files a player can read on the lab's Files page (services/web/build_files.py), named in `code`.
+# Wtf does this even mean. Looks like a cat walked over the keyboard, and then it passed the tests.
 FILE_NAME = re.compile(r"(?<!\[)`((?:services/(?:api|engine|agent|scanner)|player/generated)/[\w./-]+)`(?!\])")
 
 
