@@ -132,17 +132,17 @@ route("/", async () => {
   navigate(ws ? `/w/${ws}/pipelines` : "/keys", true);
   return null;
 }, { bare: true });
-route("/login", loginPage, { public: true, bare: true });
-route("/status", statusPage, { public: true, bare: true });
-route("/w/:ws/pipelines", pipelinesPage, { nav: "pipelines" });
-route("/w/:ws/pipelines/:id", pipelinePage, { nav: "pipelines" });
-route("/w/:ws/connections", connectionsPage, { nav: "connections" });
-route("/w/:ws/canvas", canvasPage, { nav: "canvas" });
-route("/w/:ws/compute", computePage, { nav: "compute" });
-route("/w/:ws/webhooks", webhooksPage, { nav: "webhooks" });
-route("/w/:ws/audit", auditPage, { nav: "audit" });
-route("/keys", keysPage, { nav: "keys" });
-route("/ci", ciPage, { nav: "ci" });
+route("/login", loginPage, { title: "Sign in", public: true, bare: true });
+route("/status", statusPage, { title: "Status", public: true, bare: true });
+route("/w/:ws/pipelines", pipelinesPage, { title: "Pipelines", nav: "pipelines" });
+route("/w/:ws/pipelines/:id", pipelinePage, { title: "Pipeline", nav: "pipelines" });
+route("/w/:ws/connections", connectionsPage, { title: "Connections", nav: "connections" });
+route("/w/:ws/canvas", canvasPage, { title: "Canvas", nav: "canvas" });
+route("/w/:ws/compute", computePage, { title: "Compute", nav: "compute" });
+route("/w/:ws/webhooks", webhooksPage, { title: "Webhooks", nav: "webhooks" });
+route("/w/:ws/audit", auditPage, { title: "Audit log", nav: "audit" });
+route("/keys", keysPage, { title: "API keys", nav: "keys" });
+route("/ci", ciPage, { title: "CI", nav: "ci" });
 route("/docs", docsPage, { nav: "docs", public: true });
 route("/docs/:topic", docsPage, { nav: "docs", public: true });
 route("/files", filesPage, { nav: "files", public: true });
@@ -152,9 +152,9 @@ let renderSeq = 0;
 
 async function render() {
   const seq = ++renderSeq;
-  document.title = "Pipelyn";
   const root = document.getElementById("app");
   const found = match(location.pathname);
+  document.title = found?.opts.title ? `${found.opts.title} - Pipelyn` : "Pipelyn";
   if (!found) {
     root.replaceChildren(h("main", { class: "bare" }, notice("error", "This page doesn't exist. ", h("a", { href: "/" }, "Go to your pipelines"))));
     return;

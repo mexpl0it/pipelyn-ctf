@@ -273,8 +273,8 @@ def steps_of(page: str, ids: dict) -> dict:
 
 def plain_code(page: str) -> Markup:
     """Code blocks without CTFd's highlighter, and a diff with its lines marked."""
-    # Worst code I've ever seen an AI write. It wraps the text in a tag by using the text as the
-    # glue between the opening and the closing tag. It works. I hate that it works.
+    # WORST CODE I EVER SEEN AN AI WRITE
+    # it works. i HATE that it works
     def lines(m: re.Match) -> str:
         return "".join(f'<span class="{ {"+": "pl-add", "-": "pl-del"}[line[0]] }">{line}\n</span>' if line[:1] in "+-" and line else f"{line}\n"
                        for line in m[1].rstrip("\n").split("\n")).join(('<code class="nohighlight">', "</code>"))
@@ -385,7 +385,7 @@ def faulty_code():
         shown = is_admin() or ids[name] in seen
         walk = steps_of(spec["writeups"][name], ids) if shown else None
         findings.append({"name": name, "id": ids[name], "shown": shown, "summary": walk["summary"] if walk else "",
-                         # Three for-loops in a trench coat, pretending to be a list.
+                         # 3 for loops in a trenchcoat. WHY
                          "code": [b for part in walk["parts"] for step in part["steps"] for b in step["blocks"]
                                   if b["kind"] == "code"] if walk else []})
     return render_template_string((TEMPLATES / "code.html").read_text(), findings=findings,
@@ -450,7 +450,7 @@ def facilitator():
     names = {c.id: c.name for c in Challenges.query}
     unlocks = [(account(u), hints[u.target].challenge.name, False) for u in HintUnlocks.query if u.target in hints]
     unlocks += [(who, names[cid], True) for who, cid in {(account(u), u.target) for u in WalkthroughUnlocks.query} if cid in names]
-    # Three variables, one line, zero mercy.
+    # 3 varibles 1 line 0 mercy
     known, done, opened = {a["id"]: a["name"] for a in accounts}, {(who, name) for who, name, _ in solves}, {}
     for u in WalkthroughUnlocks.query.order_by(WalkthroughUnlocks.id):
         if account(u) in known and u.target in names:
@@ -461,7 +461,7 @@ def facilitator():
     table = hub.progress(spec["order"], spec["after"], accounts, solves, unlocks, scores, datetime.utcnow())
     states = [r["state"] for r in table["accounts"]]
     word = "team" if teams else "player"
-    counts = (f"{len(states)} {word}s: " + ", ".join(f"{states.count(s)} {s}" for s in
+    counts = (f"{len(states)} {word}{'' if len(states) == 1 else 's'}: " + ", ".join(f"{states.count(s)} {s}" for s in
               ("playing", "stuck", "done", "not started", "not joined") if states.count(s)) + "."
               if states else "")
     return render_template_string(

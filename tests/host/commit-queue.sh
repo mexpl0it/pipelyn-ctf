@@ -50,5 +50,14 @@ for i in 1 2 3 4 5 6 7 8 9 10; do echo "$i" > c.txt; $q add "c$i" c.txt >/dev/nu
 $q run >/dev/null 2>&1
 [ "$(git rev-list --count HEAD)" = 12 ] && [ "$(git show HEAD:c.txt)" = 10 ] && ok "all ten replay in order" || bad "all ten replay in order"
 
+echo signed > d.txt; $q add "Not signed yet" d.txt >/dev/null
+git config gpg.program false
+$q run > "$tmp/run.log" 2>&1 && bad "run fails when nothing is signed" || ok "run fails when nothing is signed"
+[ "$(git rev-list --count HEAD)" = 12 ] && [ "$($q list | grep -c '^0001')" = 1 ] && ok "the entry stays queued" || bad "the entry stays queued"
+grep -q "nothing to push yet" "$tmp/run.log" && ok "it says there is nothing to push yet" || bad "it says there is nothing to push yet"
+git config gpg.program "$tmp/fake-gpg"
+$q run >/dev/null 2>&1
+[ "$(git rev-list --count HEAD)" = 13 ] && ok "the next run makes the commit" || bad "the next run makes the commit"
+
 [ $fail = 0 ] && echo "  -- commit queue checks passed"
 exit $fail

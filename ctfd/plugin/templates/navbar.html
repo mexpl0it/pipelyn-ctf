@@ -94,5 +94,11 @@
 		var open = menus.filter(function (m) { return m.open; })[0];
 		if (e.key === "Escape" && open) { close(); open.querySelector("summary").focus(); }
 	});
+	// The theme gives every page the same title: put the page's own heading in front of it.
+	document.addEventListener("DOMContentLoaded", function () {
+		var heading = document.querySelector("h1");
+		var page = heading ? heading.textContent.trim() : "";
+		if (page && page !== document.title) document.title = page + " - " + document.title;
+	});
 })();
 </script>

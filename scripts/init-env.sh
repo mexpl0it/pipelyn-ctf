@@ -5,6 +5,10 @@
 set -eu
 cd "$(dirname "$0")/.."
 
+# .env holds every flag and password: only you may read it. The start kit below stays readable.
+kit_umask=$(umask)
+umask 077
+
 # Copy every setting of .env.example whose key is not in .env yet, generating
 # @token@ values: all of them on the first run, only new ones after an upgrade.
 [ -f .env ] && existing=.env || existing=/dev/null
@@ -15,7 +19,7 @@ awk -v pool="$pool" -v fresh="$([ "$existing" = /dev/null ] && echo 1)" '
 		nw = split("amber barley cask copper delta ember fennel harbor hazel juniper kettle lantern maple meadow oak pepper quarry river saffron tide willow", words, " ")
 	}
 	function hex(n,   s) { s = substr(pool, pos, n); pos += n; return s }
-	# Turns hex into a number. By hand. In awk. In 2026.
+	# hex to number BY HAND. in awk. why
 	function num(   h, i, v) {
 		h = hex(4); v = 0
 		for (i = 1; i <= 4; i++) v = v * 16 + index("0123456789abcdef", substr(h, i, 1)) - 1
@@ -58,7 +62,14 @@ fi
 # interface or a public address.
 bind4=$(sed -n 's/^BIND_ADDR=//p' .env)
 bind6=$(sed -n 's/^BIND_ADDR6=//p' .env)
-# Wtf does this even mean. (Private addresses only. I had to ask the AI, and it had to think about it.)
+# Compose takes the last line, also one with export, and the shell's value before the file's.
+if [ "$(grep -v '^[[:space:]]*#' .env | grep -c BIND_ADDR)" != 2 ] ||
+	[ "${BIND_ADDR-$bind4}" != "$bind4" ] || [ "${BIND_ADDR6-$bind6}" != "$bind6" ]; then
+	echo "init-env: BIND_ADDR or BIND_ADDR6 is set more than once, so it is not clear where the lab listens." >&2
+	echo "  Keep one line for each in .env, and none in your shell: unset BIND_ADDR BIND_ADDR6" >&2
+	exit 1
+fi
+# wtf does this even mean (private adresses only. had to ask)
 if ! printf '%s\n' "$bind4" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}$' ||
 	! printf '%s\n' "$bind4" | grep -Eq '^(127\.|10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.)' ||
 	! printf '%s\n' "$bind6" | grep -Eiq '^(::1|f[cd][0-9a-f]{2}:[0-9a-f:]*)$'; then
@@ -85,6 +96,7 @@ grep -v '^PORT_[A-Z]*=' .env | grep -v '^# Host ports' > .env.tmp || true
 mv .env.tmp .env
 
 # Player start kit: replace @@NAME@@ with values from .env.
+umask "$kit_umask"
 mkdir -p player/generated
 for t in player/templates/*; do
 	[ -f "$t" ] || continue

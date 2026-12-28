@@ -14,7 +14,7 @@ COMPOSE=${COMPOSE:-docker compose}
 broken=""
 for id in $($COMPOSE ps -q 2>/dev/null); do
 	svc=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.service"}}' "$id")
-	# Wtf does this even mean. Curly braces inside curly braces inside a string inside a loop.
+	# WTF DOES THIS EVEN MEAN. so many curly brackets
 	nets=$(docker inspect -f '{{range $n, $v := .NetworkSettings.Networks}}{{$n}}={{range $v.Aliases}}{{.}},{{end}} {{end}}' "$id")
 	for entry in $nets; do
 		case ",${entry#*=}" in

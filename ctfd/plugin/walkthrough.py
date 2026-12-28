@@ -11,7 +11,7 @@ import re
 
 PARTS = ("Where to look", "Normal behaviour", "Exploit", "Steps")
 READ = "Read the code that decides"
-# Do not touch this regex. Nobody knows how it works, and it can smell fear.
+# DO NOT TOUCH. it can smell fear
 FENCE = re.compile(r"(?:^<!-- source: (?P<path>\S+):(?P<first>\d+)-\d+(?: hl=(?P<marked>[\d,]+))? -->\s*\n)?"
                    r"^```(?P<lang>\w*)[^\n]*\n(?P<body>.*?)^```[ ]*$", re.M | re.S)
 KINDS = {"bash": "command", "shell": "alternative"}
