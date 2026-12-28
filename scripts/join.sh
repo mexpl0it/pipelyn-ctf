@@ -41,6 +41,7 @@ if [ -n "$problems" ]; then
 fi
 
 sh scripts/init-env.sh >/dev/null
+(umask 077; : > .env.join)
 awk '
 	FNR == NR { if (/^[A-Z0-9_]+=/) { key = substr($0, 1, index($0, "=") - 1); line[key] = $0; order[++n] = key }; next }
 	/^[A-Z0-9_]+=/ {

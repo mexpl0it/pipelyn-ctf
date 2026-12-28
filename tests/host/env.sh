@@ -57,6 +57,25 @@ done
 if bind 10.8.3.1 fd42::1; then ok "accepts a private IPv6 address"; else bad "accepts a private IPv6 address"; fi
 bind 127.0.0.1 ::1
 
+# Compose takes the last line, also one with export, and the shell's value before the file's.
+cp "$tmp/.env" "$tmp/one.env"
+for line in BIND_ADDR=0.0.0.0 "export BIND_ADDR=0.0.0.0" " BIND_ADDR = 0.0.0.0" BIND_ADDR6=::; do
+	echo "$line" >> "$tmp/.env"
+	if sh "$tmp/scripts/init-env.sh" >"$tmp/bind.out" 2>&1; then bad "refuses a second line: $line"; else ok "refuses a second line: $line"; fi
+	cp "$tmp/one.env" "$tmp/.env"
+done
+for var in BIND_ADDR=0.0.0.0 BIND_ADDR6=::; do
+	if env "$var" sh "$tmp/scripts/init-env.sh" >"$tmp/bind.out" 2>&1; then bad "refuses $var from the shell"; else ok "refuses $var from the shell"; fi
+done
+if grep -q "unset BIND_ADDR" "$tmp/bind.out"; then ok "the refusal says how to fix it"; else bad "the refusal says how to fix it"; fi
+if env BIND_ADDR=127.0.0.1 sh "$tmp/scripts/init-env.sh" >/dev/null 2>&1; then ok "accepts the same value from the shell"; else bad "accepts the same value from the shell"; fi
+
+# .env holds every flag and password; the start kit is for the containers and the player.
+chmod 664 "$tmp/.env"
+(umask 002; sh "$tmp/scripts/init-env.sh" >/dev/null)
+if [ -z "$(find "$tmp/.env" -perm /077)" ]; then ok "only you can read .env"; else bad "only you can read .env"; fi
+if [ -n "$(find "$tmp/player/generated/notes-mila.md" -perm -044)" ]; then ok "the start kit stays readable"; else bad "the start kit stays readable"; fi
+
 pw=$(sed -n 's/^MILA_PASSWORD=//p' "$tmp/.env")
 if grep -q -- "$pw" "$tmp/player/generated/notes-mila.md" && ! grep -q '@@' "$tmp/player/generated/notes-mila.md"; then
 	ok "player notes filled in"
