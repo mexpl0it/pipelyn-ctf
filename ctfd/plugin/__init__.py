@@ -461,7 +461,7 @@ def facilitator():
     table = hub.progress(spec["order"], spec["after"], accounts, solves, unlocks, scores, datetime.utcnow())
     states = [r["state"] for r in table["accounts"]]
     word = "team" if teams else "player"
-    counts = (f"{len(states)} {word}s: " + ", ".join(f"{states.count(s)} {s}" for s in
+    counts = (f"{len(states)} {word}{'' if len(states) == 1 else 's'}: " + ", ".join(f"{states.count(s)} {s}" for s in
               ("playing", "stuck", "done", "not started", "not joined") if states.count(s)) + "."
               if states else "")
     return render_template_string(

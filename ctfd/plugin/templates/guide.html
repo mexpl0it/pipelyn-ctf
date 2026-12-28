@@ -2,6 +2,7 @@
 {% extends "admin/base.html" %}
 
 {% block stylesheets %}
+<script>document.title = "Instructors' guide - " + {{ Configs.ctf_name | tojson }};</script>
 <style>
 	.pl-guide { max-width: 54rem; }
 	.pl-guide h1 { font-size: 1.9rem; margin: 0 0 .6rem; }
@@ -14,6 +15,7 @@
 	.pl-guide table { width: 100%; margin: 0 0 1rem; font-size: .92rem; }
 	.pl-guide th, .pl-guide td { border: 1px solid #c7d0cc; padding: .4rem .6rem; vertical-align: top; }
 	.pl-guide th { background: #f2f4f3; }
+	@media (max-width: 767px) { .pl-guide table { display: block; overflow-x: auto; } }
 </style>
 {% endblock %}
 

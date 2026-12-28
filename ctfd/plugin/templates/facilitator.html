@@ -4,6 +4,7 @@
 
 {% block stylesheets %}
 <meta http-equiv="refresh" content="60">
+<script>document.title = "Facilitator - " + {{ Configs.ctf_name | tojson }};</script>
 <style>
 	.pl-desk { max-width: 1180px; }
 	.pl-desk h1 { font-size: 1.9rem; margin: 0 0 .35rem; }
@@ -13,6 +14,7 @@
 	.pl-desk table { font-size: .9rem; }
 	.pl-desk td, .pl-desk th { vertical-align: middle; }
 	.pl-desk .num { text-align: right; font-variant-numeric: tabular-nums; }
+	.pl-desk .num + :not(.num) { padding-left: 1.75rem; }
 	.pl-desk tr.is-stuck { background: #fbefd2; }
 	.pl-desk tr.is-done { background: #e3f1e8; }
 	.pl-desk tr.is-not-joined td { color: #6f7d79; }
