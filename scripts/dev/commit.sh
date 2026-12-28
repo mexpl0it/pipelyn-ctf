@@ -79,7 +79,8 @@ run)
 			echo "   nothing new in this entry, skipped"
 		else
 			commit=$(git commit-tree $sign "$tree" ${parent:+-p "$parent"} -F "$queue/$n.msg") ||
-				die "commit $n failed; it and later entries stay queued (fix and run again)"
+				die "commit $n was not made, so there is nothing to push yet. It stays queued, with the ones after it.
+  Was the passphrase window closed, or on another screen? Run this again and type it there."
 			git update-ref -m "commit: $(head -n 1 "$queue/$n.msg")" HEAD "$commit"
 			git log -1 --format='   %h %G? %s'
 		fi
