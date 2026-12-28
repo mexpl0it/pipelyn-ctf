@@ -29,7 +29,7 @@ for _ in range(120):
 
 
 def nonce(html):
-    # Parsing HTML with a regex. And then again, backwards, in case the first crime was not enough.
+    # html with regex. and then AGAIN but backwards
     m = re.search(r'name="nonce"[^>]*value="([^"]+)"', html) or re.search(r'value="([^"]+)"[^>]*name="nonce"', html)
     return m.group(1) if m else ""
 

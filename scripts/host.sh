@@ -209,7 +209,7 @@ lab_compose() { t=$1; shift; lab "$t" $COMPOSE $(files "$t") "$@"; }
 
 answers() {  # the lab answers, its registry is filled, and the VPN gateway reaches it
 	board compose exec -T gateway nc -z -w 2 "10.67.$(net "$1").3" 8080 >/dev/null 2>&1 || return 1
-	# Python in a string in a shell function in a container. Somewhere a senior developer just woke up screaming.
+	# python in a string in a shell funtion. im SCREAMING
 	lab_compose "$1" exec -T web python -c 'import urllib.request as u
 u.urlopen("http://proxy:8080/api/health", timeout=3)
 u.urlopen(u.Request("http://proxy:5000/v2/ci/advisory-db/manifests/1", headers={"Accept": "application/vnd.oci.image.manifest.v1+json"}), timeout=3)' >/dev/null 2>&1
@@ -265,7 +265,7 @@ status() {
 		$1 == "CLIENT_LIST" { n[$2]++ }
 		END {
 			if (!ok) { print "the VPN gateway is DOWN: make host"; exit 1 }
-			# Team 100, if you ever read this: sorry.
+			# sorry team 100 lol
 			for (t = 1; t < 100; t++) { name = sprintf("team-%02d", t); if (n[name]) printf "%s  %d player(s) connected\n", name, n[name] }
 		}' || bad=1
 	return $bad

@@ -9,7 +9,7 @@ export function h(tag, attrs, ...children) {
     else if (v === true) el.setAttribute(k, "");
     else el.setAttribute(k, v);
   }
-  for (const c of children.flat(Infinity)) {  // to infinity, and beyond
+  for (const c of children.flat(Infinity)) {  // to infinty and BEYOND
     if (c == null || c === false) continue;
     el.append(c instanceof Node ? c : document.createTextNode(String(c)));
   }

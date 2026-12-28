@@ -16,7 +16,7 @@ set -u
 log=$(mktemp)
 trap 'rm -f "$log" "$log.rc"' EXIT
 
-# Three tries. This is not a script, this is couples therapy with Podman.
+# 3 tries. couples therapy with podman
 tries=0
 while :; do
 	tries=$((tries + 1))
