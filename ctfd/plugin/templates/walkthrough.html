@@ -45,7 +45,7 @@
 		{% if state == "opened" %}You opened this before {{ challenge.name }} was solved, so it counts for {{ points }} points.
 		{% elif state == "solved" %}{{ "Your team" if teams else "You" }} solved this without the walkthrough: the points stay.
 		{% else %}You see this as the facilitator; a player who opens it before solving gets {{ points }} points.{% endif %}
-		Run the commands in one terminal, in {{ "your kit's" if hosted else "the lab's" }} folder: each step uses what the earlier ones set.
+		Run the commands in one terminal, in {% if hosted %}your kit's folder{% else %}the lab's folder or in the Kali box (<code>make kali</code>){% endif %}: each step uses what the earlier ones set.
 		</p>
 		<p class="pl-actions pl-play-tools" hidden>
 			<span class="pl-play-count" aria-live="polite"></span>

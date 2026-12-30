@@ -157,6 +157,9 @@
 					<tr><th scope="row">Registry</th><td><code>{{ links.registry }}</code></td></tr>
 					<tr><th scope="row">SFTP</th><td><code>{{ links.sftp }}</code></td></tr>
 				</table>
+				{% if mode != "hosted" %}
+				<p class="pl-kali">Rather use Kali? Run <code>make kali</code> in the lab's folder. <a href="{{ links.guide }}#tools-kali" target="_blank" rel="noopener">How it works</a></p>
+				{% endif %}
 				</details>
 			</section>
 

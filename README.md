@@ -62,6 +62,7 @@ version adds only arrives with a reset.
 | `make up` | Start the CTF (keeps your progress) |
 | `make down` | Stop it, keep state |
 | `make reset` | Wipe all state and start fresh from the seed |
+| `make kali` | Open a Kali box inside the lab, or bring the lab to your own Kali (see [Playing from Kali](#playing-from-kali)) |
 | `make logs` | Follow the logs |
 | `make test` | Instructors: fresh stack, every control test, solve script and writeup, then a fresh lab again (about seven minutes; wipes progress) |
 | `make writeups` | Rebuild the writeup site after editing `writeups/docs/` |
@@ -194,6 +195,37 @@ registry is `registry:5000` and the relay is `proxy:8443`.
 On a lab hosted for a course, players don't need Docker: their team's kit has the same tools as
 `./scanner` and `./agentctl`, with the same arguments. The lab guide's
 [Running the tools](http://pipelyn.localhost:8080/docs/lab#tools) shows both ways.
+
+## Playing from Kali
+
+Every challenge can be solved from Kali. Which way fits depends on where your Kali is:
+
+| Your Kali | What to do |
+|---|---|
+| You have none | `make kali` opens a Kali box inside the lab |
+| A VM next to the lab | `make kali SSH=kali@192.168.56.101`, on the lab's machine and with your Kali's address |
+| The lab runs on it | Nothing: `make up` works on Kali (`sudo apt install docker.io docker-compose`) |
+| The lab is hosted for a course | Connect to the VPN and use your team's kit |
+
+**The Kali box** is a shell in a container. It starts in a folder with Mila's start kit and the source,
+and has `curl`, `jq`, `nmap`, `ffuf`, `skopeo`, `sftp`, `scanner` and `agentctl`. Addresses and commands
+are the same as on your own machine, so you can paste every step of a walkthrough, `docker compose run`
+included. Use your own browser next to it. Good to know:
+
+- The first time downloads about 120 MB; the box takes about 450 MB of disk.
+- It has no internet while it runs, like the rest of the lab. To add a tool, name it in
+  `services/kali/Dockerfile` and run `make kali` again.
+- Nothing in the lab can connect back to it. For that there is the request catcher.
+- Your files in it stay when you leave. `make reset` wipes them, with the rest of the lab.
+
+**Your own Kali** gets the lab over SSH. On your Kali, first run `sudo systemctl start ssh`. Then
+`make kali SSH=...` puts the lab on your Kali's own localhost, with the same addresses as everywhere, and
+a kit in `~/pipelyn-kit` with the start kit, the source, `./scanner` and `./agentctl`. The lab itself keeps
+listening on its own machine only. Keep the command running while you play.
+
+**Burp and ZAP** listen on port 8080, like Pipelyn. Give their proxy another port. Firefox does not send
+`localhost` names through a proxy by itself: set `network.proxy.allow_hijacking_localhost` to `true` in
+`about:config`.
 
 ## Rules
 
