@@ -5,6 +5,7 @@ player's machine (in the lab's folder, default ports); `commands` maps them onto
 the tester's network, which reaches the lab the way a player's tools do, and
 `kit HOST` onto a hosted team's laptop: the student kit's ./scanner and
 ./agentctl, and the lab under its name HOST (INSTRUCTORS.md, Hosting a course).
+`player` leaves them as a player copies them, for the Kali box.
 `examples` reads what the commands printed and names the example answers that are not in it.
 """
 import re
@@ -79,5 +80,7 @@ if __name__ == "__main__":
         print("\n".join(wrong_examples(page, sys.stdin.read())))
     elif mode == "kit":
         print(commands(page, kit_map(sys.argv[3])))
+    elif mode == "player":
+        print(commands(page, []))
     else:
         print(flag_var(page) if mode == "flag" else detections(page) if mode == "detect" else commands(page))

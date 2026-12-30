@@ -72,7 +72,8 @@ A class plays on one scoreboard, and every team keeps its own lab on its own mac
 2. Open the scoreboard, sign in as `admin` and open **Facilitator**: the twelve teams are there,
    with no members yet.
 3. Ask every team to install Docker and clone the repo, and to run `make up` once at home. The
-   first build downloads images; after that the lab needs no internet.
+   first build downloads images; after that the lab needs no internet. Teams that want the Kali box
+   run `make kali` once at home too.
 
 **On the day**, give each team two things: the scoreboard's address and its team file. Each team
 then:

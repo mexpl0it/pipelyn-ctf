@@ -8,7 +8,7 @@ export COMPOSE_BAKE ?= false
 export COMPOSE_PARALLEL_LIMIT ?= 1
 
 .PHONY: help env build up down reset test test-host test-classroom writeups writeups-open logs ps \
-	classroom classroom-up classroom-down classroom-copies join student-kit test-hosted \
+	classroom classroom-up classroom-down classroom-copies join student-kit test-hosted kali test-kali \
 	host host-status host-reset host-down host-writeups test-host-course
 
 help:
@@ -18,6 +18,7 @@ help:
 	@echo "make test     fresh stack + every test and writeup, then a fresh lab again"
 	@echo "make writeups rebuild the writeup site after editing writeups/docs/"
 	@echo "make writeups-open  open the writeup site of a class's lab, after the session"
+	@echo "make kali     a Kali box inside the lab; make kali SSH=kali@<address> brings the lab to your own Kali"
 	@echo "make logs     follow the logs"
 	@echo "make ps       show containers"
 	@echo
@@ -68,7 +69,9 @@ test-host:
 	@sh tests/host/check-tools.sh
 	@sh tests/host/writeups-serve.sh
 	@sh tests/host/compose-up.sh
+	@sh tests/host/wait.sh
 	@sh tests/host/ctfd-hub.sh
+	@sh tests/host/kali.sh
 
 test: test-host env
 	$(COMPOSE) --profile '*' down -v --remove-orphans
@@ -106,6 +109,14 @@ join:
 
 student-kit:
 	@sh scripts/student-kit.sh
+
+# Play from Kali: a box inside the lab, or your own over SSH (scripts/kali.sh).
+kali:
+	@COMPOSE="$(COMPOSE)" SSH="$(SSH)" sh scripts/kali.sh
+
+# Every writeup, as written, in the Kali box, against the running lab (make reset after it).
+test-kali: env
+	COMPOSE="$(COMPOSE)" sh tests/kali/run.sh
 
 # A whole course on this server (scripts/host.sh). Run it again to start it again.
 host: build

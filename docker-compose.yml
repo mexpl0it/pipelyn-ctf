@@ -35,6 +35,7 @@ networks:
 volumes:
   db: {}
   agentctl: {}
+  kali: {}
   ctfd: {}
 
 # Settings the API and the relay share: they are one image on one database.
@@ -342,6 +343,35 @@ services:
       PIPELYN_RELAY: http://proxy:8443
       AGENTCTL_HOME: /state
     volumes:
+      - agentctl:/state
+    networks: [player]
+
+  # A Kali box with a shell (make kali): the player tools and the usual ones. Its start script puts the
+  # lab's published ports on the box's own localhost, so commands are the same as on the player's machine.
+  kali:
+    profiles: [tools]
+    build:
+      context: .
+      dockerfile: services/kali/Dockerfile
+    image: pipelyn/kali:dev
+    init: true
+    hostname: kali
+    environment:
+      PIPESCAN_REGISTRY_USER: scanner
+      PIPESCAN_REGISTRY_PASSWORD: ${REGISTRY_SCAN_PASSWORD:?run make up}
+      PIPELYN_RELAY: http://proxy:8443
+      AGENTCTL_HOME: /state
+      LAB_HOST: ${LAB_HOST:-pipelyn.localhost}
+      PORT_WEB: ${PORT_WEB:-8080}
+      PORT_RELAY: ${PORT_RELAY:-8443}
+      PORT_REGISTRY: ${PORT_REGISTRY:-5000}
+      PORT_SFTP: ${PORT_SFTP:-2222}
+      PORT_CATCHER: ${PORT_CATCHER:-9000}
+      PORT_CTFD: ${PORT_CTFD:-8000}
+      PORT_WRITEUPS: ${PORT_WRITEUPS:-8001}
+    extra_hosts: ["${LAB_HOST:-pipelyn.localhost}:127.0.0.1"]
+    volumes:
+      - kali:/home/kali
       - agentctl:/state
     networks: [player]
 

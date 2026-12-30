@@ -42,6 +42,14 @@ python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r requirements.txt
 ./agentctl --help</code></pre>
 <p>Where a text says <code>docker compose run --rm scanner</code>, type <code>./scanner</code>, and the same for <code>agentctl</code>. What comes after it stays the same.</p>
 
+<h3 id="tools-kali">From Kali</h3>
+<p>The lab on your own machine comes with a Kali box. Open it in the lab's folder:</p>
+<pre><code>make kali</code></pre>
+<p>It starts with Mila's start kit and the source, and has the tools below, <code>nmap</code> and <code>ffuf</code>. Every address and command on this page is the same in there. It has no internet, and nothing in the lab can connect back to it: use the <a href="#catcher">request catcher</a>.</p>
+<p>Do you have a Kali of your own? Start SSH on it with <code>sudo systemctl start ssh</code>, then run this on the lab's machine, with your Kali's address:</p>
+<pre><code>make kali SSH=kali@192.168.56.101</code></pre>
+<p>The lab is then on your Kali's own localhost, and the player tools are in <code>~/pipelyn-kit</code>. Burp and ZAP also want port 8080: give their proxy another one.</p>
+
 <h3 id="tools-list">Which tool does what</h3>
 <table>
   <thead><tr><th>Tool</th><th>Use it to</th></tr></thead>
