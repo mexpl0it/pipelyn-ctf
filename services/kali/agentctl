@@ -1,0 +1,2 @@
+#!/bin/sh
+PYTHONPATH=/opt/pipelyn exec python3 -m agent.ctl "$@"

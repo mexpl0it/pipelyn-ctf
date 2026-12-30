@@ -1,0 +1,34 @@
+#!/bin/sh
+# Starts the Kali box: the lab's addresses on the box's own localhost, so every command of the lab
+# guide and the walkthroughs works here as it is written, and the files a player may read.
+forward() {  # forward PORT PORT-ON-THE-PROXY
+	socat "TCP4-LISTEN:$1,bind=127.0.0.1,fork,reuseaddr" "TCP:proxy:$2" 2>/dev/null &
+	socat "TCP6-LISTEN:$1,bind=[::1],fork,reuseaddr" "TCP:proxy:$2" 2>/dev/null &
+}
+forward "$PORT_WEB" 8080
+forward "$PORT_RELAY" 8443
+forward "$PORT_REGISTRY" 5000
+forward "$PORT_SFTP" 2222
+forward "$PORT_CATCHER" 9000
+forward "$PORT_CTFD" 8000
+forward "$PORT_WRITEUPS" 8001
+
+web=http://$LAB_HOST:$PORT_WEB
+curl -sf --retry 5 --retry-connrefused --retry-delay 1 http://proxy:8080/files.json |
+	jq -r '.[].path | "url = \"http://proxy:8080/files-raw/\(.)\"", "output = \"\(.)\""' |
+	curl -sf --create-dirs -K - || echo "kali: could not get the lab's files; is the lab up? (make up)" >&2
+
+[ -t 1 ] && [ "$*" = bash ] && cat <<TEXT
+
+  Kali, inside your Pipelyn lab.
+
+  Read first   player/generated/notes-mila.md
+  The lab      $web, the same addresses as on your own machine
+  The source   services/
+  Tools        curl jq nmap ffuf dirb skopeo sftp ncat scanner agentctl
+
+  No internet here, and the lab cannot connect back to this box: for that there is the request
+  catcher, http://$LAB_HOST:$PORT_CATCHER. Your files stay when you leave with exit.
+
+TEXT
+exec "$@"

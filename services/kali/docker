@@ -1,0 +1,13 @@
+#!/bin/sh
+# The walkthroughs start the player tools with `docker compose run --rm <tool>`. In the Kali box the
+# tools are installed, so that command runs them; there is no Docker behind it. To enroll again they
+# remove agentctl's volume; here that is its key.
+if [ "${1:-} ${2:-}" = "compose run" ]; then
+	shift 2
+	while case ${1:-} in -*) true ;; *) false ;; esac; do shift; done
+	case ${1:-} in scanner | agentctl) exec "$@" ;; esac
+fi
+case "$*" in "volume rm "*_agentctl) rm -f "$AGENTCTL_HOME/agent.json" && echo "agentctl can enroll again." && exit ;; esac
+echo "docker: there is no Docker in this box. Only docker compose run --rm scanner and agentctl work here;" >&2
+echo "  they are also plain commands: scanner, agentctl. Run anything else on the lab's own machine." >&2
+exit 127
